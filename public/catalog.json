@@ -870,20 +870,6 @@
       "hash": "28b1f997b0223ed9"
     },
     {
-      "id": "readergo.features.thinking-partner",
-      "name": "Thinking Partner",
-      "description": "In-editor intelligence: automatic knowledge connection discovery, unlinked mention linking, and dynamic content-aware actions",
-      "category": "ai",
-      "version": "1.0.9",
-      "provides": [
-        "sidebar-panel",
-        "thinking-partner-service"
-      ],
-      "bundleUrl": "thinking-partner.bundle.json",
-      "bundleHash": "36243fb156ccaca1",
-      "hash": "36243fb156ccaca1"
-    },
-    {
       "id": "readergo.editor.note",
       "name": "TipTap Note Editor",
       "description": "Rich text note editor (TipTap) with markdown support, tables, and collapsible headings",
