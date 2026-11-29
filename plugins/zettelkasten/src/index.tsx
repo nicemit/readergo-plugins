@@ -21,7 +21,7 @@ import { extractLinks, extractContext, countLinkOccurrences, stripHtml } from '@
 const manifest = {
     id: 'readergo.features.zettelkasten',
     name: 'Zettelkasten',
-    version: '1.0.3',
+    version: '1.0.4',
     description: 'Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links',
     category: 'feature' as const,
     provides: ['editor-extension', 'sidebar-panel', 'zettelkasten-service'],
@@ -31,66 +31,6 @@ const manifest = {
 
 function normalizeTitle(value?: string | null): string {
     return (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
-function rewriteInternalLinkTitles(
-    html: string,
-    noteId: string,
-    oldTitle: string,
-    newTitle: string,
-): string {
-    if (!html || typeof document === 'undefined') return html;
-
-    const root = document.createElement('div');
-    root.innerHTML = html;
-    const displayTitle = newTitle.replace(/\s+/g, ' ').trim();
-    let changed = false;
-
-    root.querySelectorAll('span[data-type="internal-link"]').forEach((span) => {
-        const id = span.getAttribute('data-note-id');
-        const title = span.getAttribute('data-note-title') || '';
-        const matchesId = id === noteId;
-        const matchesLegacyTitle = !id && normalizeTitle(title) === normalizeTitle(oldTitle);
-        if (!matchesId && !matchesLegacyTitle) return;
-
-        span.setAttribute('data-note-id', noteId);
-        span.setAttribute('data-note-title', newTitle);
-        if (span.getAttribute('data-display-text') === oldTitle) {
-            span.setAttribute('data-display-text', displayTitle);
-        } else {
-            const attrDisplay = span.getAttribute('data-display-text');
-            if (attrDisplay && normalizeTitle(attrDisplay) === normalizeTitle(oldTitle)) {
-                span.setAttribute('data-display-text', displayTitle);
-            }
-        }
-        const text = span.textContent || '';
-        const wiki = text.match(/^\[\[([\s\S]*?)(?:\|([\s\S]*?))?\]\]$/);
-        if (wiki) {
-            const alias = wiki[2];
-            span.textContent = alias !== undefined
-                ? `[[${displayTitle}|${alias}]]`
-                : `[[${displayTitle}]]`;
-        } else if (text === oldTitle) {
-            span.textContent = displayTitle;
-        }
-        changed = true;
-    });
-
-    const target = `[[${oldTitle}]]`;
-    const replacement = `[[${displayTitle}]]`;
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node: Node | null;
-    while ((node = walker.nextNode())) {
-        const parent = node.parentElement;
-        if (parent?.closest('span[data-type="internal-link"]')) continue;
-        const value = node.nodeValue || '';
-        if (value.includes(target)) {
-            node.nodeValue = value.split(target).join(replacement);
-            changed = true;
-        }
-    }
-
-    return changed ? root.innerHTML : html;
 }
 
 export const ZettelkastenPlugin: Plugin = {
@@ -253,22 +193,7 @@ export const ZettelkastenPlugin: Plugin = {
                     return Array.from(items.values()).sort((a, b) => b.linkCount - a.linkCount);
                 }
 
-                // Fallback for providers without the indexed graph.
-                return allNotes
-                    .filter((n) => n.id !== target.id && n.content)
-                    .map((n) => {
-                        const plain = stripHtml(n.content || '');
-                        const count = countLinkOccurrences(plain, target.title);
-                        if (count <= 0) return null;
-                        return {
-                            noteId: n.id,
-                            noteTitle: n.title,
-                            context: extractContext(plain, target.title),
-                            linkCount: count,
-                        };
-                    })
-                    .filter((item): item is NonNullable<typeof item> => item !== null)
-                    .sort((a, b) => b.linkCount - a.linkCount);
+                return [];
             },
         });
 
@@ -276,13 +201,40 @@ export const ZettelkastenPlugin: Plugin = {
         await context.registerCommand({
             id: 'readergo.zettelkasten.getForwardLinks',
             title: 'Get Forward Links',
-            handler: async (payload?: { content?: string }) => {
+            handler: async (payload?: { noteId?: string; content?: string }) => {
+                const allNotes = useNotesStore.getState().notes || [];
+
+                if (payload?.noteId) {
+                    const graph = (await context.executeCommand('readergo.graph.outgoing', {
+                        sourceId: payload.noteId,
+                    })) as { success?: boolean; data?: any[] } | null;
+
+                    return (graph?.data || []).map((link) => {
+                        const target =
+                            (link?.targetId
+                                ? allNotes.find((n) => n.id === link.targetId)
+                                : undefined) ||
+                            allNotes.find(
+                                (n) => normalizeTitle(n.title) === normalizeTitle(link?.targetTitle),
+                            );
+                        return {
+                            noteTitle: target?.title || link?.targetTitle || 'Untitled',
+                            displayText:
+                                link?.metadata?.displayText || target?.title || link?.targetTitle || 'Untitled',
+                            exists: !!target || !!link?.targetId,
+                            noteId: target?.id || link?.targetId || null,
+                            context: link?.contextSnippet || '',
+                        };
+                    });
+                }
+
+                // No graph command available: keep the local parse for callers
+                // that pass raw content only.
                 const content = payload?.content || '';
                 if (!content) return [];
 
                 const plain = stripHtml(content);
                 const links = extractLinks(plain);
-                const allNotes = useNotesStore.getState().notes || [];
 
                 return links.map((link) => {
                     const target = allNotes.find(
@@ -299,63 +251,7 @@ export const ZettelkastenPlugin: Plugin = {
             },
         });
 
-        // 7. Refresh displayed titles for links that point at a renamed note.
-        await context.registerCommand({
-            id: 'readergo.zettelkasten.refreshLinkTitles',
-            title: 'Refresh Internal Link Titles',
-            handler: async (payload?: { noteId?: string; oldTitle?: string; newTitle?: string }) => {
-                const noteId = payload?.noteId?.trim();
-                const oldTitle = payload?.oldTitle?.trim();
-                const newTitle = payload?.newTitle?.trim();
-                if (!noteId || !oldTitle || !newTitle || oldTitle === newTitle) {
-                    return { success: true, updated: 0 };
-                }
-
-                const backlinks = (await context.executeCommand('readergo.graph.backlinks', {
-                    title: oldTitle,
-                    targetId: noteId,
-                    detailed: true,
-                })) as { success?: boolean; data?: any[] } | null;
-
-                const sourceIds = new Set<string>();
-                for (const link of backlinks?.data || []) {
-                    if (link?.sourceId && link.sourceId !== noteId) {
-                        sourceIds.add(link.sourceId);
-                    }
-                }
-
-                let updated = 0;
-                for (const sourceId of sourceIds) {
-                    const res = (await context.executeCommand('readergo.note.get', {
-                        id: sourceId,
-                    })) as { success?: boolean; data?: any } | null;
-                    const doc = res?.data;
-                    if (!doc || typeof doc.content !== 'string') continue;
-
-                    const next = rewriteInternalLinkTitles(doc.content, noteId, oldTitle, newTitle);
-                    if (next === doc.content) continue;
-
-                    const save = (await context.executeCommand('readergo.document.update', {
-                        id: sourceId,
-                        content: next,
-                        mode: 'replace',
-                        expectedVersion: typeof doc.version === 'number' ? doc.version : undefined,
-                    })) as { success?: boolean; error?: string } | null;
-
-                    if (save && save.success === false) {
-                        context.log.warn(
-                            `Could not refresh link titles in ${sourceId}: ${save.error || 'update failed'}`,
-                        );
-                        continue;
-                    }
-                    updated++;
-                }
-
-                return { success: true, updated };
-            },
-        });
-
-        // 8. Register Zettelkasten Service capability
+        // 7. Register Zettelkasten Service capability
         context.registerCapability('zettelkasten-service', {
             extractLinks: (content: string) => extractLinks(stripHtml(content)),
             extractContext: (content: string, title: string) => extractContext(stripHtml(content), title),

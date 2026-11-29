@@ -9,7 +9,7 @@
 'use client';
 
 // audit-ignore: sdk-boundary
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { ExternalLink, Plus, CheckCircle2, AlertCircle } from 'lucide-react';
 // audit-ignore: sdk-boundary
 import { useNotesStore } from '@/lib/store';
@@ -52,7 +52,70 @@ export function ForwardLinksPanel({
         return notes.find((n) => n.id === noteId) || null;
     }, [noteId, notes]);
 
+    // The host owns the link graph. Prefer its indexed outgoing links so
+    // aliased and id-based links are included; fall back to a local parse only
+    // when the host graph is unavailable.
+    const [hostLinks, setHostLinks] = useState<ForwardLinkItem[] | null>(null);
+
+    useEffect(() => {
+        if (!noteId) {
+            setHostLinks(null);
+            return;
+        }
+
+        let cancelled = false;
+        void executeCommand('readergo.graph.outgoing', { sourceId: noteId })
+            .then((res: any) => {
+                if (cancelled) return;
+                if (!res || res.success === false || !Array.isArray(res.data)) {
+                    setHostLinks(null);
+                    return;
+                }
+
+                const mapped = new Map<string, ForwardLinkItem>();
+                for (const link of res.data) {
+                    const targetById = link?.targetId
+                        ? notes.find((n) => n.id === link.targetId)
+                        : undefined;
+                    const targetByTitle = notes.find(
+                        (n) => normalizeTitle(n.title) === normalizeTitle(link?.targetTitle)
+                    );
+                    const target = targetById || targetByTitle;
+                    const key = target?.id || link?.targetId || normalizeTitle(link?.targetTitle);
+                    const noteTitle = target?.title || link?.targetTitle || 'Untitled';
+                    const existing = mapped.get(key);
+                    if (existing) {
+                        existing.linkCount += 1;
+                        continue;
+                    }
+                    mapped.set(key, {
+                        noteTitle,
+                        displayText: link?.metadata?.displayText || noteTitle,
+                        exists: !!target || !!link?.targetId,
+                        targetNoteId: target?.id || link?.targetId || null,
+                        linkCount: 1,
+                        context: link?.contextSnippet || '',
+                    });
+                }
+
+                setHostLinks(
+                    Array.from(mapped.values()).sort((a, b) => {
+                        if (a.exists !== b.exists) return a.exists ? -1 : 1;
+                        return a.noteTitle.localeCompare(b.noteTitle);
+                    })
+                );
+            })
+            .catch(() => {
+                if (!cancelled) setHostLinks(null);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [noteId, currentNote?.content, notes]);
+
     const forwardLinks = useMemo(() => {
+        if (hostLinks !== null) return hostLinks;
         if (!currentNote || !currentNote.content) return [];
 
         try {
@@ -121,7 +184,7 @@ export function ForwardLinksPanel({
         } catch {
             return [];
         }
-    }, [currentNote, notes]);
+    }, [currentNote, notes, hostLinks]);
 
     if (!noteId || !currentNote) return null;
 
