@@ -606,7 +606,7 @@
         "agent-sdk.pi"
       ],
       "runtimeBundleUrl": "pi.runtime.json",
-      "runtimeBundleHash": "227e3e4e748b4b5e"
+      "runtimeBundleHash": "2140faa7819de167"
     },
     {
       "id": "readergo.features.pin-notes",
