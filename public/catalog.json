@@ -926,15 +926,15 @@
       "name": "Zettelkasten",
       "description": "Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links",
       "category": "feature",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "provides": [
         "editor-extension",
         "sidebar-panel",
         "zettelkasten-service"
       ],
       "bundleUrl": "zettelkasten.bundle.json",
-      "bundleHash": "33c85d9972301d6f",
-      "hash": "33c85d9972301d6f"
+      "bundleHash": "e358d88330033f2d",
+      "hash": "e358d88330033f2d"
     }
   ]
 }
