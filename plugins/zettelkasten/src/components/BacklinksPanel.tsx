@@ -63,7 +63,7 @@ export function BacklinksPanel({ noteId, onNavigateToNote, className = '' }: Bac
             return;
         }
 
-        void executeCommand('readergo.graph.backlinks', { title: currentNote.title, detailed: true })
+        void executeCommand('readergo.graph.backlinks', { title: currentNote.title, targetId: currentNote.id, detailed: true })
             .then((res: any) => {
                 if (res && res.success && Array.isArray(res.data)) {
                     setGraphBacklinks(res.data);
@@ -73,6 +73,7 @@ export function BacklinksPanel({ noteId, onNavigateToNote, className = '' }: Bac
 
         void executeCommand('readergo.graph.unlinkedMentions', {
             title: currentNote.title,
+            targetId: currentNote.id,
             excludeDocId: currentNote.id,
             limit: 8,
         })
