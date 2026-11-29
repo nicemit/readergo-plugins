@@ -21,7 +21,7 @@ import { extractLinks, extractContext, countLinkOccurrences, stripHtml } from '@
 const manifest = {
     id: 'readergo.features.zettelkasten',
     name: 'Zettelkasten',
-    version: '1.0.0',
+    version: '1.0.1',
     description: 'Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links',
     category: 'feature' as const,
     provides: ['editor-extension', 'sidebar-panel', 'zettelkasten-service'],
