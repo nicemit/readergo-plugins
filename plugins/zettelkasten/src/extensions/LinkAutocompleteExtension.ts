@@ -192,10 +192,12 @@ export const LinkAutocompleteExtension = Extension.create({
             const isCreateOption = index === state.suggestions.length;
 
             let noteTitleToInsert = '';
+            let noteId: string | null = null;
 
             if (isCreateOption) {
                 noteTitleToInsert = queryText;
-                // Optionally execute note create in the background
+                // Create in the background. The link is indexed by title until
+                // the new note appears, then resolves to its id.
                 void executeCommand('document.create', {
                     title: queryText,
                     content: '',
@@ -204,6 +206,7 @@ export const LinkAutocompleteExtension = Extension.create({
                 });
             } else if (state.suggestions[index]) {
                 noteTitleToInsert = state.suggestions[index].title;
+                noteId = state.suggestions[index].id;
             }
 
             if (!noteTitleToInsert) {
@@ -212,11 +215,27 @@ export const LinkAutocompleteExtension = Extension.create({
             }
 
             const { from } = viewRef.state.selection;
-            const linkText = `[[${noteTitleToInsert}]]`;
+            // Keep the visible link single-line even when the note title has
+            // stray whitespace. The mark carries the real title and id.
+            const linkLabel = noteTitleToInsert.replace(/\s+/g, ' ').trim();
+            const linkText = `[[${linkLabel}]]`;
 
             const tr = viewRef.state.tr;
             tr.delete(state.startPos, from);
             tr.insertText(linkText, state.startPos);
+
+            const markType = viewRef.state.schema.marks.internalLink;
+            if (markType) {
+                tr.addMark(
+                    state.startPos,
+                    state.startPos + linkText.length,
+                    markType.create({
+                        noteTitle: noteTitleToInsert,
+                        displayText: linkLabel,
+                        noteId,
+                    }),
+                );
+            }
 
             const newPos = state.startPos + linkText.length;
             tr.setSelection(TextSelection.create(tr.doc, newPos));

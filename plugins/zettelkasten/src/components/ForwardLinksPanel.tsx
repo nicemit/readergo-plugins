@@ -14,7 +14,7 @@ import { ExternalLink, Plus, CheckCircle2, AlertCircle } from 'lucide-react';
 // audit-ignore: sdk-boundary
 import { useNotesStore } from '@/lib/store';
 // audit-ignore: sdk-boundary
-import { extractLinks, extractContext, stripHtml } from '@/lib/utils/link-parsing';
+import { extractLinks, extractHtmlInternalLinks, extractContext, stripHtml } from '@/lib/utils/link-parsing';
 // audit-ignore: sdk-boundary
 import { executeCommand } from '@/lib/platform/actions';
 
@@ -32,6 +32,10 @@ interface ForwardLinkItem {
     targetNoteId: string | null;
     linkCount: number;
     context: string;
+}
+
+function normalizeTitle(value?: string | null): string {
+    return (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 export function ForwardLinksPanel({
@@ -52,32 +56,61 @@ export function ForwardLinksPanel({
         if (!currentNote || !currentNote.content) return [];
 
         try {
-            const plainText = stripHtml(currentNote.content);
-            const links = extractLinks(plainText);
+            const content = currentNote.content;
+            const plainText = stripHtml(content);
+            const map = new Map<string, { count: number; displayText: string; noteTitle: string; noteId?: string }>();
+            const seenTitles = new Set<string>();
 
-            const map = new Map<string, { count: number; displayText: string }>();
-            links.forEach((link) => {
-                const key = link.noteTitle;
+            for (const link of extractHtmlInternalLinks(content)) {
+                const titleKey = normalizeTitle(link.noteTitle);
+                const key = link.noteId ? `id:${link.noteId}` : `title:${titleKey}`;
                 const existing = map.get(key);
                 if (existing) {
                     existing.count += 1;
                 } else {
-                    map.set(key, { count: 1, displayText: link.displayText });
+                    map.set(key, {
+                        count: 1,
+                        displayText: link.displayText,
+                        noteTitle: link.noteTitle,
+                        noteId: link.noteId,
+                    });
                 }
-            });
+                seenTitles.add(titleKey);
+            }
+
+            for (const link of extractLinks(plainText)) {
+                const titleKey = normalizeTitle(link.noteTitle);
+                if (seenTitles.has(titleKey)) continue;
+                seenTitles.add(titleKey);
+                const key = `title:${titleKey}`;
+                const existing = map.get(key);
+                if (existing) {
+                    existing.count += 1;
+                } else {
+                    map.set(key, {
+                        count: 1,
+                        displayText: link.displayText,
+                        noteTitle: link.noteTitle,
+                    });
+                }
+            }
 
             const items: ForwardLinkItem[] = [];
-            map.forEach(({ count, displayText }, title) => {
-                const target = notes.find(
-                    (n) => n.title.trim().toLowerCase() === title.trim().toLowerCase()
+            map.forEach((entry) => {
+                const targetById = entry.noteId
+                    ? notes.find((n) => n.id === entry.noteId)
+                    : undefined;
+                const targetByTitle = notes.find(
+                    (n) => normalizeTitle(n.title) === normalizeTitle(entry.noteTitle)
                 );
+                const target = targetById || targetByTitle;
                 items.push({
-                    noteTitle: title,
-                    displayText,
+                    noteTitle: target?.title || entry.noteTitle,
+                    displayText: entry.displayText,
                     exists: !!target,
-                    targetNoteId: target?.id || null,
-                    linkCount: count,
-                    context: extractContext(plainText, title, 45),
+                    targetNoteId: target?.id || entry.noteId || null,
+                    linkCount: entry.count,
+                    context: extractContext(plainText, entry.noteTitle, 45),
                 });
             });
 

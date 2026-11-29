@@ -10,6 +10,8 @@ import { Mark, mergeAttributes, markInputRule, markPasteRule } from '@tiptap/cor
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 // audit-ignore: sdk-boundary
 import { executeCommand } from '@/lib/platform/actions';
+// audit-ignore: sdk-boundary
+import { useNotesStore } from '@/lib/store';
 
 export interface InternalLinkOptions {
     HTMLAttributes: Record<string, unknown>;
@@ -39,6 +41,10 @@ declare module '@tiptap/core' {
  */
 export const LINK_RE = /\[\[([^\]|][^\]]*?)(?:\|([^\]]*?))?\]\]/g;
 
+function normalizeTitle(value?: string | null): string {
+    return (value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
     name: 'internalLink',
 
@@ -56,6 +62,14 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
                 renderHTML: (attributes) => {
                     if (!attributes.noteTitle) return {};
                     return { 'data-note-title': attributes.noteTitle };
+                },
+            },
+            noteId: {
+                default: null,
+                parseHTML: (element) => element.getAttribute('data-note-id'),
+                renderHTML: (attributes) => {
+                    if (!attributes.noteId) return {};
+                    return { 'data-note-id': attributes.noteId };
                 },
             },
             displayText: {
@@ -120,7 +134,10 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
                 getAttributes: (match) => {
                     const noteTitle = match[1].trim();
                     const displayText = match[2] !== undefined ? match[2].trim() : noteTitle;
-                    return { noteTitle, displayText };
+                    const target = useNotesStore
+                        .getState()
+                        .notes.find((note) => normalizeTitle(note.title) === normalizeTitle(noteTitle));
+                    return { noteTitle, displayText, noteId: target?.id || null };
                 },
             }),
         ];
@@ -134,7 +151,10 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
                 getAttributes: (match) => {
                     const noteTitle = match[1].trim();
                     const displayText = match[2] !== undefined ? match[2].trim() : noteTitle;
-                    return { noteTitle, displayText };
+                    const target = useNotesStore
+                        .getState()
+                        .notes.find((note) => normalizeTitle(note.title) === normalizeTitle(noteTitle));
+                    return { noteTitle, displayText, noteId: target?.id || null };
                 },
             }),
         ];
@@ -155,22 +175,25 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
                             : null;
 
                         let noteTitle = internalLinkMark?.attrs?.noteTitle;
+                        let noteId = internalLinkMark?.attrs?.noteId;
 
-                        if (!noteTitle) {
+                        if (!noteTitle || !noteId) {
                             const target = event.target as HTMLElement | null;
                             const linkElement = target?.closest('span[data-type="internal-link"]');
                             if (linkElement) {
-                                noteTitle = linkElement.getAttribute('data-note-title');
+                                noteTitle = noteTitle || linkElement.getAttribute('data-note-title');
+                                noteId = noteId || linkElement.getAttribute('data-note-id');
                             }
                         }
 
-                        if (noteTitle) {
+                        if (noteTitle || noteId) {
                             event.preventDefault();
                             event.stopPropagation();
 
-                            // Use executeCommand to trigger note navigation through architecture
+                            // Prefer the stable id; title is only the display snapshot.
                             void executeCommand('readergo.zettelkasten.openOrCreate', {
-                                title: noteTitle,
+                                noteId: noteId || undefined,
+                                title: noteTitle || undefined,
                             });
                             return true;
                         }
@@ -192,6 +215,7 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
 
                     if (!markType) return null;
 
+                    const notes = useNotesStore.getState().notes || [];
                     const docSize = newState.doc.content.size;
 
                     newState.doc.descendants((node, pos) => {
@@ -207,9 +231,40 @@ export const InternalLinkExtension = Mark.create<InternalLinkOptions>({
                                 const to = from + match[0].length;
 
                                 if (from >= 0 && to <= docSize) {
-                                    const hasMark = newState.doc.rangeHasMark(from, to, markType);
-                                    if (!hasMark) {
-                                        tr.addMark(from, to, markType.create({ noteTitle, displayText }));
+                                    const $from = newState.doc.resolve(from);
+                                    const existingMark = $from.marks().find((mark) => mark.type === markType);
+                                    const existingId = existingMark?.attrs?.noteId as string | null | undefined;
+                                    const byId = existingId
+                                        ? notes.find((note) => note.id === existingId)
+                                        : undefined;
+                                    const byTitle = notes.find(
+                                        (note) =>
+                                            note.title &&
+                                            normalizeTitle(note.title) === normalizeTitle(noteTitle),
+                                    );
+                                    const target = byId || byTitle;
+                                    const resolvedId = target?.id || existingId || null;
+                                    const resolvedTitle = target?.title || noteTitle;
+                                    const resolvedDisplay =
+                                        match[2] !== undefined
+                                            ? displayText
+                                            : (existingMark?.attrs?.displayText as string | undefined) || displayText;
+                                    const needsUpdate =
+                                        !existingMark ||
+                                        existingMark.attrs.noteId !== resolvedId ||
+                                        existingMark.attrs.noteTitle !== resolvedTitle ||
+                                        existingMark.attrs.displayText !== resolvedDisplay;
+
+                                    if (needsUpdate) {
+                                        tr.addMark(
+                                            from,
+                                            to,
+                                            markType.create({
+                                                noteTitle: resolvedTitle,
+                                                displayText: resolvedDisplay,
+                                                noteId: resolvedId,
+                                            }),
+                                        );
                                         modified = true;
                                     }
                                 }
