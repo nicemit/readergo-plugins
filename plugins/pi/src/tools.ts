@@ -163,7 +163,7 @@ export function systemPrompt(req: AgentChatRequest, browserTools: AgentToolSpec[
     'You can list agent activity with agent_list and agent_status when those tools are present.',
   );
   runtimeLines.push(
-    'You can query and create tags and relations with tags_list, tags_search, tags_annotate, links_search, and links_relate.',
+    'You can query, create, update, rename, and delete tags and relations with tags_list, tags_search, tags_get, tags_annotate, tags_update, tags_remove, tags_rename, tags_delete, links_search, and links_relate.',
   );
   if (browserTools.some((t) => t.name === 'create_document')) {
     runtimeLines.push(
