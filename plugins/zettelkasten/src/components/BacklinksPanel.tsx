@@ -8,7 +8,7 @@
 'use client';
 
 // audit-ignore: sdk-boundary
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link2, FileText, ChevronDown, ChevronRight } from 'lucide-react';
 // audit-ignore: sdk-boundary
 import { useNotesStore } from '@/lib/store';
