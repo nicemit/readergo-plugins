@@ -1,0 +1,10 @@
+{
+  "name": "@readergo/plugin-langchain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@langchain/core": "1.5.1",
+    "langchain": "1.6.8"
+  }
+}
