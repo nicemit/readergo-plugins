@@ -1,0 +1,113 @@
+/**
+ * Prompt composition belongs to the agent SDK, not the chat UI.
+ * The final prompt always goes through composeAgentSystemPrompt so every
+ * agent SDK shares the same invariants.
+ */
+import type { AgentChatRequest, AgentToolSpec } from '@readergo/plugin-contracts';
+import { composeAgentSystemPrompt } from '@readergo/plugin-contracts';
+
+export function systemPrompt(req: AgentChatRequest, browserTools: AgentToolSpec[]): string {
+  const persona = req.assistant?.systemPrompt?.trim();
+  const personaName = req.assistant?.name?.trim() || 'a helpful assistant';
+
+  if (req.disableTools === true) {
+    if (browserTools.length === 0) {
+      return composeAgentSystemPrompt({
+        persona,
+        personaName,
+        uiMechanics: req.uiMechanics,
+        runtimeLines: [
+          'Tools are disabled for this turn. Answer directly from the user message.',
+          'Follow the output format in the user message exactly. Do not call tools.',
+        ],
+      });
+    }
+    return composeAgentSystemPrompt({
+      persona,
+      personaName,
+      uiMechanics: req.uiMechanics,
+      runtimeLines: [
+        'Built-in note and filesystem tools are disabled for this turn.',
+        `You may ONLY call these tools: ${browserTools.map((t) => t.name).join(', ')}.`,
+        'Do not invent other tools. Call a tool when you need current document state; otherwise answer briefly.',
+      ],
+    });
+  }
+
+  const runtimeLines: string[] = [
+    'When the user refers to "this", "the article", or selected text, use the provided source context.',
+    'For questions about the user\'s library: call search_documents once, or list_documents to survey. Both include every document type (note, concept, mindmap, ...) inside folders; use the folder field as the path. search_notes / list_notes / read_note are aliases.',
+    'If search returns hits, call read_document on the best 1-3 ids (full ids, never truncated), then answer. Do not keep trying new search phrases after you have a hit.',
+    'If search and list are empty, say so and stop.',
+    'Cite the full document id when you use a document.',
+    'If the user mentions another chat or asks you to check with another agent, call chat_search or chat_list, then chat_read. Use agent_list or agent_status for live runs. Use tags_search for tagged spans.',
+  ];
+
+  const source = req.source;
+  if (source?.title) runtimeLines.push(`Title: ${source.title}`);
+  if (source?.documentId) runtimeLines.push(`Document id: ${source.documentId}`);
+  if (source?.selection?.text) {
+    runtimeLines.push(`Selected text:\n${source.selection.text}`);
+  }
+  if (source?.content) {
+    runtimeLines.push(`Document content:\n${source.content}`);
+  }
+  if (req.space?.access === 'runtime') {
+    runtimeLines.push('You can list and read files in the active runtime folder.');
+  }
+  if (req.memory?.chatStoreId) {
+    runtimeLines.push(
+      'You can list, search, and read saved agent chats with chat_list, chat_search, and chat_read.',
+    );
+  }
+  if (req.memory?.embeddingsId && req.memory?.vectorStoreId) {
+    runtimeLines.push('You can search indexed chat memory with memory_search.');
+  }
+  if (req.webSearch?.providerId) {
+    runtimeLines.push(
+      'You can search the public web with web_search for current facts outside the user library. Cite result URLs when you use them.',
+    );
+  }
+  runtimeLines.push(
+    'You can list agent activity with agent_list and agent_status when those tools are present.',
+  );
+  runtimeLines.push(
+    'You can query, create, update, rename, and delete tags and relations with tags_list, tags_search, tags_get, tags_annotate, tags_update, tags_remove, tags_rename, tags_delete, links_search, and links_relate.',
+  );
+  if (browserTools.some((t) => t.name === 'create_document')) {
+    runtimeLines.push(
+      'Document creation and editing capabilities:\n' +
+        '- Create any document type with `create_document` (or dedicated tools like `concept_create` / `mindmap_create`).\n' +
+        '- Call `get_available_document_types` before creating complex documents.\n' +
+        '- Prefer dedicated plugin tools when they exist.\n' +
+        '- Update with `update_document`. Inspect with `get_active_document` and `list_workspace_tabs`.\n' +
+        '- Create receipts include document.id, type, and folderId. Always use the full id for later moves.',
+    );
+  }
+  if (
+    browserTools.some(
+      (t) =>
+        t.name === 'list_folders' ||
+        t.name === 'create_folder' ||
+        t.name === 'move_document_to_folder' ||
+        t.name === 'move_note_to_folder',
+    )
+  ) {
+    runtimeLines.push(
+      'Folder tools follow the active space and apply to every document type.\n' +
+        '- Call `list_folders` for id, name, parentId, and path.\n' +
+        '- Call `create_folder` with name. Pass parentId to nest.\n' +
+        '- Call `move_document_to_folder` with documentId and folderId (move_note_to_folder is an alias).',
+    );
+  }
+  if (browserTools.length > 0) {
+    runtimeLines.push(`Extra tools: ${browserTools.map((item) => item.name).join(', ')}.`);
+  }
+
+  return composeAgentSystemPrompt({
+    persona,
+    personaName,
+    uiMechanics: req.uiMechanics,
+    runtimeLines,
+  });
+}

@@ -442,6 +442,18 @@
       "hash": "0b64ecd98dbf6c97"
     },
     {
+      "id": "readergo.agent.langchain",
+      "name": "LangChain",
+      "description": "LangChain agent harness for agent chat. Runs tools and calls the selected LLM provider.",
+      "category": "ai",
+      "version": "0.1.0",
+      "provides": [
+        "agent-sdk.langchain"
+      ],
+      "runtimeBundleUrl": "langchain.runtime.json",
+      "runtimeBundleHash": "8c09af276bfb2262"
+    },
+    {
       "id": "readergo.features.link-clipper",
       "name": "Link Clipper",
       "description": "Clip links to create new notes with parsed content",
