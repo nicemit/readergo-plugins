@@ -159,8 +159,8 @@
         "extension-slot"
       ],
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "886f68fa9cbb1d3a",
-      "hash": "886f68fa9cbb1d3a"
+      "bundleHash": "7f97b6b1c734ec2c",
+      "hash": "7f97b6b1c734ec2c"
     },
     {
       "id": "readergo.chat-store.sqlite",

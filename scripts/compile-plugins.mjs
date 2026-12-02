@@ -7,7 +7,7 @@ import esbuild from "esbuild";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pluginsDir = path.join(root, "plugins");
 
-const HOST_SPEC = /^(react|react-dom|react\/.*|@readergo\/plugin-sdk(\/.*)?|@\/.*|@radix-ui\/react-context-menu|jszip|lucide-react|marked|lowlight)$/;
+const HOST_SPEC = /^(react|react-dom|react\/.*|@readergo\/plugin-sdk(\/.*)?|@readergo\/plugin-contracts(\/.*)?|@\/.*|@radix-ui\/react-context-menu|jszip|lucide-react|marked|lowlight)$/;
 
 function isHostSpec(spec) {
   return HOST_SPEC.test(spec);
@@ -107,7 +107,7 @@ async function compileUi(entryPath, outfile) {
   let code = await fs.readFile(outfile, "utf8");
   code = code.replace(/^\s*['"]use client['"];?\s*$/gm, "");
   code = rewriteHostImports(code);
-  if (/from\s+['"](@\/|react|@readergo\/plugin-sdk)/.test(code)) {
+  if (/from\s+['"](@\/|react|@readergo\/plugin-sdk|@readergo\/plugin-contracts)/.test(code)) {
     throw new Error(`${outfile} still imports a host module. The rewrite missed an import.`);
   }
   code = wrapUiEntry(code);
