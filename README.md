@@ -11,7 +11,7 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 
 ---
 
-## Included Plugins (41)
+## Included Plugins
 
 ### Document Editors
 - **TipTap Note Editor** (`readergo.editor.note`): Rich text notes with markdown, tables, and collapsible headings. This is the default note editor; it is not bundled in the host.
@@ -45,13 +45,15 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 - **Rose Pine** (`readergo.theme.rose-pine`)
 
 ### AI and LLM
+- **Chat** (`readergo.chat.default`): Default swappable Chat UI (`chat-ui` role). Third parties use `<vendor>.chat.<name>`.
 - **Ollama AI Insights** (`readergo.ai.ollama`)
-- **OpenRouter** (`readergo.llm.openrouter`): Runtime LLM provider for agent chat.
+- **OpenRouter** (`readergo.llm.openrouter`): Runtime LLM provider. Declares a `plugin-config` `apiKey` slot; resolve in-process (no key on chat payloads).
 - **Pi** (`readergo.agent.pi`): Agent SDK. Runs chat tools and calls the selected LLM provider.
+- **LangChain** (`readergo.agent.langchain`): Opt-in agent SDK through the same `agent-sdk` contract.
 - **Pollinations AI Beautify** (`readergo.features.pollinations`)
 - **Related Notes** (`readergo.feature.related-notes`): Finds related notes from the Local Runtime vector index (agent-bus), then posts hits into that document's chat thread.
 - **Embeddings (Local)** (`readergo.embeddings.local`)
-- **Embeddings (OpenRouter)** (`readergo.embeddings.openrouter`)
+- **Embeddings (OpenRouter)** (`readergo.embeddings.openrouter`): Same vault `apiKey` slot pattern as the LLM plugin.
 - **Vector Store (Local)** (`readergo.vector-store.lancedb`)
 - **Chat Store (SQLite)** (`readergo.chat-store.sqlite`)
 
@@ -62,6 +64,7 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 ### Developer Examples
 - **Hello World** (`readergo.examples.hello-world`)
 - **Settings Panel** (`readergo.examples.settings-panel`)
+- **Settings Example** (`readergo.feature.settings-example`): Contributes a panel to Settings → Extensions via `SETTINGS_SLOT_PAGE`.
 - **Sync Style** (`readergo.examples.sync-style`)
 - **Demo External Plugin** (`demo.external.plugin`)
 
