@@ -151,7 +151,7 @@
       "name": "Chat",
       "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
       "category": "ai",
-      "version": "0.1.3",
+      "version": "0.1.5",
       "provides": [
         "chat-ui",
         "agent-chat-ui",
@@ -159,8 +159,8 @@
         "extension-slot"
       ],
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "7f97b6b1c734ec2c",
-      "hash": "7f97b6b1c734ec2c"
+      "bundleHash": "24844269a4efef8a",
+      "hash": "24844269a4efef8a"
     },
     {
       "id": "readergo.chat-store.sqlite",
@@ -288,14 +288,14 @@
     {
       "id": "readergo.embeddings.openrouter",
       "name": "Embeddings (OpenRouter)",
-      "description": "OpenRouter embeddings API provider for agent memory.",
+      "description": "OpenRouter embeddings API provider for agent memory. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "embeddings.openrouter"
       ],
       "runtimeBundleUrl": "embeddings-openrouter.runtime.json",
-      "runtimeBundleHash": "45c1d6c210b0baea"
+      "runtimeBundleHash": "388e3d46542d885d"
     },
     {
       "id": "readergo.editor.epub",
@@ -467,7 +467,7 @@
         "agent-sdk.langchain"
       ],
       "runtimeBundleUrl": "langchain.runtime.json",
-      "runtimeBundleHash": "8c09af276bfb2262"
+      "runtimeBundleHash": "06ea462d93e3a38b"
     },
     {
       "id": "readergo.features.link-clipper",
@@ -574,17 +574,6 @@
       "screenshot": "screenshots/theme-nord.svg"
     },
     {
-      "id": "readergo.tools.note-digest",
-      "name": "Note Digest",
-      "description": "Adds a note_digest tool the agent can call for one note.",
-      "category": "ai",
-      "version": "0.1.0",
-      "provides": [],
-      "bundleUrl": "note-digest.bundle.json",
-      "bundleHash": "553bbdab394f0a8a",
-      "hash": "553bbdab394f0a8a"
-    },
-    {
       "id": "readergo.ai.ollama",
       "name": "Ollama AI Insights",
       "description": "Provides AI-powered insights using Ollama (local or cloud)",
@@ -601,14 +590,14 @@
     {
       "id": "readergo.llm.openrouter",
       "name": "OpenRouter",
-      "description": "OpenRouter model provider for agent chat. Asks for an API key when selected.",
+      "description": "OpenRouter model provider for agent chat. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "llm-chat.openrouter"
       ],
       "runtimeBundleUrl": "openrouter.runtime.json",
-      "runtimeBundleHash": "5965145e8cac42d2"
+      "runtimeBundleHash": "1d3fedf4d67f2fd1"
     },
     {
       "id": "readergo.editor.paged",
@@ -634,7 +623,7 @@
         "agent-sdk.pi"
       ],
       "runtimeBundleUrl": "pi.runtime.json",
-      "runtimeBundleHash": "2140faa7819de167"
+      "runtimeBundleHash": "b09b755c125cd314"
     },
     {
       "id": "readergo.features.pin-notes",
@@ -688,6 +677,19 @@
       "bundleUrl": "readible.bundle.json",
       "bundleHash": "905d6066295327ed",
       "hash": "905d6066295327ed"
+    },
+    {
+      "id": "readergo.feature.related-notes",
+      "name": "Related Notes",
+      "description": "Find related notes from the Local Runtime vector index for the open document or a selection, then open the hits in that document chat.",
+      "category": "feature",
+      "version": "0.1.4",
+      "provides": [],
+      "bundleUrl": "related-notes.bundle.json",
+      "bundleHash": "22d6fd27f512c4d6",
+      "hash": "22d6fd27f512c4d6",
+      "runtimeBundleUrl": "related-notes.runtime.json",
+      "runtimeBundleHash": "6b14593261b72f45"
     },
     {
       "id": "readergo.theme.rose-pine",
@@ -765,6 +767,17 @@
       "bundleUrl": "selection-actions.bundle.json",
       "bundleHash": "b50bf111fbe78a80",
       "hash": "b50bf111fbe78a80"
+    },
+    {
+      "id": "readergo.feature.settings-example",
+      "name": "Settings Example",
+      "description": "Example settings-page contributor. Shows how plugins inject panels into /settings/extensions.",
+      "category": "feature",
+      "version": "0.1.0",
+      "provides": [],
+      "bundleUrl": "settings-example.bundle.json",
+      "bundleHash": "24dc6c34787e36b0",
+      "hash": "24dc6c34787e36b0"
     },
     {
       "id": "readergo.examples.settings-panel",
