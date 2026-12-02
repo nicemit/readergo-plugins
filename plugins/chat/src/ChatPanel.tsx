@@ -63,6 +63,12 @@ import { ChatMessageBubble } from './ChatMessageBubble';
 import { formatAbsoluteTime, formatRelativeTime } from './formatRelativeTime';
 import { releaseForeignEditables, selectionIsInside } from './chatSelection';
 import { newThreadId, pickDocumentThread } from './threadSelection';
+import {
+  VaultSlotBinder,
+  embeddingsConfigPluginId,
+  llmConfigPluginId,
+  pluginSecretAvailable,
+} from './VaultSlotBinder';
 
 const executeCommand = <T = unknown>(commandId: string, payload?: unknown): Promise<T> =>
   getChatPluginContext().executeCommand(commandId, payload) as Promise<T>;
@@ -174,8 +180,6 @@ import {
   Database,
   BrainCircuit,
   Cpu,
-  Eye,
-  EyeOff,
   Info,
   Trash2,
   HardDrive,
@@ -545,8 +549,6 @@ export function ChatPanel({
   const [historySpaceFilter, setHistorySpaceFilter] = useState<'all' | 'current'>('all');
   const [historySurfaceFilter, setHistorySurfaceFilter] = useState<string>('all');
   const [showContextDetails, setShowContextDetails] = useState(false);
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [showEmbedApiKey, setShowEmbedApiKey] = useState(false);
   const [selectionLock, setSelectionLock] = useState(false);
   const [frozenStreamText, setFrozenStreamText] = useState<string | null>(null);
 
@@ -648,6 +650,8 @@ export function ChatPanel({
     apiKey: '',
     model: '',
   });
+  const [llmVaultOk, setLlmVaultOk] = useState(true);
+  const [embeddingsVaultOk, setEmbeddingsVaultOk] = useState(true);
   const [agentSdkId, setAgentSdkId] = useState('');
   const [toolSteps, setToolSteps] = useState(AGENT_TOOL_STEP_DEFAULT);
   const [agentSdks, setAgentSdks] = useState<AgentSdkInfo[]>([]);
@@ -884,7 +888,7 @@ export function ChatPanel({
         chatStoreIds: stores.map((item) => item.id),
         embeddingsIds: embeddings.map((item) => item.id),
         vectorStoreIds: vectors.map((item) => item.id),
-        hasLlmApiKey: Boolean(loadLlmProviderSelection().apiKey.trim()),
+        hasLlmApiKey: false,
       });
       setMemory(resolved);
       saveMemorySelection(resolved);
@@ -1136,12 +1140,22 @@ export function ChatPanel({
         setError('Runtime not connected');
         return;
       }
-      if (selectedAgentId && (!provider.id || !provider.apiKey.trim())) {
+      if (selectedAgentId && !provider.id) {
         setShowSettings(true);
-        setError(
-          'Runtime is connected. Configure a model provider API key in Settings to chat with models.',
-        );
+        setError('Runtime is connected. Select a model provider in Chat settings.');
         return;
+      }
+      if (selectedAgentId && provider.id) {
+        const ok = await pluginSecretAvailable(llmConfigPluginId(provider.id));
+        if (!ok) {
+          setShowSettings(true);
+          setLlmVaultOk(false);
+          setError(
+            'Bind an API key on Local Runtime for this provider (pick shared or create new).',
+          );
+          return;
+        }
+        setLlmVaultOk(true);
       }
       const history = messages
         .filter(
@@ -1187,7 +1201,7 @@ export function ChatPanel({
         providerId: selectedAgentId ? provider.id || undefined : undefined,
         providerName: liveProviderName,
         model:
-          selectedAgentId && provider.id && provider.apiKey.trim()
+          selectedAgentId && provider.id
             ? provider.model.trim() || undefined
             : undefined,
       };
@@ -1289,24 +1303,16 @@ export function ChatPanel({
               : undefined,
             uiMechanics: generativeUi?.prompt() || undefined,
             maxToolSteps: clampAgentToolSteps(toolSteps),
-            provider:
-              provider.id && provider.apiKey.trim()
-                ? {
-                    id: provider.id,
-                    apiKey: provider.apiKey.trim(),
-                    model: provider.model.trim() || undefined,
-                  }
-                : undefined,
+            provider: provider.id
+              ? {
+                  id: provider.id,
+                  model: provider.model.trim() || undefined,
+                }
+              : undefined,
             memory: {
               chatStoreId: memory.chatStoreId || undefined,
               embeddingsId: memory.embeddingsId || undefined,
               vectorStoreId: memory.vectorStoreId || undefined,
-              embeddingsApiKey:
-                memory.embeddingsId === OPENROUTER_EMBEDDINGS_ID
-                  ? memory.embeddingsApiKey.trim() ||
-                    provider.apiKey.trim() ||
-                    undefined
-                  : undefined,
               embeddingsModel: memory.embeddingsModel || undefined,
             },
             webSearch: webSearch.providerId
@@ -1386,7 +1392,6 @@ export function ChatPanel({
                 spaceId: activeSpace?.id,
                 userText: message,
                 assistantText,
-                llmApiKey: provider.apiKey.trim(),
               });
             }
           } catch {
@@ -1463,7 +1468,6 @@ export function ChatPanel({
                   spaceId: activeSpace?.id,
                   userText: message,
                   assistantText,
-                  llmApiKey: provider.apiKey.trim(),
                 });
               }
             } else if (!terminalMessage) {
@@ -1596,10 +1600,11 @@ export function ChatPanel({
   }, [llmProviders, provider.id]);
 
   const currentModelDisplayName = useMemo(() => {
-    if (!provider.id || !provider.apiKey.trim()) return 'No model key';
+    if (!provider.id) return 'No provider';
+    if (!llmVaultOk) return 'Key not bound';
     const raw = provider.model.trim();
     return raw ? raw.split('/').pop() || raw : 'Provider default';
-  }, [provider.id, provider.apiKey, provider.model]);
+  }, [provider.id, provider.model, llmVaultOk]);
 
   // Active conversation information
   const activeConv = useMemo(() => {
@@ -2691,40 +2696,17 @@ export function ChatPanel({
 
                 {provider.id ? (
                   <div className="space-y-3.5 rounded-xl border border-border/80 bg-muted/30 p-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-foreground">
-                        {selectedProviderName} API Key
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showApiKey ? 'text' : 'password'}
-                          autoComplete="off"
-                          className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-9 text-xs sm:text-sm focus:outline-none focus:ring-1 focus:ring-primary font-mono"
-                          value={provider.apiKey}
-                          placeholder="Paste API key"
-                          onChange={(event) =>
-                            updateProvider({ ...provider, apiKey: event.target.value })
-                          }
-                        />
-                        <button
-                          type="button"
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          onClick={() => setShowApiKey(!showApiKey)}
-                          title={showApiKey ? 'Hide key' : 'Show key'}
-                        >
-                          {showApiKey ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                      {!provider.apiKey.trim() ? (
-                        <p className="text-[11px] text-amber-500">
-                          Paste your {selectedProviderName} API key above to enable agent completions.
-                        </p>
-                      ) : null}
-                    </div>
+                    <VaultSlotBinder
+                      pluginId={llmConfigPluginId(provider.id)}
+                      alsoBindPluginIds={
+                        provider.id === OPENROUTER_EMBEDDINGS_ID
+                          ? [embeddingsConfigPluginId(OPENROUTER_EMBEDDINGS_ID)]
+                          : []
+                      }
+                      title={`${selectedProviderName} API key`}
+                      description="Keys stay on Local Runtime. Pick a shared credential or create one - Chat will not store or send the value."
+                      onAvailabilityChange={setLlmVaultOk}
+                    />
 
                     <div className="space-y-2">
                       <label className="text-xs font-medium text-foreground">
@@ -2734,7 +2716,7 @@ export function ChatPanel({
                         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary"
                         value={provider.model}
                         onChange={(event) =>
-                          updateProvider({ ...provider, model: event.target.value })
+                          updateProvider({ ...provider, apiKey: '', model: event.target.value })
                         }
                         placeholder="Provider default"
                       />
@@ -2831,37 +2813,13 @@ export function ChatPanel({
                 </div>
 
                 {memory.embeddingsId === OPENROUTER_EMBEDDINGS_ID ? (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-foreground">
-                      Embeddings API Key (optional)
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showEmbedApiKey ? 'text' : 'password'}
-                        autoComplete="off"
-                        className="w-full rounded-lg border border-border bg-background px-3 py-2 pr-9 text-xs sm:text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-                        value={memory.embeddingsApiKey}
-                        placeholder="Uses model provider API key when empty"
-                        onChange={(event) =>
-                          updateMemory({
-                            ...memory,
-                            embeddingsApiKey: event.target.value,
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setShowEmbedApiKey(!showEmbedApiKey)}
-                      >
-                        {showEmbedApiKey ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
+                  <VaultSlotBinder
+                    pluginId={embeddingsConfigPluginId(OPENROUTER_EMBEDDINGS_ID)}
+                    alsoBindPluginIds={[llmConfigPluginId('openrouter')]}
+                    title="OpenRouter embeddings API key"
+                    description="Same shared vault as the model provider. Bind once - indexing and Related Notes resolve on Local Runtime."
+                    onAvailabilityChange={setEmbeddingsVaultOk}
+                  />
                 ) : null}
 
                 {memory.embeddingsId && memory.embeddingsId !== LOCAL_EMBEDDINGS_ID ? (
@@ -3094,15 +3052,10 @@ async function indexChatTurn(input: {
   spaceId?: string;
   userText: string;
   assistantText: string;
-  llmApiKey: string;
 }): Promise<void> {
   const { memory } = input;
   if (!memory.embeddingsId || !memory.vectorStoreId) return;
-  const apiKey =
-    memory.embeddingsId === OPENROUTER_EMBEDDINGS_ID
-      ? memory.embeddingsApiKey.trim() || input.llmApiKey
-      : undefined;
-  if (memory.embeddingsId === OPENROUTER_EMBEDDINGS_ID && !apiKey) return;
+  // OpenRouter (and other secret providers) resolve keys via plugin-config.
   const text = `User: ${input.userText}\nAssistant: ${input.assistantText}`.slice(
     0,
     8_000,
@@ -3112,7 +3065,6 @@ async function indexChatTurn(input: {
       providerId: memory.embeddingsId,
       texts: [text],
       model: memory.embeddingsModel || DEFAULT_EMBEDDINGS_MODEL,
-      apiKey,
     });
     const vector = embedded.vectors[0];
     if (!vector?.length) return;
