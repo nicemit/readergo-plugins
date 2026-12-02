@@ -147,6 +147,22 @@
       "screenshot": "screenshots/theme-catppuccin.svg"
     },
     {
+      "id": "readergo.chat.default",
+      "name": "Chat",
+      "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
+      "category": "ai",
+      "version": "0.1.3",
+      "provides": [
+        "chat-ui",
+        "agent-chat-ui",
+        "activity-bar-item",
+        "extension-slot"
+      ],
+      "bundleUrl": "chat.bundle.json",
+      "bundleHash": "886f68fa9cbb1d3a",
+      "hash": "886f68fa9cbb1d3a"
+    },
+    {
       "id": "readergo.chat-store.sqlite",
       "name": "Chat Store (SQLite)",
       "description": "Stores agent conversations in SQLite under ~/.readergo/<env>/agent.",
@@ -183,8 +199,8 @@
         "activity-bar-item"
       ],
       "bundleUrl": "concept-learn.bundle.json",
-      "bundleHash": "6016ea9ad6c8a186",
-      "hash": "6016ea9ad6c8a186"
+      "bundleHash": "7a5568f19f98b914",
+      "hash": "7a5568f19f98b914"
     },
     {
       "id": "readergo.features.dashboard",
