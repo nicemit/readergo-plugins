@@ -244,35 +244,50 @@ export function VaultSlotBinder({
         </div>
       ) : null}
 
-      <div className="space-y-2">
+      <form
+        className="space-y-2"
+        autoComplete="off"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void createAndBind();
+        }}
+      >
         <div className="text-[11px] font-medium text-foreground">
           {credentials.length ? 'Or create new' : 'Create credential'}
         </div>
         <input
           type="text"
+          name="vault-credential-label"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder=""
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
           className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs"
         />
         <input
           type="password"
+          name="vault-credential-secret"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder=""
-          autoComplete="off"
+          autoComplete="new-password"
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
           className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-mono"
         />
         <button
-          type="button"
+          type="submit"
           disabled={busy || !value.trim() || !label.trim()}
-          onClick={() => void createAndBind()}
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-medium disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
           Save on Local Runtime
         </button>
-      </div>
+      </form>
 
       {error ? <p className="text-[11px] text-rose-500">{error}</p> : null}
     </div>
