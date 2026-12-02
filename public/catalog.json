@@ -887,17 +887,17 @@
     {
       "id": "readergo.editor.spreadsheet",
       "name": "Spreadsheet",
-      "description": "A basic grid-based editor for spreadsheet data",
+      "description": "Full-pane grid editor for spreadsheet data",
       "category": "editor",
-      "version": "1.0.2",
+      "version": "1.1.1",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "extension-slot"
       ],
       "bundleUrl": "spreadsheet.bundle.json",
-      "bundleHash": "47ec4cd82c6f2e25",
-      "hash": "47ec4cd82c6f2e25"
+      "bundleHash": "8f05ea053defd364",
+      "hash": "8f05ea053defd364"
     },
     {
       "id": "readergo.examples.sync-style",

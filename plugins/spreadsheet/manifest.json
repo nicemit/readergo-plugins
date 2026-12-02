@@ -1,8 +1,8 @@
 {
   "id": "readergo.editor.spreadsheet",
   "name": "Spreadsheet",
-  "version": "1.0.2",
-  "description": "A basic grid-based editor for spreadsheet data",
+  "version": "1.1.1",
+  "description": "Full-pane grid editor for spreadsheet data",
   "category": "editor",
   "provides": [
     "editor-provider",

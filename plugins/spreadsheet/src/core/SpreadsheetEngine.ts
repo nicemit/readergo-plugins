@@ -14,7 +14,12 @@ export interface SpreadsheetState {
 }
 export interface SpreadsheetActions {
     setActiveCell(row: number | null, col: number | null): void;
+    /** Update a cell without pushing undo history (typing). */
+    setCellValue(row: number, col: number, value: string): void;
+    /** Alias for setCellValue - prefer setCellValue + commitHistory for edits. */
     updateCell(row: number, col: number, value: string): void;
+    /** Push current grid onto undo stack if it differs from the tip. */
+    commitHistory(): void;
     addRowAbove(): void;
     addRowBelow(): void;
     deleteRow(): void;
@@ -28,8 +33,9 @@ export interface SpreadsheetActions {
     redo(): void;
 }
 
-export const DEFAULT_ROWS = 10;
-export const DEFAULT_COLS = 5;
+/** Default sheet size - enough empty cells to feel like a real workbook. */
+export const DEFAULT_ROWS = 40;
+export const DEFAULT_COLS = 16;
 
 export const createGrid = (rows: number, cols: number): SpreadsheetData => {
     return Array(rows).fill(null).map(() => Array(cols).fill(''));
@@ -43,14 +49,41 @@ export const defaultSpreadsheetState: SpreadsheetState = {
     historyIndex: -1
 };
 
-const deepClone = <T>(obj: T): T => JSON.parse(JSON.stringify(obj));
 const cloneGrid = (data: SpreadsheetData): SpreadsheetData => data.map((row) => [...row]);
-const normalizeGrid = (data: SpreadsheetData): SpreadsheetData => {
+
+function gridsEqual(a: SpreadsheetData, b: SpreadsheetData): boolean {
+    if (a === b) return true;
+    if (a.length !== b.length) return false;
+    for (let r = 0; r < a.length; r += 1) {
+        const ra = a[r];
+        const rb = b[r];
+        if (ra === rb) continue;
+        if (!ra || !rb || ra.length !== rb.length) return false;
+        for (let c = 0; c < ra.length; c += 1) {
+            if (ra[c] !== rb[c]) return false;
+        }
+    }
+    return true;
+}
+
+/** Clone only the mutated row - keeps other row references stable for React.memo. */
+function setCellInGrid(data: SpreadsheetData, row: number, col: number, value: string): SpreadsheetData {
+    const next = data.slice();
+    const nextRow = data[row].slice();
+    nextRow[col] = value;
+    next[row] = nextRow;
+    return next;
+}
+
+export const normalizeGrid = (data: SpreadsheetData): SpreadsheetData => {
     if (!Array.isArray(data) || data.length === 0) {
         return createGrid(DEFAULT_ROWS, DEFAULT_COLS);
     }
-    const maxCols = Math.max(DEFAULT_COLS, ...data.map((row) => (Array.isArray(row) ? row.length : 0)));
-    return data.map((row) => {
+    const maxCols = Math.max(
+        DEFAULT_COLS,
+        ...data.map((row) => (Array.isArray(row) ? row.length : 0)),
+    );
+    const rows = data.map((row) => {
         const src = Array.isArray(row) ? row : [];
         const next = Array(maxCols).fill('');
         for (let i = 0; i < maxCols; i += 1) {
@@ -58,6 +91,11 @@ const normalizeGrid = (data: SpreadsheetData): SpreadsheetData => {
         }
         return next;
     });
+    // Pad short sheets so the pane feels like a workbook, not a tiny card.
+    while (rows.length < DEFAULT_ROWS) {
+        rows.push(Array(maxCols).fill(''));
+    }
+    return rows;
 };
 
 export function createSpreadsheetEngine(initialData: SpreadsheetData) {
@@ -68,7 +106,7 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
     const state: SpreadsheetState = {
         ...defaultSpreadsheetState,
         data: initialGrid,
-        history: [deepClone(initialGrid)],
+        history: [cloneGrid(initialGrid)],
         historyIndex: 0
     };
 
@@ -76,7 +114,7 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
         initialState: state,
         actions: (set, get) => {
             const pushToHistory = (data: SpreadsheetData) => {
-                const snapshot = deepClone(data);
+                const snapshot = cloneGrid(data);
                 set(s => {
                     const currentHistory = s.history.slice(0, s.historyIndex + 1);
                     if (currentHistory.length >= 50) currentHistory.shift();
@@ -91,33 +129,48 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
 
             return {
                 setActiveCell: (row: number | null, col: number | null) => {
-                    set(s => ({
-                        ...s,
-                        activeCell: row !== null && col !== null ? { row, col } : null
+                    const cur = get().activeCell;
+                    if (row === null || col === null) {
+                        if (cur === null) return;
+                        set(s => ({ ...s, activeCell: null }));
+                        return;
+                    }
+                    if (cur?.row === row && cur?.col === col) return;
+                    set(s => ({ ...s, activeCell: { row, col } }));
+                },
+                setCellValue: (row: number, col: number, value: string) => {
+                    const s = get();
+                    if (!s.data[row] || s.data[row][col] === undefined) {
+                        if (process.env.NODE_ENV !== 'production') {
+                            console.warn('[Spreadsheet] Ignored setCellValue for invalid coordinates', { row, col });
+                        }
+                        return;
+                    }
+                    if (s.data[row][col] === value) return;
+                    const newData = setCellInGrid(s.data, row, col, value);
+                    set(prev => ({
+                        ...prev,
+                        data: newData,
+                        isDirty: true,
                     }));
                 },
                 updateCell: (row: number, col: number, value: string) => {
                     const s = get();
-                    if (!s.data[row] || s.data[row][col] === undefined) {
-                        if (process.env.NODE_ENV !== 'production') {
-                            console.warn('[Spreadsheet] Ignored updateCell for invalid coordinates', { row, col });
-                        }
-                        return;
-                    }
-                    const newData = s.data.map((r) => [...r]);
-                    newData[row][col] = value;
-                    const snapshot = deepClone(newData);
-                    set(prev => {
-                        const currentHistory = prev.history.slice(0, prev.historyIndex + 1);
-                        if (currentHistory.length >= 50) currentHistory.shift();
-                        return {
-                            ...prev,
-                            data: newData,
-                            history: [...currentHistory, snapshot],
-                            historyIndex: Math.min(prev.historyIndex + 1, 49),
-                            isDirty: true,
-                        };
-                    });
+                    if (!s.data[row] || s.data[row][col] === undefined) return;
+                    if (s.data[row][col] === value) return;
+                    const newData = setCellInGrid(s.data, row, col, value);
+                    set(prev => ({
+                        ...prev,
+                        data: newData,
+                        isDirty: true,
+                    }));
+                    pushToHistory(newData);
+                },
+                commitHistory: () => {
+                    const s = get();
+                    const tip = s.history[s.historyIndex];
+                    if (tip && gridsEqual(tip, s.data)) return;
+                    pushToHistory(s.data);
                 },
                 addRowAbove: () => {
                     const s = get();
@@ -232,12 +285,12 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
                 replaceData: (data: SpreadsheetData) => {
                     const grid =
                         data && data.length > 0
-                            ? normalizeGrid(deepClone(data))
+                            ? normalizeGrid(cloneGrid(data))
                             : createGrid(DEFAULT_ROWS, DEFAULT_COLS);
                     set(() => ({
                         ...defaultSpreadsheetState,
                         data: grid,
-                        history: [deepClone(grid)],
+                        history: [cloneGrid(grid)],
                         historyIndex: 0,
                         isDirty: false,
                         activeCell: null,
@@ -248,10 +301,11 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
                     if (s.historyIndex > 0) {
                         const prevIndex = s.historyIndex - 1;
                         const prev = s.history[prevIndex];
-                        set(s => ({
-                            ...s,
-                            data: deepClone(prev),
-                            historyIndex: prevIndex
+                        set(state => ({
+                            ...state,
+                            data: cloneGrid(prev),
+                            historyIndex: prevIndex,
+                            isDirty: true,
                         }));
                     }
                 },
@@ -260,10 +314,11 @@ export function createSpreadsheetEngine(initialData: SpreadsheetData) {
                     if (s.historyIndex < s.history.length - 1) {
                         const nextIndex = s.historyIndex + 1;
                         const next = s.history[nextIndex];
-                        set(s => ({
-                            ...s,
-                            data: deepClone(next),
-                            historyIndex: nextIndex
+                        set(state => ({
+                            ...state,
+                            data: cloneGrid(next),
+                            historyIndex: nextIndex,
+                            isDirty: true,
                         }));
                     }
                 }

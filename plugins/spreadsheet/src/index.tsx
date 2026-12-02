@@ -3,9 +3,8 @@ import { PluginContext, EditorProvider, EditorCapability, ExtensionSlotProvider,
 import { Table } from 'lucide-react';
 import { SpreadsheetDocumentEditor } from './SpreadsheetDocumentEditor';
 import { createGrid, DEFAULT_COLS, DEFAULT_ROWS } from './core/SpreadsheetEngine';
+import { SpreadsheetSkeleton } from './SpreadsheetSkeleton';
 import React from 'react';
-// audit-ignore: sdk-boundary - Internal plugin uses shared skeleton component
-import { SpreadsheetSkeleton } from '@/components/ui/LoadingSkeleton';
 
 export interface SpreadsheetCapability extends EditorCapability {
     addRowAbove(): void;
@@ -15,14 +14,16 @@ export interface SpreadsheetCapability extends EditorCapability {
     addColumnRight(): void;
     deleteColumn(): void;
     clearCell(): void;
+    undo?(): void;
+    redo?(): void;
     exportCSV(): void;
 }
 
 const manifest = {
     id: 'readergo.editor.spreadsheet',
-    name: 'Simple Spreadsheet',
-    version: '1.0.2',
-    description: 'A basic grid-based editor for spreadsheet data',
+    name: 'Spreadsheet',
+    version: '1.1.1',
+    description: 'Full-pane grid editor for spreadsheet data',
     category: 'editor' as const,
     provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
     permissions: [],
@@ -34,6 +35,21 @@ const spreadsheetEditorProvider: EditorProvider = {
     componentId: 'spreadsheet',
     supportedTypes: ['spreadsheet', 'grid'],
 };
+
+type EditorCap = SpreadsheetCapability | null | undefined;
+
+function withEditor(
+    context: PluginContext,
+    payload: { editorInstanceId?: string } | undefined,
+    run: (editor: SpreadsheetCapability) => void,
+): boolean {
+    const editor = context.getActiveEditor({
+        editorInstanceId: payload?.editorInstanceId,
+    }) as EditorCap;
+    if (!editor) return false;
+    run(editor);
+    return true;
+}
 
 export default definePlugin({
     manifest: manifest as any,
@@ -57,10 +73,10 @@ export default definePlugin({
                 component: SpreadsheetDocumentEditor,
                 capabilityId: spreadsheetEditorProvider.id,
                 loadingComponent: SpreadsheetSkeleton,
+                layout: 'fill',
             });
         });
 
-        // Register Activity Bar item for creating new spreadsheets
         context.registerCapability('activity-bar-item', {
             id: 'spreadsheet-new',
             icon: Table,
@@ -69,74 +85,63 @@ export default definePlugin({
             position: 'top',
             noteType: 'spreadsheet',
         });
-        context.log.info('Registered activity-bar-item capability');
 
-        // Register Spreadsheet Commands
         context.registerCommand({
             id: 'readergo.spreadsheet.addRow',
             title: 'Add Row',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.addRowBelow) { editor.addRowBelow(); return true; }
-                return false;
-            }
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.addRowBelow()),
         });
         context.registerCommand({
             id: 'readergo.spreadsheet.deleteRow',
             title: 'Delete Row',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.deleteRow) { editor.deleteRow(); return true; }
-                return false;
-            }
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.deleteRow()),
         });
         context.registerCommand({
             id: 'readergo.spreadsheet.addColumn',
             title: 'Add Column',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.addColumnRight) { editor.addColumnRight(); return true; }
-                return false;
-            }
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.addColumnRight()),
         });
         context.registerCommand({
             id: 'readergo.spreadsheet.deleteColumn',
             title: 'Delete Column',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.deleteColumn) { editor.deleteColumn(); return true; }
-                return false;
-            }
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.deleteColumn()),
+        });
+        context.registerCommand({
+            id: 'readergo.spreadsheet.clearCell',
+            title: 'Clear Cell',
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.clearCell()),
+        });
+        context.registerCommand({
+            id: 'readergo.spreadsheet.undo',
+            title: 'Undo',
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.undo?.()),
+        });
+        context.registerCommand({
+            id: 'readergo.spreadsheet.redo',
+            title: 'Redo',
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.redo?.()),
         });
         context.registerCommand({
             id: 'readergo.spreadsheet.export',
             title: 'Export CSV',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.exportCSV) { editor.exportCSV(); return true; }
-                return false;
-            }
+            handler: (payload?: { editorInstanceId?: string }) =>
+                withEditor(context, payload, (e) => e.exportCSV()),
         });
 
-        context.registerCommand({
-            id: 'readergo.spreadsheet.clearCell',
-            title: 'Clear Cell',
-            handler: (payload?: { editorInstanceId?: string }) => { 
-                const editor = context.getActiveEditor({ editorInstanceId: payload?.editorInstanceId }) as any;
-                if (editor && editor.clearCell) { editor.clearCell(); return true; }
-                return false;
-            }
-        });
-
-        // Register the toolbar
         context.registerCapability<ExtensionSlotProvider>('extension-slot', {
             id: 'spreadsheet-toolbar',
             slotId: 'editor-toolbar',
             component: SpreadsheetToolbar,
-            order: 10
+            order: 10,
         });
-        context.log.info('Registered spreadsheet toolbar extension slot');
-        
+
         return async () => {
             context.log.info('Spreadsheet Editor plugin deactivated');
         };

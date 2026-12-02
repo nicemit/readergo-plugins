@@ -6,6 +6,7 @@ import {
   createGrid,
   DEFAULT_COLS,
   DEFAULT_ROWS,
+  normalizeGrid,
   type SpreadsheetData,
   type SpreadsheetDocumentData,
 } from './core/SpreadsheetEngine';
@@ -20,7 +21,7 @@ function gridFromDocumentData(raw: unknown): SpreadsheetData {
   }
   const grid = (raw as SpreadsheetDocumentData).grid;
   if (Array.isArray(grid) && grid.length > 0 && Array.isArray(grid[0])) {
-    return grid as SpreadsheetData;
+    return normalizeGrid(grid as SpreadsheetData);
   }
   return createGrid(DEFAULT_ROWS, DEFAULT_COLS);
 }
@@ -69,5 +70,9 @@ export function SpreadsheetDocumentEditor(props: EditorProps) {
     return null;
   }
 
-  return <SimpleSpreadsheetEditor {...props} engine={engine} />;
+  return (
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
+      <SimpleSpreadsheetEditor {...props} engine={engine} />
+    </div>
+  );
 }

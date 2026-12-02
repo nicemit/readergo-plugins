@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { createSpreadsheetEngine, createGrid, DEFAULT_ROWS, DEFAULT_COLS } from '../core/SpreadsheetEngine';
+import {
+  createSpreadsheetEngine,
+  createGrid,
+  DEFAULT_ROWS,
+  DEFAULT_COLS,
+  normalizeGrid,
+} from '../core/SpreadsheetEngine';
 import type { SpreadsheetData } from '../core/SpreadsheetEngine';
 
 function initialGridFromNoteData(data: unknown): SpreadsheetData {
@@ -8,7 +14,7 @@ function initialGridFromNoteData(data: unknown): SpreadsheetData {
   }
   const grid = (data as { grid?: unknown }).grid;
   if (Array.isArray(grid) && grid.length > 0 && Array.isArray(grid[0])) {
-    return grid as SpreadsheetData;
+    return normalizeGrid(grid as SpreadsheetData);
   }
   return createGrid(DEFAULT_ROWS, DEFAULT_COLS);
 }
