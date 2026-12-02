@@ -49,7 +49,7 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 - **OpenRouter** (`readergo.llm.openrouter`): Runtime LLM provider for agent chat.
 - **Pi** (`readergo.agent.pi`): Agent SDK. Runs chat tools and calls the selected LLM provider.
 - **Pollinations AI Beautify** (`readergo.features.pollinations`)
-- **Note Digest** (`readergo.tools.note-digest`): Agent tool that digests one note.
+- **Related Notes** (`readergo.feature.related-notes`): Finds related notes from the Local Runtime vector index (agent-bus), then posts hits into that document's chat thread.
 - **Embeddings (Local)** (`readergo.embeddings.local`)
 - **Embeddings (OpenRouter)** (`readergo.embeddings.openrouter`)
 - **Vector Store (Local)** (`readergo.vector-store.lancedb`)
