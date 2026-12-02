@@ -85,7 +85,7 @@ const plugin: RuntimePlugin = {
       name: 'LangChain',
       async *run(req, signal) {
         const provider = req.provider;
-        if (!provider?.id || !provider.apiKey) {
+        if (!provider?.id) {
           throw new Error('No model provider selected');
         }
         const llm = await context.getCapability<LlmChatCapability>(LLM_CHAT_CAPABILITY_ID);
@@ -139,7 +139,6 @@ const plugin: RuntimePlugin = {
           model: new LlmChatModel({
             llm,
             providerId: provider.id,
-            apiKey: provider.apiKey,
             model: modelId,
             signal,
           }),

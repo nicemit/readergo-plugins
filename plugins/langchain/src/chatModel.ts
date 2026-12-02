@@ -25,7 +25,8 @@ export interface LlmChatModelCallOptions extends BaseChatModelCallOptions {
 export interface LlmChatModelFields {
   llm: LlmChatCapability;
   providerId: string;
-  apiKey: string;
+  /** Optional; providers resolve secrets via plugin-config when omitted. */
+  apiKey?: string;
   model: string;
   signal: AbortSignal;
 }
@@ -71,7 +72,7 @@ export class LlmChatModel extends BaseChatModel<LlmChatModelCallOptions> {
     const turn = await this.fields.llm.complete(
       {
         providerId: this.fields.providerId,
-        apiKey: this.fields.apiKey,
+        apiKey: this.fields.apiKey?.trim() || undefined,
         model: this.fields.model,
         messages: toLlmMessages(messages),
         tools: options.tools ?? [],

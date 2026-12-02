@@ -103,7 +103,7 @@ describe('LangChain runtime', () => {
     const text = await collect(h, {
       conversationId: 'c1',
       message: 'What documents do I have?',
-      provider: { id: 'openrouter', apiKey: 'key', model: 'openai/gpt-4o-mini' },
+      provider: { id: 'openrouter', model: 'openai/gpt-4o-mini' },
       maxToolSteps: 4,
     });
 
@@ -128,7 +128,7 @@ describe('LangChain runtime', () => {
     const text = await collect(h, {
       conversationId: 'c1',
       message: 'Keep going',
-      provider: { id: 'openrouter', apiKey: 'key', model: 'openai/gpt-4o-mini' },
+      provider: { id: 'openrouter', model: 'openai/gpt-4o-mini' },
       maxToolSteps: 1,
     });
 

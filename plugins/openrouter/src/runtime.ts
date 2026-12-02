@@ -2,6 +2,7 @@
  * OpenRouter llm-chat provider. The host discovers this plugin.
  * OpenRouter is an LLM provider, not an agent SDK.
  * The host does not import OpenRouter.
+ * API keys resolve from plugin-config when the request omits apiKey.
  */
 import type {
   LlmChatCapability,
@@ -9,16 +10,22 @@ import type {
   LlmChatTurnRequest,
   LlmChatTurnResult,
   LlmToolCall,
+  PluginConfigCapability,
   RuntimePlugin,
 } from '@readergo/plugin-contracts';
-import { LLM_CHAT_CAPABILITY_ID } from '@readergo/plugin-contracts';
+import {
+  LLM_CHAT_CAPABILITY_ID,
+  PLUGIN_CONFIG_CAPABILITY_ID,
+} from '@readergo/plugin-contracts';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+const PLUGIN_ID = 'readergo.llm.openrouter';
+const API_KEY_SLOT = 'apiKey';
 
 export const OPENROUTER_PROVIDER_ID = 'openrouter';
 
-export function createOpenRouterProvider() {
+export function createOpenRouterProvider(resolveApiKey: () => Promise<string | undefined>) {
   return {
     id: OPENROUTER_PROVIDER_ID,
     name: 'OpenRouter',
@@ -26,6 +33,12 @@ export function createOpenRouterProvider() {
       req: LlmChatTurnRequest,
       signal: AbortSignal,
     ): Promise<LlmChatTurnResult> {
+      const apiKey = (req.apiKey?.trim() || (await resolveApiKey()) || '').trim();
+      if (!apiKey) {
+        throw new Error(
+          'OpenRouter needs an API key. Add one under Settings → Credentials and bind it to readergo.llm.openrouter / apiKey.',
+        );
+      }
       const model = req.model?.trim() || DEFAULT_MODEL;
       const body: Record<string, unknown> = {
         model,
@@ -47,7 +60,7 @@ export function createOpenRouterProvider() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${req.apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
           'X-Title': 'ReaderGo',
         },
         body: JSON.stringify(body),
@@ -88,15 +101,15 @@ export function createOpenRouterProvider() {
 
 const plugin: RuntimePlugin = {
   manifest: {
-    id: 'readergo.llm.openrouter',
+    id: PLUGIN_ID,
     name: 'OpenRouter',
-    version: '0.1.0',
+    version: '0.1.1',
     sdkVersion: '0.1.0',
     description: 'OpenRouter model provider for agent chat',
     category: 'ai',
     provides: ['llm-chat.openrouter'],
     requires: [LLM_CHAT_CAPABILITY_ID],
-    permissions: ['ai:use', 'network:request'],
+    permissions: ['ai:use', 'network:request', 'storage:access'],
     trust: 'trusted',
     source: 'external',
   },
@@ -105,7 +118,23 @@ const plugin: RuntimePlugin = {
     if (!llm) {
       throw new Error('llm-chat capability is not available');
     }
-    llm.register(createOpenRouterProvider());
+
+    const config = await context.getCapability<PluginConfigCapability>(
+      PLUGIN_CONFIG_CAPABILITY_ID,
+    );
+    config?.registerSlots(PLUGIN_ID, [
+      {
+        slotId: API_KEY_SLOT,
+        kind: 'secret',
+        label: 'OpenRouter API key',
+        description: 'Used for chat completions when the request omits apiKey',
+        required: true,
+      },
+    ]);
+
+    llm.register(
+      createOpenRouterProvider(async () => config?.resolve(PLUGIN_ID, API_KEY_SLOT)),
+    );
     context.log.info('OpenRouter provider registered');
   },
 };

@@ -1,9 +1,9 @@
 {
   "id": "readergo.embeddings.openrouter",
   "name": "Embeddings (OpenRouter)",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "sdkVersion": "0.1.0",
-  "description": "OpenRouter embeddings API provider for agent memory.",
+  "description": "OpenRouter embeddings API provider for agent memory. Resolves API keys via plugin-config when omitted.",
   "category": "ai",
   "provides": [
     "embeddings.openrouter"
@@ -13,7 +13,8 @@
   ],
   "permissions": [
     "ai:use",
-    "network:request"
+    "network:request",
+    "storage:access"
   ],
   "trust": "trusted",
   "source": "external",

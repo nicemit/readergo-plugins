@@ -48,7 +48,8 @@ export function placeholderModel(id: string): Model<'openai-completions'> {
 export function createLlmStreamFn(input: {
   llm: LlmChatCapability;
   providerId: string;
-  apiKey: string;
+  /** Optional; providers resolve secrets via plugin-config when omitted. */
+  apiKey?: string;
   model?: string;
   maxSteps?: number;
 }): StreamFn {
@@ -74,7 +75,7 @@ async function answer(
   input: {
     llm: LlmChatCapability;
     providerId: string;
-    apiKey: string;
+    apiKey?: string;
     model?: string;
     maxSteps?: number;
   },
@@ -97,7 +98,7 @@ async function answer(
     const turn = await input.llm.complete(
       {
         providerId: input.providerId,
-        apiKey: input.apiKey,
+        apiKey: input.apiKey?.trim() || undefined,
         model: input.model,
         messages: toLlmMessages(context),
         tools,
