@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Loader2, Send } from 'lucide-react';
-import { ChatMarkdown } from '@/plugins/agent-chat-ui/ChatMarkdown';
+import { ChatMarkdown } from '@readergo/plugin-sdk';
 import type { TutorMessage } from './types';
 
 /** Fixed desktop tutor column - never grows with message content. */
