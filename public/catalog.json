@@ -159,8 +159,8 @@
         "extension-slot"
       ],
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "24844269a4efef8a",
-      "hash": "24844269a4efef8a"
+      "bundleHash": "42d82bc5d8e0f088",
+      "hash": "42d82bc5d8e0f088"
     },
     {
       "id": "readergo.chat-store.sqlite",
@@ -492,6 +492,19 @@
       "bundleUrl": "local-backup.bundle.json",
       "bundleHash": "b58b39770995020c",
       "hash": "b58b39770995020c"
+    },
+    {
+      "id": "readergo.feature.mcp-server",
+      "name": "MCP Server",
+      "description": "Settings for the Local Runtime MCP server - enable external agents (OpenCode, Cursor) to control ReaderGo.",
+      "category": "feature",
+      "version": "0.1.4",
+      "provides": [
+        "extension-slot"
+      ],
+      "bundleUrl": "mcp-server-settings.bundle.json",
+      "bundleHash": "bd042d208816039e",
+      "hash": "bd042d208816039e"
     },
     {
       "id": "readergo.editor.mindmap",
