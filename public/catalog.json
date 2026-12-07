@@ -100,6 +100,20 @@
       "screenshot": "screenshots/theme-arcade-neon.svg"
     },
     {
+      "id": "readergo.game.atc",
+      "name": "ATC Sim",
+      "description": "VOBL/BLR ATC - TWRCTRL-style dark chart, solid taxi pavement, amber plane tags.",
+      "category": "editor",
+      "version": "0.5.0",
+      "provides": [
+        "editor-provider",
+        "activity-bar-item"
+      ],
+      "bundleUrl": "atc.bundle.json",
+      "bundleHash": "8dbdf70fe6e3c8d9",
+      "hash": "8dbdf70fe6e3c8d9"
+    },
+    {
       "id": "readergo.editor.canvas",
       "name": "Canvas",
       "description": "Structured infinite canvas for organizing documents",
@@ -147,6 +161,22 @@
       "screenshot": "screenshots/theme-catppuccin.svg"
     },
     {
+      "id": "readergo.chat.default",
+      "name": "Chat",
+      "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
+      "category": "ai",
+      "version": "0.1.5",
+      "provides": [
+        "chat-ui",
+        "agent-chat-ui",
+        "activity-bar-item",
+        "extension-slot"
+      ],
+      "bundleUrl": "chat.bundle.json",
+      "bundleHash": "42d82bc5d8e0f088",
+      "hash": "42d82bc5d8e0f088"
+    },
+    {
       "id": "readergo.chat-store.sqlite",
       "name": "Chat Store (SQLite)",
       "description": "Stores agent conversations in SQLite under ~/.readergo/<env>/agent.",
@@ -183,8 +213,8 @@
         "activity-bar-item"
       ],
       "bundleUrl": "concept-learn.bundle.json",
-      "bundleHash": "6016ea9ad6c8a186",
-      "hash": "6016ea9ad6c8a186"
+      "bundleHash": "7a5568f19f98b914",
+      "hash": "7a5568f19f98b914"
     },
     {
       "id": "readergo.features.dashboard",
@@ -272,14 +302,14 @@
     {
       "id": "readergo.embeddings.openrouter",
       "name": "Embeddings (OpenRouter)",
-      "description": "OpenRouter embeddings API provider for agent memory.",
+      "description": "OpenRouter embeddings API provider for agent memory. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "embeddings.openrouter"
       ],
       "runtimeBundleUrl": "embeddings-openrouter.runtime.json",
-      "runtimeBundleHash": "45c1d6c210b0baea"
+      "runtimeBundleHash": "388e3d46542d885d"
     },
     {
       "id": "readergo.editor.epub",
@@ -451,7 +481,7 @@
         "agent-sdk.langchain"
       ],
       "runtimeBundleUrl": "langchain.runtime.json",
-      "runtimeBundleHash": "8c09af276bfb2262"
+      "runtimeBundleHash": "06ea462d93e3a38b"
     },
     {
       "id": "readergo.features.link-clipper",
@@ -476,6 +506,19 @@
       "bundleUrl": "local-backup.bundle.json",
       "bundleHash": "b58b39770995020c",
       "hash": "b58b39770995020c"
+    },
+    {
+      "id": "readergo.feature.mcp-server",
+      "name": "MCP Server",
+      "description": "Settings for the Local Runtime MCP server - enable external agents (OpenCode, Cursor) to control ReaderGo.",
+      "category": "feature",
+      "version": "0.1.4",
+      "provides": [
+        "extension-slot"
+      ],
+      "bundleUrl": "mcp-server-settings.bundle.json",
+      "bundleHash": "bd042d208816039e",
+      "hash": "bd042d208816039e"
     },
     {
       "id": "readergo.editor.mindmap",
@@ -558,17 +601,6 @@
       "screenshot": "screenshots/theme-nord.svg"
     },
     {
-      "id": "readergo.tools.note-digest",
-      "name": "Note Digest",
-      "description": "Adds a note_digest tool the agent can call for one note.",
-      "category": "ai",
-      "version": "0.1.0",
-      "provides": [],
-      "bundleUrl": "note-digest.bundle.json",
-      "bundleHash": "553bbdab394f0a8a",
-      "hash": "553bbdab394f0a8a"
-    },
-    {
       "id": "readergo.ai.ollama",
       "name": "Ollama AI Insights",
       "description": "Provides AI-powered insights using Ollama (local or cloud)",
@@ -585,14 +617,14 @@
     {
       "id": "readergo.llm.openrouter",
       "name": "OpenRouter",
-      "description": "OpenRouter model provider for agent chat. Asks for an API key when selected.",
+      "description": "OpenRouter model provider for agent chat. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "llm-chat.openrouter"
       ],
       "runtimeBundleUrl": "openrouter.runtime.json",
-      "runtimeBundleHash": "5965145e8cac42d2"
+      "runtimeBundleHash": "1d3fedf4d67f2fd1"
     },
     {
       "id": "readergo.editor.paged",
@@ -618,7 +650,7 @@
         "agent-sdk.pi"
       ],
       "runtimeBundleUrl": "pi.runtime.json",
-      "runtimeBundleHash": "2140faa7819de167"
+      "runtimeBundleHash": "b09b755c125cd314"
     },
     {
       "id": "readergo.features.pin-notes",
@@ -672,6 +704,19 @@
       "bundleUrl": "readible.bundle.json",
       "bundleHash": "905d6066295327ed",
       "hash": "905d6066295327ed"
+    },
+    {
+      "id": "readergo.feature.related-notes",
+      "name": "Related Notes",
+      "description": "Find related notes from the Local Runtime vector index for the open document or a selection, then open the hits in that document chat.",
+      "category": "feature",
+      "version": "0.1.4",
+      "provides": [],
+      "bundleUrl": "related-notes.bundle.json",
+      "bundleHash": "22d6fd27f512c4d6",
+      "hash": "22d6fd27f512c4d6",
+      "runtimeBundleUrl": "related-notes.runtime.json",
+      "runtimeBundleHash": "6b14593261b72f45"
     },
     {
       "id": "readergo.theme.rose-pine",
@@ -749,6 +794,17 @@
       "bundleUrl": "selection-actions.bundle.json",
       "bundleHash": "b50bf111fbe78a80",
       "hash": "b50bf111fbe78a80"
+    },
+    {
+      "id": "readergo.feature.settings-example",
+      "name": "Settings Example",
+      "description": "Example settings-page contributor. Shows how plugins inject panels into /settings/extensions.",
+      "category": "feature",
+      "version": "0.1.0",
+      "provides": [],
+      "bundleUrl": "settings-example.bundle.json",
+      "bundleHash": "24dc6c34787e36b0",
+      "hash": "24dc6c34787e36b0"
     },
     {
       "id": "readergo.examples.settings-panel",
@@ -858,17 +914,17 @@
     {
       "id": "readergo.editor.spreadsheet",
       "name": "Spreadsheet",
-      "description": "A basic grid-based editor for spreadsheet data",
+      "description": "Full-pane grid editor for spreadsheet data",
       "category": "editor",
-      "version": "1.0.2",
+      "version": "1.1.1",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "extension-slot"
       ],
       "bundleUrl": "spreadsheet.bundle.json",
-      "bundleHash": "47ec4cd82c6f2e25",
-      "hash": "47ec4cd82c6f2e25"
+      "bundleHash": "8f05ea053defd364",
+      "hash": "8f05ea053defd364"
     },
     {
       "id": "readergo.examples.sync-style",

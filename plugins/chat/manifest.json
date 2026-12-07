@@ -1,0 +1,26 @@
+{
+  "id": "readergo.chat.default",
+  "name": "Chat",
+  "version": "0.1.5",
+  "sdkVersion": "0.1.0",
+  "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
+  "category": "ai",
+  "provides": [
+    "chat-ui",
+    "agent-chat-ui",
+    "activity-bar-item",
+    "extension-slot"
+  ],
+  "requires": [],
+  "permissions": [
+    "ai:use"
+  ],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "readergo.feature.related-notes",
+  "name": "Related Notes",
+  "version": "0.1.4",
+  "sdkVersion": "0.1.0",
+  "description": "Find related notes from the Local Runtime vector index for the open document or a selection, then open the hits in that document chat.",
+  "category": "feature",
+  "provides": [],
+  "requires": [
+    "agent-bus",
+    "chat-runtime",
+    "chat-context"
+  ],
+  "permissions": [
+    "ai:use",
+    "note:read"
+  ],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.ts",
+    "runtime": "./src/runtime.ts"
+  },
+  "components": {
+    "ui": "./dist/ui.js",
+    "runtime": "./dist/runtime.mjs"
+  }
+}

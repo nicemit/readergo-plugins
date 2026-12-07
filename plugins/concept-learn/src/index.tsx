@@ -1,9 +1,9 @@
 import {
-  AGENT_CHAT_PANEL_CAPABILITY_ID,
+  CHAT_PANEL_CAPABILITY_ID,
   definePlugin,
   WellKnownPlaces,
   withAiCue,
-  type AgentChatPanelCapability,
+  type ChatPanelCapability,
   type EditorProvider,
   type PluginContext,
 } from '@readergo/plugin-sdk';
@@ -122,8 +122,8 @@ export default definePlugin({
 
     await registerConceptTools(context);
 
-    const panels = await context.getCapability<AgentChatPanelCapability>(
-      AGENT_CHAT_PANEL_CAPABILITY_ID,
+    const panels = await context.getCapability<ChatPanelCapability>(
+      CHAT_PANEL_CAPABILITY_ID,
     );
     const unregisterTutor = panels?.register({
       id: 'readergo.concept-learn.tutor',

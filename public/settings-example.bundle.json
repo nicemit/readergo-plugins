@@ -1,0 +1,24 @@
+{
+  "manifest": {
+    "id": "readergo.feature.settings-example",
+    "name": "Settings Example",
+    "version": "0.1.0",
+    "sdkVersion": "0.1.0",
+    "description": "Example settings-page contributor. Shows how plugins inject panels into /settings/extensions.",
+    "category": "feature",
+    "provides": [],
+    "requires": [],
+    "permissions": [],
+    "trust": "trusted",
+    "source": "external",
+    "main": "dist/ui.js",
+    "autoActivate": true,
+    "compile": {
+      "ui": "./src/index.tsx"
+    },
+    "components": {
+      "ui": "./dist/ui.js"
+    }
+  },
+  "entryCode": "export function __readergoStart(host) {\n  const __readergoModule = (id) => {\n    if (!host || typeof host.module !== \"function\") {\n      throw new Error(\"ReaderGo plugin host is not installed\");\n    }\n    return host.module(id);\n  };\n  const require = (id) => __readergoModule(id);\n// plugins/settings-example/src/index.tsx\nconst { SETTINGS_SLOT_PAGE } = __readergoModule(\"@readergo/plugin-sdk\");\nconst { jsx, jsxs } = __readergoModule(\"react/jsx-runtime\");\nvar PLUGIN_ID = \"readergo.feature.settings-example\";\nfunction SettingsExamplePanel() {\n  return /* @__PURE__ */ jsxs(\"div\", { className: \"p-5 rounded-xl border border-border/60 bg-card/60 space-y-2\", children: [\n    /* @__PURE__ */ jsx(\"h3\", { className: \"text-sm font-semibold text-foreground\", children: \"Settings example\" }),\n    /* @__PURE__ */ jsxs(\"p\", { className: \"text-xs text-muted-foreground leading-relaxed\", children: [\n      \"This panel is contributed by\",\n      \" \",\n      /* @__PURE__ */ jsx(\"code\", { className: \"px-1 py-0.5 rounded bg-muted font-mono text-[11px]\", children: PLUGIN_ID }),\n      \" \",\n      \"into \",\n      /* @__PURE__ */ jsx(\"code\", { className: \"px-1 py-0.5 rounded bg-muted font-mono text-[11px]\", children: SETTINGS_SLOT_PAGE }),\n      \". Put non-secret options here. Secrets go through Settings \\u2192 Credentials (plugin-config).\"\n    ] })\n  ] });\n}\nvar manifest = {\n  id: PLUGIN_ID,\n  name: \"Settings Example\",\n  description: \"Example settings-page contributor\",\n  version: \"0.1.0\",\n  category: \"feature\",\n  provides: [\"extension-slot\"],\n  requires: [],\n  permissions: []\n};\nvar plugin = {\n  manifest,\n  async activate(context) {\n    await context.registerCapability(\"extension-slot\", {\n      id: `${PLUGIN_ID}.page`,\n      slotId: SETTINGS_SLOT_PAGE,\n      order: 50,\n      component: SettingsExamplePanel,\n      ownerId: PLUGIN_ID\n    });\n    context.log.info(\"settings-example panel registered\");\n  }\n};\nvar index_default = plugin;\n\n\n  return { default: index_default };\n}\n"
+}

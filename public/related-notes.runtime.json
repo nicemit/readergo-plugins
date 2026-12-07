@@ -1,0 +1,36 @@
+{
+  "manifest": {
+    "id": "readergo.feature.related-notes",
+    "name": "Related Notes",
+    "version": "0.1.4",
+    "sdkVersion": "0.1.0",
+    "description": "Find related notes from the Local Runtime vector index for the open document or a selection, then open the hits in that document chat.",
+    "category": "feature",
+    "provides": [],
+    "requires": [
+      "agent-bus",
+      "chat-runtime",
+      "chat-context"
+    ],
+    "permissions": [
+      "ai:use",
+      "note:read"
+    ],
+    "trust": "trusted",
+    "source": "external",
+    "main": "dist/ui.js",
+    "runtime": "local",
+    "autoActivate": true,
+    "compile": {
+      "ui": "./src/index.ts",
+      "runtime": "./src/runtime.ts"
+    },
+    "components": {
+      "ui": "./dist/ui.js",
+      "runtime": "./runtime.mjs"
+    }
+  },
+  "files": {
+    "runtime.mjs": "// plugins/related-notes/src/contract.ts\nvar PLUGIN_ID = \"readergo.feature.related-notes\";\nvar RELATED_AGENT_ID = \"related\";\nvar TOPIC_RELATED = \"notes.related\";\nvar AGENT_BUS_ID = \"agent-bus\";\nvar EMBEDDINGS_ID = \"embeddings\";\nvar VECTOR_STORE_ID = \"vector-store\";\nfunction agentAddress(realm, pluginId, agentId) {\n  return `${realm}:${pluginId}:${agentId}`;\n}\nfunction notesNamespace(spaceId) {\n  const space = spaceId?.trim() || \"default\";\n  return `space:${space}:notes`;\n}\n\n// plugins/related-notes/src/format.ts\nfunction formatRelatedMarkdown(query, hits, agent) {\n  const searchedAt = (/* @__PURE__ */ new Date()).toISOString();\n  const body = hits.length === 0 ? \"_No related notes found in the Local Runtime index. Save notes with memory embeddings enabled so they get indexed._\" : hits.map((hit, index) => {\n    const folder = hit.folder ? ` \\xB7 ${hit.folder}` : \"\";\n    const score = Math.round(hit.score * 100);\n    return `${index + 1}. **${hit.title || \"Untitled\"}**${folder} \\xB7 ${score}%\n   \\`${hit.documentId}\\`\n   ${hit.excerpt}`;\n  }).join(\"\\n\\n\");\n  const markdown = `### Related notes\n\n_Query:_ ${query.slice(0, 160)}${query.length > 160 ? \"\\u2026\" : \"\"}\n\n${body}\n\n_via_ \\`${agent}\\``;\n  return {\n    ok: true,\n    agent,\n    query,\n    hits,\n    markdown,\n    searchedAt\n  };\n}\n\n// plugins/related-notes/src/searchRelated.ts\nfunction noteIdFromHit(hit) {\n  const metaId = hit.metadata?.noteId;\n  if (typeof metaId === \"string\" && metaId.trim()) return metaId.trim();\n  const match = /^note:([^:]+):/.exec(hit.id);\n  return match?.[1] || null;\n}\nasync function searchRelatedNotes(embeddings, vectorStore, request) {\n  const query = request.query.trim();\n  if (!query) throw new Error(\"related search needs a query\");\n  if (!request.embeddingsId) {\n    throw new Error(\"No embeddings provider selected in chat memory settings\");\n  }\n  if (!request.vectorStoreId) {\n    throw new Error(\"No vector store selected in chat memory settings\");\n  }\n  const embedded = await embeddings.embed({\n    providerId: request.embeddingsId,\n    texts: [query],\n    model: request.embeddingsModel\n  });\n  const vector = embedded.vectors[0];\n  if (!vector?.length) {\n    throw new Error(\"Embeddings provider returned an empty vector\");\n  }\n  const limit = Math.min(Math.max(request.limit ?? 8, 1), 20);\n  const rawHits = await vectorStore.query({\n    providerId: request.vectorStoreId,\n    namespace: notesNamespace(request.spaceId),\n    vector,\n    limit: limit * 3\n  });\n  const exclude = request.excludeDocumentId?.trim();\n  const byDoc = /* @__PURE__ */ new Map();\n  for (const hit of rawHits) {\n    const documentId = noteIdFromHit(hit);\n    if (!documentId) continue;\n    if (exclude && documentId === exclude) continue;\n    const existing = byDoc.get(documentId);\n    if (existing && existing.score >= hit.score) continue;\n    const title = typeof hit.metadata?.title === \"string\" && hit.metadata.title.trim() ? hit.metadata.title.trim() : documentId;\n    const folder = typeof hit.metadata?.folder === \"string\" && hit.metadata.folder.trim() ? hit.metadata.folder.trim() : void 0;\n    byDoc.set(documentId, {\n      documentId,\n      title,\n      score: hit.score,\n      excerpt: (hit.text || \"\").replace(/\\s+/g, \" \").trim().slice(0, 220),\n      folder\n    });\n  }\n  const hits = [...byDoc.values()].sort((a, b) => b.score - a.score).slice(0, limit);\n  const agent = agentAddress(\"runtime\", PLUGIN_ID, RELATED_AGENT_ID);\n  return formatRelatedMarkdown(query, hits, agent);\n}\n\n// plugins/related-notes/src/runtime.ts\nvar unregisterAgent;\nvar plugin = {\n  manifest: {\n    id: PLUGIN_ID,\n    name: \"Related Notes\",\n    version: \"0.1.1\",\n    sdkVersion: \"0.1.0\",\n    description: \"Runtime agent that searches the notes vector index for related documents\",\n    category: \"feature\",\n    provides: [],\n    requires: [AGENT_BUS_ID, EMBEDDINGS_ID, VECTOR_STORE_ID],\n    permissions: [\"ai:use\"],\n    trust: \"trusted\",\n    source: \"external\"\n  },\n  async activate(context) {\n    const bus = await context.getCapability(AGENT_BUS_ID);\n    if (!bus) throw new Error(\"agent-bus missing on Local Runtime\");\n    const address = agentAddress(\"runtime\", PLUGIN_ID, RELATED_AGENT_ID);\n    unregisterAgent = bus.registerAgent({\n      id: RELATED_AGENT_ID,\n      name: \"Related Notes\",\n      description: \"Semantic search over the Local Runtime notes vector index\",\n      pluginId: PLUGIN_ID,\n      supportedTopics: [TOPIC_RELATED],\n      receive: async (msg) => {\n        if (msg.topic !== TOPIC_RELATED) {\n          throw new Error(`Related Notes ignores topic ${msg.topic}`);\n        }\n        const request = msg.payload || {};\n        const embeddings = await context.getCapability(EMBEDDINGS_ID);\n        const vectorStore = await context.getCapability(VECTOR_STORE_ID);\n        if (!embeddings) throw new Error(\"embeddings capability missing\");\n        if (!vectorStore) throw new Error(\"vector-store capability missing\");\n        return searchRelatedNotes(\n          embeddings,\n          vectorStore,\n          request\n        );\n      }\n    });\n    context.log.info(`Related Notes runtime ready at ${address}`);\n  },\n  deactivate() {\n    unregisterAgent?.();\n    unregisterAgent = void 0;\n  }\n};\nvar runtime_default = plugin;\nexport {\n  runtime_default as default\n};\n"
+  }
+}

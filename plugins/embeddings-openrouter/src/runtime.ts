@@ -1,27 +1,38 @@
 /**
  * OpenRouter embeddings provider. Uses the OpenAI-compatible embeddings API.
+ * API keys resolve from plugin-config when the request omits apiKey.
  */
 import type {
   EmbeddingsCapability,
   EmbeddingsProvider,
   EmbeddingsRequest,
   EmbeddingsResult,
+  PluginConfigCapability,
   RuntimePlugin,
 } from '@readergo/plugin-contracts';
-import { EMBEDDINGS_CAPABILITY_ID } from '@readergo/plugin-contracts';
+import {
+  EMBEDDINGS_CAPABILITY_ID,
+  PLUGIN_CONFIG_CAPABILITY_ID,
+} from '@readergo/plugin-contracts';
 
 export const OPENROUTER_EMBEDDINGS_ID = 'openrouter';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/embeddings';
 const DEFAULT_MODEL = 'openai/text-embedding-3-small';
+const PLUGIN_ID = 'readergo.embeddings.openrouter';
+const API_KEY_SLOT = 'apiKey';
 
-function createOpenRouterEmbeddings(): EmbeddingsProvider {
+function createOpenRouterEmbeddings(
+  resolveApiKey: () => Promise<string | undefined>,
+): EmbeddingsProvider {
   return {
     id: OPENROUTER_EMBEDDINGS_ID,
     name: 'OpenRouter',
     async embed(req: EmbeddingsRequest, signal?: AbortSignal): Promise<EmbeddingsResult> {
-      const apiKey = req.apiKey?.trim();
+      const apiKey = (req.apiKey?.trim() || (await resolveApiKey()) || '').trim();
       if (!apiKey) {
-        throw new Error('OpenRouter embeddings need an API key');
+        throw new Error(
+          'OpenRouter embeddings need an API key. Add one under Settings → Credentials and bind it to readergo.embeddings.openrouter / apiKey.',
+        );
       }
       const model = req.model?.trim() || DEFAULT_MODEL;
       const texts = (req.texts ?? []).map((text) => String(text ?? '').slice(0, 8_000));
@@ -65,15 +76,15 @@ function createOpenRouterEmbeddings(): EmbeddingsProvider {
 
 const plugin: RuntimePlugin = {
   manifest: {
-    id: 'readergo.embeddings.openrouter',
+    id: PLUGIN_ID,
     name: 'Embeddings (OpenRouter)',
-    version: '0.1.0',
+    version: '0.1.1',
     sdkVersion: '0.1.0',
     description: 'OpenRouter embeddings API provider for agent memory.',
     category: 'ai',
     provides: ['embeddings.openrouter'],
     requires: [EMBEDDINGS_CAPABILITY_ID],
-    permissions: ['ai:use', 'network:request'],
+    permissions: ['ai:use', 'network:request', 'storage:access'],
     trust: 'trusted',
     source: 'external',
   },
@@ -82,7 +93,23 @@ const plugin: RuntimePlugin = {
       EMBEDDINGS_CAPABILITY_ID,
     );
     if (!registry) throw new Error('embeddings capability is not available');
-    registry.register(createOpenRouterEmbeddings());
+
+    const config = await context.getCapability<PluginConfigCapability>(
+      PLUGIN_CONFIG_CAPABILITY_ID,
+    );
+    config?.registerSlots(PLUGIN_ID, [
+      {
+        slotId: API_KEY_SLOT,
+        kind: 'secret',
+        label: 'OpenRouter API key',
+        description: 'Used for embeddings when the request omits apiKey',
+        required: true,
+      },
+    ]);
+
+    registry.register(
+      createOpenRouterEmbeddings(async () => config?.resolve(PLUGIN_ID, API_KEY_SLOT)),
+    );
     context.log.info('OpenRouter embeddings registered');
   },
 };

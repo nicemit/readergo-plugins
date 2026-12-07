@@ -1,0 +1,21 @@
+{
+  "id": "readergo.feature.settings-example",
+  "name": "Settings Example",
+  "version": "0.1.0",
+  "sdkVersion": "0.1.0",
+  "description": "Example settings-page contributor. Shows how plugins inject panels into /settings/extensions.",
+  "category": "feature",
+  "provides": [],
+  "requires": [],
+  "permissions": [],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  },
+  "components": {
+    "ui": "./dist/ui.js"
+  }
+}
