@@ -1,0 +1,21 @@
+{
+  "id": "readergo.game.atc",
+  "name": "ATC Sim",
+  "version": "0.5.0",
+  "description": "VOBL/BLR ATC - TWRCTRL-style dark chart, solid taxi pavement, amber plane tags.",
+  "category": "editor",
+  "provides": [
+    "editor-provider",
+    "activity-bar-item"
+  ],
+  "requires": [],
+  "permissions": [],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  }
+}

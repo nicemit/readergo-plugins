@@ -100,6 +100,20 @@
       "screenshot": "screenshots/theme-arcade-neon.svg"
     },
     {
+      "id": "readergo.game.atc",
+      "name": "ATC Sim",
+      "description": "VOBL/BLR ATC - TWRCTRL-style dark chart, solid taxi pavement, amber plane tags.",
+      "category": "editor",
+      "version": "0.5.0",
+      "provides": [
+        "editor-provider",
+        "activity-bar-item"
+      ],
+      "bundleUrl": "atc.bundle.json",
+      "bundleHash": "8dbdf70fe6e3c8d9",
+      "hash": "8dbdf70fe6e3c8d9"
+    },
+    {
       "id": "readergo.editor.canvas",
       "name": "Canvas",
       "description": "Structured infinite canvas for organizing documents",
