@@ -1,10 +1,11 @@
 /**
- * OpenRouter llm-chat provider. The host discovers this plugin.
- * OpenRouter is an LLM provider, not an agent SDK.
- * The host does not import OpenRouter.
+ * OpenRouter provider: llm-chat + decisions.
  * API keys resolve from plugin-config when the request omits apiKey.
  */
 import type {
+  DecisionsCapability,
+  DecisionsRequest,
+  DecisionsResponse,
   LlmChatCapability,
   LlmChatMessage,
   LlmChatTurnRequest,
@@ -14,12 +15,15 @@ import type {
   RuntimePlugin,
 } from '@readergo/plugin-contracts';
 import {
+  DECISIONS_CAPABILITY_ID,
   LLM_CHAT_CAPABILITY_ID,
   PLUGIN_CONFIG_CAPABILITY_ID,
 } from '@readergo/plugin-contracts';
 
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const DEFAULT_MODEL = 'openai/gpt-4o-mini';
+const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions';
+const DEFAULT_CHAT_MODEL = 'openai/gpt-4o-mini';
+const DEFAULT_DECISIONS_MODEL = '~typesafe/jev-latest';
 const PLUGIN_ID = 'readergo.llm.openrouter';
 const API_KEY_SLOT = 'apiKey';
 
@@ -39,7 +43,7 @@ export function createOpenRouterProvider(resolveApiKey: () => Promise<string | u
           'OpenRouter needs an API key. Add one under Settings → Credentials and bind it to readergo.llm.openrouter / apiKey.',
         );
       }
-      const model = req.model?.trim() || DEFAULT_MODEL;
+      const model = req.model?.trim() || DEFAULT_CHAT_MODEL;
       const body: Record<string, unknown> = {
         model,
         messages: req.messages.map(toOpenAIMessage),
@@ -56,7 +60,7 @@ export function createOpenRouterProvider(resolveApiKey: () => Promise<string | u
         body.tool_choice = 'auto';
       }
 
-      const response = await fetch(OPENROUTER_URL, {
+      const response = await fetch(OPENROUTER_CHAT_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -99,16 +103,87 @@ export function createOpenRouterProvider(resolveApiKey: () => Promise<string | u
   };
 }
 
+export function createOpenRouterDecisionsProvider(
+  resolveApiKey: () => Promise<string | undefined>,
+) {
+  return {
+    id: OPENROUTER_PROVIDER_ID,
+    name: 'OpenRouter',
+    async decide(
+      req: DecisionsRequest,
+      signal: AbortSignal,
+    ): Promise<DecisionsResponse> {
+      const apiKey = (req.apiKey?.trim() || (await resolveApiKey()) || '').trim();
+      if (!apiKey) {
+        throw new Error(
+          'OpenRouter needs an API key. Add one under Settings → Credentials and bind it to readergo.llm.openrouter / apiKey.',
+        );
+      }
+      const model = req.model?.trim() || DEFAULT_DECISIONS_MODEL;
+      const body = {
+        model,
+        state: req.state,
+        questions: req.questions,
+      };
+
+      const response = await fetch(OPENROUTER_DECISIONS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+          'X-Title': 'ReaderGo',
+        },
+        body: JSON.stringify(body),
+        signal,
+      });
+
+      const text = await response.text().catch(() => '');
+      let json: {
+        model?: string;
+        answers?: DecisionsResponse['answers'];
+        usage?: DecisionsResponse['usage'];
+        error?: string | { message?: string };
+      } = {};
+      if (text) {
+        try {
+          json = JSON.parse(text) as typeof json;
+        } catch {
+          json = {};
+        }
+      }
+
+      if (!response.ok) {
+        const errMsg =
+          typeof json.error === 'string'
+            ? json.error
+            : json.error?.message || text || response.statusText;
+        throw new Error(
+          `OpenRouter decisions failed (${response.status}): ${clip(String(errMsg))}`,
+        );
+      }
+      if (!json.answers || typeof json.answers !== 'object') {
+        throw new Error('OpenRouter decisions response missing answers');
+      }
+      return {
+        model: typeof json.model === 'string' ? json.model : model,
+        answers: json.answers,
+        usage: json.usage,
+      };
+    },
+  };
+}
+
 const plugin: RuntimePlugin = {
   manifest: {
     id: PLUGIN_ID,
     name: 'OpenRouter',
-    version: '0.1.1',
+    version: '0.2.0',
     sdkVersion: '0.1.0',
-    description: 'OpenRouter model provider for agent chat',
+    description:
+      'OpenRouter provider for agent chat (llm-chat) and System One decisions',
     category: 'ai',
-    provides: ['llm-chat.openrouter'],
-    requires: [LLM_CHAT_CAPABILITY_ID],
+    provides: ['llm-chat.openrouter', 'decisions.openrouter'],
+    requires: [LLM_CHAT_CAPABILITY_ID, DECISIONS_CAPABILITY_ID],
     permissions: ['ai:use', 'network:request', 'storage:access'],
     trust: 'trusted',
     source: 'external',
@@ -119,6 +194,13 @@ const plugin: RuntimePlugin = {
       throw new Error('llm-chat capability is not available');
     }
 
+    const decisions = await context.getCapability<DecisionsCapability>(
+      DECISIONS_CAPABILITY_ID,
+    );
+    if (!decisions) {
+      throw new Error('decisions capability is not available');
+    }
+
     const config = await context.getCapability<PluginConfigCapability>(
       PLUGIN_CONFIG_CAPABILITY_ID,
     );
@@ -127,15 +209,16 @@ const plugin: RuntimePlugin = {
         slotId: API_KEY_SLOT,
         kind: 'secret',
         label: 'OpenRouter API key',
-        description: 'Used for chat completions when the request omits apiKey',
+        description:
+          'Used for chat completions and Decisions API when the request omits apiKey',
         required: true,
       },
     ]);
 
-    llm.register(
-      createOpenRouterProvider(async () => config?.resolve(PLUGIN_ID, API_KEY_SLOT)),
-    );
-    context.log.info('OpenRouter provider registered');
+    const resolveKey = async () => config?.resolve(PLUGIN_ID, API_KEY_SLOT);
+    llm.register(createOpenRouterProvider(resolveKey));
+    decisions.register(createOpenRouterDecisionsProvider(resolveKey));
+    context.log.info('OpenRouter llm-chat + decisions providers registered');
   },
 };
 

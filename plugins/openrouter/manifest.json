@@ -1,15 +1,17 @@
 {
   "id": "readergo.llm.openrouter",
   "name": "OpenRouter",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "sdkVersion": "0.1.0",
-  "description": "OpenRouter model provider for agent chat. Resolves API keys via plugin-config when omitted.",
+  "description": "OpenRouter provider for agent chat and System One decisions. Resolves API keys via plugin-config when omitted.",
   "category": "ai",
   "provides": [
-    "llm-chat.openrouter"
+    "llm-chat.openrouter",
+    "decisions.openrouter"
   ],
   "requires": [
-    "llm-chat"
+    "llm-chat",
+    "decisions"
   ],
   "permissions": [
     "ai:use",
