@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import type {
   AgentChatChunk,
   AgentChatRequest,
@@ -31,6 +38,8 @@ import {
 import type {
   ChatLlmProviderSelection as LlmProviderSelection,
   ChatMemorySelection as MemorySelection,
+  ChatModelUiCapability,
+  ChatModelUiPanelProps,
   ChatRuntimeConnectionState as RuntimeConnectionState,
   ChatRuntimeStatusMeta as RuntimeStatusMeta,
   ChatSourceSnapshot,
@@ -43,6 +52,7 @@ import {
   AiMark,
   CHAT_DEFAULT_EMBEDDINGS_MODEL as DEFAULT_EMBEDDINGS_MODEL,
   CHAT_LOCAL_EMBEDDINGS_ID as LOCAL_EMBEDDINGS_ID,
+  CHAT_MODEL_UI_CAPABILITY_ID,
   CHAT_OPENROUTER_EMBEDDINGS_ID as OPENROUTER_EMBEDDINGS_ID,
   CHAT_SOURCE_COMMAND_CLEAR_SELECTION,
   CHAT_SOURCE_COMMAND_GET,
@@ -650,6 +660,11 @@ export function ChatPanel({
     apiKey: '',
     model: '',
   });
+  const [ModelUi, setModelUi] = useState<ComponentType<ChatModelUiPanelProps> | null>(
+    null,
+  );
+  const [modelUiTitle, setModelUiTitle] = useState<string | null>(null);
+  const [modelUiStamp, setModelUiStamp] = useState(0);
   const [llmVaultOk, setLlmVaultOk] = useState(true);
   const [embeddingsVaultOk, setEmbeddingsVaultOk] = useState(true);
   const [agentSdkId, setAgentSdkId] = useState('');
@@ -1689,6 +1704,40 @@ export function ChatPanel({
   }, [selectionLock, unlockSelectionIfIdle]);
 
   const lastMessage = messages[messages.length - 1];
+  const selectedModel = provider.model.trim();
+  const useModelUi = Boolean(ModelUi) && !showHistory;
+
+  usePluginEvent<{ capabilityId?: string }>('capability:registered', (data) => {
+    if (data?.capabilityId === CHAT_MODEL_UI_CAPABILITY_ID) {
+      setModelUiStamp((value) => value + 1);
+    }
+  });
+  usePluginEvent('plugin:activated', () => setModelUiStamp((value) => value + 1));
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const cap = await getChatPluginContext().getCapability<ChatModelUiCapability>(
+        CHAT_MODEL_UI_CAPABILITY_ID,
+      );
+      if (!cap || cancelled) {
+        if (!cancelled) {
+          setModelUi(null);
+          setModelUiTitle(null);
+        }
+        return;
+      }
+      const registration = cap.resolveRegistration?.(selectedModel) ?? null;
+      const Panel = registration?.Panel ?? cap.resolve(selectedModel);
+      if (!cancelled) {
+        setModelUi(() => Panel ?? null);
+        setModelUiTitle(registration?.title ?? null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedModel, modelUiStamp]);
 
   return (
     <div
@@ -1827,8 +1876,28 @@ export function ChatPanel({
         </div>
       </div>
 
+      {useModelUi && ModelUi ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="border-b border-border/50 bg-muted/20 px-3 py-1.5 text-[11px] text-muted-foreground">
+            {modelUiTitle || 'Specialty'} UI for model{' '}
+            <code className="font-mono text-foreground">{selectedModel}</code>
+            . Change the model in settings to return to chat.
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <ModelUi
+              model={selectedModel}
+              variant={variant}
+              onClose={handleClose}
+            />
+          </div>
+        </div>
+      ) : null}
+
       {/* Active Conversation Sub-bar (Clear, informative breadcrumb) */}
-      {!showHistory && memory.chatStoreId && (conversations.length > 0 || messages.length > 0) ? (
+      {!useModelUi &&
+      !showHistory &&
+      memory.chatStoreId &&
+      (conversations.length > 0 || messages.length > 0) ? (
         <div className="flex items-center justify-between border-b border-border/40 bg-muted/20 px-3 py-1.5 text-xs">
           <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
             <MessageSquare className="h-3 w-3 shrink-0 text-primary" />
@@ -1885,7 +1954,7 @@ export function ChatPanel({
       ) : null}
 
       {/* Active Context Strip */}
-      {!showHistory ? (
+      {!useModelUi && !showHistory ? (
         <div className="flex items-center justify-between gap-1.5 border-b border-border/50 bg-muted/20 px-3 py-1.5 text-xs">
           <div className="flex min-w-0 items-center gap-1.5 flex-wrap overflow-hidden">
             {document ? (
@@ -1947,7 +2016,7 @@ export function ChatPanel({
       ) : null}
 
       {/* Expandable Active Context Inspector */}
-      {!showHistory && showContextDetails ? (
+      {!useModelUi && !showHistory && showContextDetails ? (
         <div className="border-b border-border bg-card/80 p-3.5 text-xs space-y-3 animate-in fade-in slide-in-from-top-1">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
@@ -2094,7 +2163,7 @@ export function ChatPanel({
       ) : null}
 
       {/* Main Conversation Stream View */}
-      {!showHistory ? (
+      {!useModelUi && !showHistory ? (
         <>
           <div
             ref={transcriptRef}
