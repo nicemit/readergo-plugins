@@ -47,7 +47,8 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 ### AI and LLM
 - **Chat** (`readergo.chat.default`): Default swappable Chat UI (`chat-ui` role). Third parties use `<vendor>.chat.<name>`.
 - **Ollama AI Insights** (`readergo.ai.ollama`)
-- **OpenRouter** (`readergo.llm.openrouter`): Runtime LLM provider. Declares a `plugin-config` `apiKey` slot; resolve in-process (no key on chat payloads).
+- **OpenRouter** (`readergo.llm.openrouter`): Runtime provider for `llm-chat` and System One `decisions`. Declares a `plugin-config` `apiKey` slot; resolve in-process (no key on chat or agent-bus payloads).
+- **Jev** (`readergo.feature.jev`): Decision UI inside Chat when the model field matches `jev`, plus Settings → Extensions and agent/MCP tools over `decisions` via `agent-bus`. Does not hold the OpenRouter key. See [plugins/jev/README.md](./plugins/jev/README.md).
 - **Pi** (`readergo.agent.pi`): Agent SDK. Runs chat tools and calls the selected LLM provider.
 - **LangChain** (`readergo.agent.langchain`): Opt-in agent SDK through the same `agent-sdk` contract.
 - **Pollinations AI Beautify** (`readergo.features.pollinations`)

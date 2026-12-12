@@ -165,7 +165,7 @@
       "name": "Chat",
       "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
       "category": "ai",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "provides": [
         "chat-ui",
         "agent-chat-ui",
@@ -173,8 +173,8 @@
         "extension-slot"
       ],
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "42d82bc5d8e0f088",
-      "hash": "42d82bc5d8e0f088"
+      "bundleHash": "eef0085f4d0fe330",
+      "hash": "eef0085f4d0fe330"
     },
     {
       "id": "readergo.chat-store.sqlite",
@@ -472,6 +472,21 @@
       "hash": "0b64ecd98dbf6c97"
     },
     {
+      "id": "readergo.feature.jev",
+      "name": "Jev",
+      "description": "System One decisions UI and agent/MCP tools over the decisions capability. Opens inside Chat when the model field matches jev.",
+      "category": "feature",
+      "version": "0.3.2",
+      "provides": [
+        "extension-slot"
+      ],
+      "bundleUrl": "jev.bundle.json",
+      "bundleHash": "42eda982a79887d2",
+      "hash": "42eda982a79887d2",
+      "runtimeBundleUrl": "jev.runtime.json",
+      "runtimeBundleHash": "30991dd3a0978a5f"
+    },
+    {
       "id": "readergo.agent.langchain",
       "name": "LangChain",
       "description": "LangChain agent harness for agent chat. Runs tools and calls the selected LLM provider.",
@@ -481,7 +496,7 @@
         "agent-sdk.langchain"
       ],
       "runtimeBundleUrl": "langchain.runtime.json",
-      "runtimeBundleHash": "06ea462d93e3a38b"
+      "runtimeBundleHash": "1216c03802a91d12"
     },
     {
       "id": "readergo.features.link-clipper",
@@ -617,14 +632,15 @@
     {
       "id": "readergo.llm.openrouter",
       "name": "OpenRouter",
-      "description": "OpenRouter model provider for agent chat. Resolves API keys via plugin-config when omitted.",
+      "description": "OpenRouter provider for agent chat and System One decisions. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "provides": [
-        "llm-chat.openrouter"
+        "llm-chat.openrouter",
+        "decisions.openrouter"
       ],
       "runtimeBundleUrl": "openrouter.runtime.json",
-      "runtimeBundleHash": "1d3fedf4d67f2fd1"
+      "runtimeBundleHash": "aced1882ed73a869"
     },
     {
       "id": "readergo.editor.paged",
@@ -650,7 +666,7 @@
         "agent-sdk.pi"
       ],
       "runtimeBundleUrl": "pi.runtime.json",
-      "runtimeBundleHash": "b09b755c125cd314"
+      "runtimeBundleHash": "8de1fb3225bd6059"
     },
     {
       "id": "readergo.features.pin-notes",
