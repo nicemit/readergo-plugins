@@ -1,0 +1,31 @@
+{
+  "id": "readergo.feature.jev",
+  "name": "Jev",
+  "version": "0.3.2",
+  "sdkVersion": "0.1.0",
+  "description": "System One decisions UI and agent/MCP tools over the decisions capability. Opens inside Chat when the model field matches jev.",
+  "category": "feature",
+  "provides": [
+    "extension-slot"
+  ],
+  "requires": [
+    "agent-bus",
+    "chat-model-ui"
+  ],
+  "permissions": [
+    "ai:use"
+  ],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx",
+    "runtime": "./src/runtime.ts"
+  },
+  "components": {
+    "ui": "./dist/ui.js",
+    "runtime": "./dist/runtime.mjs"
+  }
+}
