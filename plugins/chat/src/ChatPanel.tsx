@@ -1421,7 +1421,7 @@ export function ChatPanel({
         } else {
           const transportLost =
             code === 'TRANSPORT_ERROR' ||
-            /session disposed|disconnected during request|runtime connection closed/i.test(
+            /session disposed|disconnected during request|runtime connection closed|timed out after/i.test(
               msg,
             );
           if (transportLost && memory.chatStoreId) {
@@ -1491,14 +1491,43 @@ export function ChatPanel({
               );
             }
           } else {
-            setMessages((prev) => {
-              const last = prev[prev.length - 1];
-              if (last?.role === 'assistant' && !last.text.trim()) {
-                return prev.slice(0, -1);
+            // Host may have finished after the UI failed - reload before
+            // dropping the empty placeholder so durable replies are not lost.
+            let reloaded = false;
+            if (memory.chatStoreId) {
+              try {
+                const conversation = await getChatConversation({
+                  providerId: memory.chatStoreId,
+                  conversationId: activeConversationId,
+                });
+                if (conversation?.messages?.length) {
+                  const applied = messagesFromStore(
+                    conversation.messages,
+                    assistantText,
+                    runInfo,
+                    'last',
+                  );
+                  if (applied.assistantText.trim()) {
+                    setMessages(applied.messages);
+                    assistantText = applied.assistantText;
+                    reloaded = true;
+                    setError(null);
+                  }
+                }
+              } catch {
+                // Fall through to remove empty bubble + show error.
               }
-              return prev;
-            });
-            setError(msg);
+            }
+            if (!reloaded) {
+              setMessages((prev) => {
+                const last = prev[prev.length - 1];
+                if (last?.role === 'assistant' && !last.text.trim()) {
+                  return prev.slice(0, -1);
+                }
+                return prev;
+              });
+              setError(msg);
+            }
           }
         }
       } finally {

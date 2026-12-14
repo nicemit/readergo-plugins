@@ -165,7 +165,7 @@
       "name": "Chat",
       "description": "Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.",
       "category": "ai",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "provides": [
         "chat-ui",
         "agent-chat-ui",
@@ -173,8 +173,8 @@
         "extension-slot"
       ],
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "eef0085f4d0fe330",
-      "hash": "eef0085f4d0fe330"
+      "bundleHash": "a620e089b86f4877",
+      "hash": "a620e089b86f4877"
     },
     {
       "id": "readergo.chat-store.sqlite",
