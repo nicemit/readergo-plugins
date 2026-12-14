@@ -9,7 +9,7 @@ Runtime-only provider plugin for ReaderGo.
 | `llm-chat` | `openrouter` | Chat completions for agent SDKs |
 | `decisions` | `openrouter` | System One Decisions HTTP (`choice` / `score` / `noul`) |
 
-Both use the same `plugin-config` `apiKey` slot. Resolve in-process; never put keys on chat or agent-bus payloads.
+Both use the same `plugin-config` `apiKey` slot. Resolve in-process; never put keys on chat or agent-bus payloads. The decisions provider advertises `credential: { pluginId, slotId }` so Jev (and other UIs) can show the bound vault **label**.
 
 ## Requires (runtime)
 

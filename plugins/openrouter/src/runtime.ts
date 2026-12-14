@@ -109,6 +109,10 @@ export function createOpenRouterDecisionsProvider(
   return {
     id: OPENROUTER_PROVIDER_ID,
     name: 'OpenRouter',
+    credential: {
+      pluginId: PLUGIN_ID,
+      slotId: API_KEY_SLOT,
+    },
     async decide(
       req: DecisionsRequest,
       signal: AbortSignal,
@@ -177,7 +181,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: PLUGIN_ID,
     name: 'OpenRouter',
-    version: '0.2.0',
+    version: '0.2.1',
     sdkVersion: '0.1.0',
     description:
       'OpenRouter provider for agent chat (llm-chat) and System One decisions',
@@ -210,7 +214,7 @@ const plugin: RuntimePlugin = {
         kind: 'secret',
         label: 'OpenRouter API key',
         description:
-          'Used for chat completions and Decisions API when the request omits apiKey',
+          'Chat completions and Decisions (Jev and other decisions callers). Bind one vault secret here - Jev does not have a separate key.',
         required: true,
       },
     ]);
