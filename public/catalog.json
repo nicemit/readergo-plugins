@@ -476,15 +476,15 @@
       "name": "Jev",
       "description": "System One decisions UI and agent/MCP tools over the decisions capability. Opens inside Chat when the model field matches jev.",
       "category": "feature",
-      "version": "0.3.2",
+      "version": "0.3.4",
       "provides": [
         "extension-slot"
       ],
       "bundleUrl": "jev.bundle.json",
-      "bundleHash": "42eda982a79887d2",
-      "hash": "42eda982a79887d2",
+      "bundleHash": "e5c5ebab7f4c7944",
+      "hash": "e5c5ebab7f4c7944",
       "runtimeBundleUrl": "jev.runtime.json",
-      "runtimeBundleHash": "30991dd3a0978a5f"
+      "runtimeBundleHash": "ae21e88efd3e3519"
     },
     {
       "id": "readergo.agent.langchain",
@@ -583,6 +583,19 @@
       "screenshot": "screenshots/theme-newsprint.svg"
     },
     {
+      "id": "readergo.feature.nodeforge-dashboard",
+      "name": "NodeForge",
+      "description": "Sidebar panel for one NodeForge device at a time, with RSSI/heap/uptime graphs from telemetryHistory.",
+      "category": "feature",
+      "version": "0.2.0",
+      "provides": [
+        "sidebar-panel"
+      ],
+      "bundleUrl": "nodeforge-dashboard.bundle.json",
+      "bundleHash": "764dceb3d7889e2c",
+      "hash": "764dceb3d7889e2c"
+    },
+    {
       "id": "readergo.theme.nord",
       "name": "Nord Frost Theme",
       "description": "Arctic, north-bluish palette engineered for calm focus and reduced eye strain.",
@@ -634,13 +647,13 @@
       "name": "OpenRouter",
       "description": "OpenRouter provider for agent chat and System One decisions. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "provides": [
         "llm-chat.openrouter",
         "decisions.openrouter"
       ],
       "runtimeBundleUrl": "openrouter.runtime.json",
-      "runtimeBundleHash": "aced1882ed73a869"
+      "runtimeBundleHash": "71b1fc26f3d4d6e7"
     },
     {
       "id": "readergo.editor.paged",
