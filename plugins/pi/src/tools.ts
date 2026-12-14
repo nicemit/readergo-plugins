@@ -83,6 +83,17 @@ function tool(
 
 function errorText(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'string' && err.trim()) return err.trim();
+  if (err && typeof err === 'object') {
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+    const error = (err as { error?: unknown }).error;
+    if (typeof error === 'string' && error.trim()) return error.trim();
+    if (error && typeof error === 'object') {
+      const nested = (error as { message?: unknown }).message;
+      if (typeof nested === 'string' && nested.trim()) return nested.trim();
+    }
+  }
   return 'Tool call failed';
 }
 

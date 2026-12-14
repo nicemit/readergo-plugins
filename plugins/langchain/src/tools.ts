@@ -82,8 +82,24 @@ function jsonText(value: unknown): string {
 }
 
 function errorText(err: unknown): string {
-  if (err instanceof Error && err.message) return `Tool call failed: ${err.message}`;
-  return 'Tool call failed';
+  const detail = extractErrorMessage(err);
+  return detail ? `Tool call failed: ${detail}` : 'Tool call failed';
+}
+
+function extractErrorMessage(err: unknown): string | null {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'string' && err.trim()) return err.trim();
+  if (err && typeof err === 'object') {
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+    const error = (err as { error?: unknown }).error;
+    if (typeof error === 'string' && error.trim()) return error.trim();
+    if (error && typeof error === 'object') {
+      const nested = (error as { message?: unknown }).message;
+      if (typeof nested === 'string' && nested.trim()) return nested.trim();
+    }
+  }
+  return null;
 }
 
 function capText(text: string): string {
