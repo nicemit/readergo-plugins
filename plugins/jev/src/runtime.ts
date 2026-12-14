@@ -58,7 +58,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: PLUGIN_ID,
     name: 'Jev',
-    version: '0.3.2',
+    version: '0.3.3',
     sdkVersion: '0.1.0',
     description:
       'Runtime agent for System One decisions via the decisions capability',

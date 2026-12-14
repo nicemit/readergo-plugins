@@ -17,7 +17,7 @@ import { SettingsPanel } from './SettingsPanel';
 const manifest: PluginManifest = {
   id: PLUGIN_ID,
   name: 'Jev',
-  version: '0.3.2',
+  version: '0.3.3',
   description:
     'System One decisions UI and agent/MCP tools over the decisions capability.',
   category: 'feature',

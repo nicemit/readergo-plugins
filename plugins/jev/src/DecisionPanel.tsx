@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PLUGIN_CONFIG_COMMAND_GET_CONFIG } from '@readergo/plugin-contracts';
+import {
+  DECISIONS_COMMAND_LIST,
+  PLUGIN_CONFIG_COMMAND_GET_CONFIG,
+  type DecisionsProviderInfo,
+} from '@readergo/plugin-contracts';
 import { Loader2, Scale } from 'lucide-react';
 import type { HostContext } from './actions';
 import { decideForUi } from './actions';
+import { CredentialLineage } from './CredentialLineage';
 import {
   DEFAULT_MODEL,
+  DEFAULT_PROVIDER_ID,
   PLUGIN_ID,
   type JevDecideResult,
   type JevQuestionType,
@@ -40,23 +46,37 @@ export function DecisionPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<JevDecideResult | null>(null);
+  const [provider, setProvider] = useState<DecisionsProviderInfo | null>(null);
 
   useEffect(() => {
-    if (modelHint?.trim()) {
-      setModel(modelHint.trim());
-      return;
-    }
     void (async () => {
       try {
-        const cfg = (await context.executeCommand(PLUGIN_CONFIG_COMMAND_GET_CONFIG, {
-          pluginId: PLUGIN_ID,
-        })) as Record<string, unknown> | null;
+        const [listed, cfg] = await Promise.all([
+          context.executeCommand(DECISIONS_COMMAND_LIST) as Promise<
+            DecisionsProviderInfo[]
+          >,
+          context.executeCommand(PLUGIN_CONFIG_COMMAND_GET_CONFIG, {
+            pluginId: PLUGIN_ID,
+          }) as Promise<Record<string, unknown> | null>,
+        ]);
+        const providers = Array.isArray(listed) ? listed : [];
+        const preferred =
+          typeof cfg?.providerId === 'string' && cfg.providerId.trim()
+            ? cfg.providerId.trim()
+            : DEFAULT_PROVIDER_ID;
+        setProvider(
+          providers.find((p) => p.id === preferred) || providers[0] || null,
+        );
+        if (modelHint?.trim()) {
+          setModel(modelHint.trim());
+          return;
+        }
         const stored = cfg?.model;
         if (typeof stored === 'string' && stored.trim()) {
           setModel(stored.trim());
         }
       } catch {
-        // Local Runtime may be offline; keep default.
+        // Local Runtime may be offline; keep defaults.
       }
     })();
   }, [context, modelHint]);
@@ -117,12 +137,13 @@ export function DecisionPanel({
         <div className="min-w-0">
           <div className="text-sm font-semibold text-foreground">Jev</div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Opened from Chat when the model matches jev. Uses the decisions
-            provider from Jev settings (key on that provider in Credentials).
-            Tools: <code className="font-mono">jev_decide</code>, …
+            Opened from Chat when the model matches jev. Tools:{' '}
+            <code className="font-mono">jev_decide</code>, …
           </p>
         </div>
       </div>
+
+      <CredentialLineage context={context} credential={provider?.credential} />
 
       <label className="block space-y-1.5">
         <span className="text-[11px] font-medium text-foreground">State</span>

@@ -7,7 +7,7 @@ System One decisions UI and agent/MCP tools. Jev does **not** own OpenRouter HTT
 | Surface | Behavior |
 | --- | --- |
 | Chat model UI | When Chat’s model field contains `jev`, the Chat body shows the decision form |
-| Settings → Extensions | Non-secret prefs (provider id, default model) |
+| Settings → Configure extensions | Provider / model prefs plus **which vault credential label** the decisions provider uses (Met / Unmet, never the secret) |
 | Agent / MCP tools | `jev_decide`, `jev_choice`, `jev_score`, `jev_noul` |
 | Runtime agent | `agent-bus` peer; calls host `decisions.decide` |
 

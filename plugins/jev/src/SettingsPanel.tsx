@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DECISIONS_COMMAND_LIST,
   PLUGIN_CONFIG_COMMAND_GET_CONFIG,
@@ -7,6 +7,7 @@ import {
 } from '@readergo/plugin-contracts';
 import { Loader2 } from 'lucide-react';
 import type { HostContext } from './actions';
+import { CredentialLineage } from './CredentialLineage';
 import { DEFAULT_MODEL, DEFAULT_PROVIDER_ID, PLUGIN_ID } from './contract';
 
 export function SettingsPanel({ context }: { context: HostContext }) {
@@ -17,6 +18,11 @@ export function SettingsPanel({ context }: { context: HostContext }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const selectedProvider = useMemo(
+    () => providers.find((p) => p.id === providerId) || null,
+    [providers, providerId],
+  );
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -85,8 +91,8 @@ export function SettingsPanel({ context }: { context: HostContext }) {
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-foreground">Jev</h3>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Picks a registered decisions provider (OpenRouter registers one). Keys
-          stay on that provider under Settings → Credentials.
+          Jev has no vault key of its own. It uses the decisions provider below;
+          that provider&apos;s bound credential label is shown for clarity.
         </p>
       </div>
 
@@ -110,6 +116,13 @@ export function SettingsPanel({ context }: { context: HostContext }) {
             )}
           </select>
         </label>
+
+        {!loading ? (
+          <CredentialLineage
+            context={context}
+            credential={selectedProvider?.credential}
+          />
+        ) : null}
 
         <label className="block space-y-1.5">
           <span className="text-[11px] font-medium text-foreground">Model</span>
