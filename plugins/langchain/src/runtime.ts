@@ -57,7 +57,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: 'readergo.agent.langchain',
     name: 'LangChain',
-    version: '0.1.0',
+    version: '0.1.1',
     sdkVersion: '0.1.0',
     description:
       'LangChain agent harness for agent chat. Runs tools and calls the selected LLM provider.',
@@ -183,8 +183,12 @@ const plugin: RuntimePlugin = {
         if (limitHit) {
           yield chunkFor(req.conversationId, runId, limitMessage, index++);
         }
-        if (!text && index === 0) {
-          yield chunkFor(req.conversationId, runId, '', index);
+        // Never mark a blank reply as a successful run - Chat would persist an
+        // empty assistant bubble with run metadata and no error toast.
+        if (!text.trim()) {
+          throw new Error(
+            'Agent finished with no assistant text. Check the model reply (or OpenRouter logs) and try again.',
+          );
         }
       },
     });

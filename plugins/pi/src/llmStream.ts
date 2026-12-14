@@ -108,6 +108,11 @@ async function answer(
     const calls = turn.toolCalls ?? [];
     stream.push({ type: 'start', partial: output });
     if (calls.length > 0) {
+      const reasoning = turn.reasoningContent?.trim();
+      if (reasoning) {
+        (output as AssistantMessage & { reasoningContent?: string }).reasoningContent =
+          reasoning;
+      }
       calls.forEach((call, index) => {
         const toolCall: ToolCall = {
           type: 'toolCall',
@@ -185,10 +190,14 @@ function toLlmMessages(context: TranscriptContext): LlmChatMessage[] {
       const toolCalls = message.content
         .filter((block): block is ToolCall => block.type === 'toolCall')
         .map(toLlmToolCall);
+      const reasoningContent = (
+        message as AssistantMessage & { reasoningContent?: string }
+      ).reasoningContent?.trim();
       messages.push({
         role: 'assistant',
         content: text,
         toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+        ...(reasoningContent ? { reasoningContent } : {}),
       });
       continue;
     }

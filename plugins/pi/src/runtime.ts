@@ -174,13 +174,12 @@ const plugin: RuntimePlugin = {
         if (signal.aborted) throw new Error('CANCELLED');
         const errorMessage = agent.state.errorMessage;
         if (errorMessage) throw new Error(errorMessage);
-        if (!text && index === 0) {
-          yield {
-            conversationId: req.conversationId,
-            runId,
-            text: '',
-            index,
-          };
+        // Never mark a blank reply as a successful run - Chat would persist an
+        // empty assistant bubble with run metadata and no error toast.
+        if (!text.trim()) {
+          throw new Error(
+            'Agent finished with no assistant text. Check the model reply (or OpenRouter logs) and try again.',
+          );
         }
       },
     });

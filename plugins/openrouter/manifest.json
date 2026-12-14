@@ -1,7 +1,7 @@
 {
   "id": "readergo.llm.openrouter",
   "name": "OpenRouter",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "sdkVersion": "0.1.0",
   "description": "OpenRouter provider for agent chat and System One decisions. Resolves API keys via plugin-config when omitted.",
   "category": "ai",

@@ -19,6 +19,10 @@ import {
   LLM_CHAT_CAPABILITY_ID,
   PLUGIN_CONFIG_CAPABILITY_ID,
 } from '@readergo/plugin-contracts';
+import {
+  extractOpenRouterMessageText,
+  extractOpenRouterReasoningContent,
+} from './messageText';
 
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_DECISIONS_URL = 'https://openrouter.ai/api/alpha/decisions';
@@ -79,25 +83,38 @@ export function createOpenRouterProvider(resolveApiKey: () => Promise<string | u
       const json = (await response.json()) as {
         choices?: Array<{
           message?: {
-            content?: string | null;
+            content?: string | null | Array<{ type?: string; text?: string }>;
+            reasoning?: unknown;
+            reasoning_content?: unknown;
             tool_calls?: Array<{
               id?: string;
               function?: { name?: string; arguments?: string };
             }>;
           };
+          finish_reason?: string | null;
         }>;
         error?: { message?: string };
       };
       if (json.error?.message) {
         throw new Error(`OpenRouter request failed: ${json.error.message}`);
       }
-      const message = json.choices?.[0]?.message;
+      const choice = json.choices?.[0];
+      const message = choice?.message;
       const toolCalls = (message?.tool_calls ?? [])
         .map(parseToolCall)
         .filter((call): call is LlmToolCall => call !== null);
+      const text = extractOpenRouterMessageText(message);
+      const reasoningContent = extractOpenRouterReasoningContent(message);
+      if (!text && toolCalls.length === 0) {
+        const reason = choice?.finish_reason?.trim() || 'unknown';
+        throw new Error(
+          `OpenRouter returned an empty reply (finish_reason=${reason}). Try another model or raise max tokens if this model spends the budget on reasoning.`,
+        );
+      }
       return {
-        text: typeof message?.content === 'string' ? message.content : '',
+        text,
         toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+        ...(reasoningContent ? { reasoningContent } : {}),
       };
     },
   };
@@ -181,7 +198,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: PLUGIN_ID,
     name: 'OpenRouter',
-    version: '0.2.1',
+    version: '0.2.2',
     sdkVersion: '0.1.0',
     description:
       'OpenRouter provider for agent chat (llm-chat) and System One decisions',
@@ -237,7 +254,7 @@ function toOpenAIMessage(message: LlmChatMessage): Record<string, unknown> {
     };
   }
   if (message.role === 'assistant' && message.toolCalls && message.toolCalls.length > 0) {
-    return {
+    const out: Record<string, unknown> = {
       role: 'assistant',
       content: message.content || null,
       tool_calls: message.toolCalls.map((call) => ({
@@ -249,6 +266,12 @@ function toOpenAIMessage(message: LlmChatMessage): Record<string, unknown> {
         },
       })),
     };
+    // DeepSeek V4 via OpenRouter requires reasoning echo on tool continuations.
+    const reasoning = message.reasoningContent?.trim();
+    if (reasoning) {
+      out.reasoning_content = reasoning;
+    }
+    return out;
   }
   return { role: message.role, content: message.content };
 }

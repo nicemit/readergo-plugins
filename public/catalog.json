@@ -491,12 +491,12 @@
       "name": "LangChain",
       "description": "LangChain agent harness for agent chat. Runs tools and calls the selected LLM provider.",
       "category": "ai",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "agent-sdk.langchain"
       ],
       "runtimeBundleUrl": "langchain.runtime.json",
-      "runtimeBundleHash": "1216c03802a91d12"
+      "runtimeBundleHash": "2ce47674053a63aa"
     },
     {
       "id": "readergo.features.link-clipper",
@@ -647,13 +647,13 @@
       "name": "OpenRouter",
       "description": "OpenRouter provider for agent chat and System One decisions. Resolves API keys via plugin-config when omitted.",
       "category": "ai",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "provides": [
         "llm-chat.openrouter",
         "decisions.openrouter"
       ],
       "runtimeBundleUrl": "openrouter.runtime.json",
-      "runtimeBundleHash": "71b1fc26f3d4d6e7"
+      "runtimeBundleHash": "46e6a1dd74128811"
     },
     {
       "id": "readergo.editor.paged",
@@ -674,12 +674,12 @@
       "name": "Pi",
       "description": "Pi agent SDK. Runs chat tools and calls the selected LLM provider.",
       "category": "ai",
-      "version": "0.2.4",
+      "version": "0.2.6",
       "provides": [
         "agent-sdk.pi"
       ],
       "runtimeBundleUrl": "pi.runtime.json",
-      "runtimeBundleHash": "8de1fb3225bd6059"
+      "runtimeBundleHash": "78db06d9add08b79"
     },
     {
       "id": "readergo.features.pin-notes",
