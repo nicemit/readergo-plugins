@@ -1,7 +1,7 @@
 {
   "id": "readergo.agent.langchain",
   "name": "LangChain",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "sdkVersion": "0.1.0",
   "description": "LangChain agent harness for agent chat. Runs tools and calls the selected LLM provider.",
   "category": "ai",
