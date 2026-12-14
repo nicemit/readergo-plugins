@@ -40,7 +40,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: 'readergo.agent.pi',
     name: 'Pi',
-    version: '0.1.0',
+    version: '0.2.6',
     sdkVersion: '0.1.0',
     description: 'Pi agent SDK. Runs chat tools and calls the selected LLM provider.',
     category: 'ai',
