@@ -1,0 +1,22 @@
+{
+  "id": "readergo.feature.nodeforge-dashboard",
+  "name": "NodeForge",
+  "version": "0.2.0",
+  "description": "Sidebar panel for one NodeForge device at a time, with RSSI/heap/uptime graphs from telemetryHistory.",
+  "category": "feature",
+  "provides": [
+    "sidebar-panel"
+  ],
+  "requires": [],
+  "permissions": [
+    "network:request"
+  ],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  }
+}
