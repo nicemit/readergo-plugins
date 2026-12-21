@@ -1,0 +1,78 @@
+import {
+  SETTINGS_SLOT_PAGE,
+  definePlugin,
+  type EditorProvider,
+  type PluginContext,
+} from '@readergo/plugin-sdk'
+import { Music } from 'lucide-react'
+import { Mp3DocumentEditor, setMp3PluginContext } from './Mp3DocumentEditor'
+import { Mp3SettingsPanel } from './Mp3SettingsPanel'
+import { emptyMp3Document } from './types'
+
+const PLUGIN_ID = 'readergo.editor.mp3'
+
+const manifest = {
+  id: PLUGIN_ID,
+  name: 'MP3 Player',
+  version: '1.0.0',
+  description:
+    'Plays .mp3 audio files as documents. Autoplay on open by default; turn it off in plugin settings.',
+  category: 'editor' as const,
+  provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
+  permissions: [],
+}
+
+const mp3EditorProvider: EditorProvider = {
+  id: 'mp3-editor',
+  name: 'MP3 Player',
+  componentId: 'mp3',
+  supportedTypes: ['mp3'],
+}
+
+export default definePlugin({
+  manifest: manifest as never,
+  async setup(context: PluginContext) {
+    setMp3PluginContext(context)
+    context.log.info('MP3 player plugin activated')
+    await context.registerCapability('editor-provider', mp3EditorProvider)
+
+    await context.registerDocumentType({
+      type: 'mp3',
+      label: 'MP3 Audio',
+      icon: Music,
+      extensions: ['.mp3'],
+      mimeTypes: ['audio/mpeg', 'audio/mp3'],
+      editable: false,
+      create: () => emptyMp3Document(),
+    })
+
+    await context.registerEditor({
+      type: 'mp3',
+      component: Mp3DocumentEditor,
+      capabilityId: mp3EditorProvider.id,
+      layout: 'fill',
+    })
+
+    await context.registerCapability('activity-bar-item', {
+      id: 'mp3-import',
+      label: 'Import MP3',
+      noteType: 'mp3',
+      icon: Music,
+      position: 'top',
+      order: 10,
+    })
+
+    await context.registerCapability('extension-slot', {
+      id: `${PLUGIN_ID}.settings`,
+      slotId: SETTINGS_SLOT_PAGE,
+      order: 50,
+      component: Mp3SettingsPanel,
+      ownerId: PLUGIN_ID,
+    })
+
+    return async () => {
+      setMp3PluginContext(null)
+      context.log.info('MP3 player plugin deactivated')
+    }
+  },
+})
