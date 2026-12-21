@@ -11,6 +11,7 @@ import {
   type VisualizerPalette,
 } from './visualizer'
 import type { AnalyserMode } from './useAudioAnalyser'
+import type { VisualizerFocus } from './visualizer'
 
 export interface VisualizerCanvasProps {
   analyserRef: React.RefObject<AnalyserNode | null>
@@ -19,6 +20,8 @@ export interface VisualizerCanvasProps {
   isPlaying: boolean
   muted: boolean
   volume: number
+  /** Element the radial spectrum should center on (usually the album art). */
+  focusRef?: React.RefObject<HTMLElement | null>
 }
 
 interface CanvasSize {
@@ -66,6 +69,7 @@ export function VisualizerCanvas({
   isPlaying,
   muted,
   volume,
+  focusRef,
 }: VisualizerCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const sizeRef = useRef<CanvasSize>({ width: 0, height: 0, dpr: 1 })
@@ -150,6 +154,31 @@ export function VisualizerCanvas({
     }
   }, [syncCanvasSize])
 
+  const readFocus = useCallback((): VisualizerFocus => {
+    const canvas = canvasRef.current
+    const width = sizeRef.current.width
+    const height = sizeRef.current.height
+    const fallback: VisualizerFocus = {
+      x: width / 2,
+      y: height / 2,
+      radius: Math.min(width, height) * 0.26,
+    }
+    const focusElement = focusRef?.current
+    if (!canvas || !focusElement) return fallback
+    try {
+      const canvasRect = canvas.getBoundingClientRect()
+      const focusRect = focusElement.getBoundingClientRect()
+      if (focusRect.width <= 0 || focusRect.height <= 0) return fallback
+      return {
+        x: focusRect.left + focusRect.width / 2 - canvasRect.left,
+        y: focusRect.top + focusRect.height / 2 - canvasRect.top,
+        radius: Math.max(48, focusRect.width * 0.62),
+      }
+    } catch {
+      return fallback
+    }
+  }, [focusRef])
+
   const drawFrame = useCallback((timestamp: number) => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -214,12 +243,12 @@ export function VisualizerCanvas({
     drawVisualizerFrame(ctx, size.width, size.height, {
       bands,
       palette: paletteRef.current,
+      focus: readFocus(),
       time,
       live,
       playing,
-      reducedMotion: reduced,
     })
-  }, [analyserRef, contextRef])
+  }, [analyserRef, contextRef, readFocus])
 
   useEffect(() => {
     const canvas = canvasRef.current

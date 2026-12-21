@@ -57,6 +57,7 @@ export function Mp3Player({
   onPlaybackError,
 }: Mp3PlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const coverFrameRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const playedSourceRef = useRef<string | null>(null)
   const progressRef = useRef({ currentTime: 0, duration: 0 })
@@ -448,18 +449,22 @@ export function Mp3Player({
           isPlaying={isPlaying}
           muted={muted}
           volume={volume}
+          focusRef={coverFrameRef}
         />
-      ) : null}
-      <div
-        className={`rg-mp3-backdrop ${showArtwork ? '' : 'rg-mp3-backdrop-fallback'}`}
-        style={
-          showArtwork && artworkUrl
-            ? { backgroundImage: `url("${artworkUrl}")` }
-            : undefined
-        }
-        aria-hidden="true"
-      />
-      <div className="rg-mp3-scrim" aria-hidden="true" />
+      ) : (
+        <>
+          <div
+            className={`rg-mp3-backdrop ${showArtwork ? '' : 'rg-mp3-backdrop-fallback'}`}
+            style={
+              showArtwork && artworkUrl
+                ? { backgroundImage: `url("${artworkUrl}")` }
+                : undefined
+            }
+            aria-hidden="true"
+          />
+          <div className="rg-mp3-scrim" aria-hidden="true" />
+        </>
+      )}
 
       <div className="rg-mp3-shell">
         <div className="rg-mp3-card">
@@ -467,7 +472,7 @@ export function Mp3Player({
             <div className="rg-mp3-vinyl-wrap" aria-hidden="true">
               <div className="rg-mp3-vinyl" />
             </div>
-            <div className="rg-mp3-cover-frame">
+            <div className="rg-mp3-cover-frame" ref={coverFrameRef}>
               {showArtwork && artworkUrl ? (
                 <img
                   className="rg-mp3-cover"
@@ -587,19 +592,21 @@ export function Mp3Player({
                 >
                   <VolumeIcon aria-hidden="true" />
                 </button>
-                <input
-                  type="range"
-                  className="rg-mp3-range"
-                  aria-label="Volume"
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={muted ? 0 : volume}
-                  style={volumeStyle}
-                  onChange={(event) =>
-                    handleVolumeChange(Number(event.target.value))
-                  }
-                />
+                <span className="rg-mp3-volume-slider">
+                  <input
+                    type="range"
+                    className="rg-mp3-range"
+                    aria-label="Volume"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={muted ? 0 : volume}
+                    style={volumeStyle}
+                    onChange={(event) =>
+                      handleVolumeChange(Number(event.target.value))
+                    }
+                  />
+                </span>
               </div>
               <div className="rg-mp3-lower-actions">
                 <button
