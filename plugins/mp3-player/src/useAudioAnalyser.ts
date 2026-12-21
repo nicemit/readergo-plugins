@@ -5,13 +5,9 @@ import {
   useState,
   type RefObject,
 } from 'react'
-import {
-  applyEqualizerLevels,
-  computeEqualizerLevels,
-  EQUALIZER_REST_LEVELS,
-} from './equalizer'
+import { VISUALIZER_FFT_SIZE } from './visualizer'
 
-export type EqualizerMode = 'fallback' | 'live'
+export type AnalyserMode = 'idle' | 'live'
 
 type AudioContextCtor = typeof AudioContext
 
@@ -19,15 +15,9 @@ interface VisualizerGraph {
   context: AudioContext
   analyser: AnalyserNode | null
   source: MediaElementAudioSourceNode | null
-  data: Uint8Array<ArrayBuffer>
   connected: boolean
   failed: boolean
 }
-
-const FFT_SIZE = 512
-const ATTACK = 0.55
-const RELEASE = 0.16
-const REST_EASE = 0.18
 
 function getAudioContextCtor(): AudioContextCtor | null {
   if (typeof window === 'undefined') return null
@@ -38,25 +28,22 @@ function getAudioContextCtor(): AudioContextCtor | null {
 }
 
 /**
- * Drive the equalizer bars from the actual audio frequencies with the Web
- * Audio API. When the analyser is unavailable or still blocked by autoplay
- * policy, the bars fall back to their CSS animation until the next gesture.
+ * Connect the audio element to a Web Audio analyser for the full-background
+ * visualizer. Nothing is created while the visualizer is off; if Web Audio is
+ * unavailable or suspended by autoplay policy, the canvas falls back to its
+ * idle artwork and live analysis starts on the next user gesture.
  */
-export function useAudioEqualizer(
+export function useAudioAnalyser(
   audioRef: RefObject<HTMLAudioElement | null>,
-  rootRef: RefObject<HTMLDivElement | null>,
   isPlaying: boolean,
-  muted: boolean,
-  volume: number,
-  enabled = true,
+  enabled: boolean,
 ) {
-  const [mode, setMode] = useState<EqualizerMode>('fallback')
+  const [mode, setMode] = useState<AnalyserMode>('idle')
   const graphRef = useRef<VisualizerGraph | null>(null)
-  const rafRef = useRef<number | null>(null)
+  const analyserRef = useRef<AnalyserNode | null>(null)
+  const contextRef = useRef<AudioContext | null>(null)
   const mountedRef = useRef(true)
   const disposeTimerRef = useRef<number | null>(null)
-  const playbackRef = useRef({ isPlaying, muted, volume })
-  playbackRef.current = { isPlaying, muted, volume }
 
   const ensureStarted = useCallback(() => {
     if (!enabled) return
@@ -67,8 +54,10 @@ export function useAudioEqualizer(
     let graph = graphRef.current
     if (graph && graph.context.state === 'closed') {
       graphRef.current = null
+      analyserRef.current = null
+      contextRef.current = null
       graph = null
-      setMode('fallback')
+      setMode('idle')
     }
     if (graph?.failed) return
 
@@ -79,11 +68,11 @@ export function useAudioEqualizer(
           context,
           analyser: null,
           source: null,
-          data: new Uint8Array(0),
           connected: false,
           failed: false,
         }
         graphRef.current = graph
+        contextRef.current = context
       } catch {
         return
       }
@@ -115,8 +104,8 @@ export function useAudioEqualizer(
       if (current.context.state !== 'running') return
       try {
         const analyser = current.context.createAnalyser()
-        analyser.fftSize = FFT_SIZE
-        analyser.smoothingTimeConstant = 0.72
+        analyser.fftSize = VISUALIZER_FFT_SIZE
+        analyser.smoothingTimeConstant = 0.68
         analyser.minDecibels = -90
         analyser.maxDecibels = -15
         const source = current.context.createMediaElementSource(audio)
@@ -135,11 +124,12 @@ export function useAudioEqualizer(
         }
         current.analyser = analyser
         current.source = source
-        current.data = new Uint8Array(analyser.frequencyBinCount)
         current.connected = true
+        analyserRef.current = analyser
+        contextRef.current = current.context
         setMode('live')
       } catch {
-        // Keep native audio playing directly and leave the CSS fallback active.
+        // Keep native audio playing directly and use the idle artwork.
         current.failed = true
       }
     }
@@ -179,10 +169,6 @@ export function useAudioEqualizer(
     }
     return () => {
       mountedRef.current = false
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-        rafRef.current = null
-      }
       // Defer closing so React Strict Mode's setup-cleanup-setup cycle keeps
       // the media element source graph intact.
       disposeTimerRef.current = window.setTimeout(() => {
@@ -190,6 +176,8 @@ export function useAudioEqualizer(
         if (mountedRef.current) return
         const graph = graphRef.current
         graphRef.current = null
+        analyserRef.current = null
+        contextRef.current = null
         if (!graph) return
         try {
           graph.source?.disconnect()
@@ -210,57 +198,5 @@ export function useAudioEqualizer(
     }
   }, [])
 
-  useEffect(() => {
-    if (!enabled || mode !== 'live') return
-    const root = rootRef.current
-    const graph = graphRef.current
-    if (!root || !graph?.analyser) return
-    if (
-      !isPlaying ||
-      (typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    ) {
-      applyEqualizerLevels(root, EQUALIZER_REST_LEVELS)
-      return
-    }
-    if (typeof window.requestAnimationFrame !== 'function') return
-
-    let cancelled = false
-    const smoothed = [...EQUALIZER_REST_LEVELS]
-    const tick = () => {
-      if (cancelled) return
-      const currentRoot = rootRef.current
-      const currentGraph = graphRef.current
-      if (!currentRoot || !currentGraph?.analyser) return
-      const playback = playbackRef.current
-      if (playback.muted || playback.volume === 0) {
-        for (let i = 0; i < smoothed.length; i += 1) {
-          smoothed[i] +=
-            (EQUALIZER_REST_LEVELS[i] - smoothed[i]) * REST_EASE
-        }
-      } else {
-        currentGraph.analyser.getByteFrequencyData(currentGraph.data)
-        const targets = computeEqualizerLevels(
-          currentGraph.data,
-          currentGraph.context.sampleRate,
-        )
-        for (let i = 0; i < smoothed.length; i += 1) {
-          const factor = targets[i] > smoothed[i] ? ATTACK : RELEASE
-          smoothed[i] += (targets[i] - smoothed[i]) * factor
-        }
-      }
-      applyEqualizerLevels(currentRoot, smoothed)
-      rafRef.current = window.requestAnimationFrame(tick)
-    }
-    rafRef.current = window.requestAnimationFrame(tick)
-    return () => {
-      cancelled = true
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-        rafRef.current = null
-      }
-    }
-  }, [enabled, isPlaying, mode, rootRef])
-
-  return { mode, ensureStarted }
+  return { mode, analyserRef, contextRef, ensureStarted }
 }

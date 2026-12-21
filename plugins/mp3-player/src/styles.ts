@@ -36,6 +36,7 @@ export const MP3_PLAYER_CSS = `
 
 .rg-mp3-header-title {
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -54,6 +55,7 @@ export const MP3_PLAYER_CSS = `
 .rg-mp3-header-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   height: 1.95rem;
   padding: 0 0.65rem;
@@ -63,6 +65,7 @@ export const MP3_PLAYER_CSS = `
   color: hsl(var(--muted-foreground));
   font-size: 0.7rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
@@ -76,6 +79,10 @@ export const MP3_PLAYER_CSS = `
   color: hsl(var(--primary));
   background: hsl(var(--primary) / 0.1);
   border-color: hsl(var(--primary) / 0.2);
+}
+
+.rg-mp3-header-button svg {
+  flex-shrink: 0;
 }
 
 .rg-mp3-header-icon-button {
@@ -93,6 +100,21 @@ export const MP3_PLAYER_CSS = `
   transition: background-color 140ms ease, color 140ms ease;
 }
 
+.rg-mp3-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .rg-mp3-header-icon-button:hover {
   color: hsl(var(--foreground));
   background: hsl(var(--muted));
@@ -100,28 +122,35 @@ export const MP3_PLAYER_CSS = `
 
 .rg-mp3-stage {
   position: relative;
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: clamp(0.85rem, 2.5vw, 1.75rem);
+  padding: clamp(0.75rem, 2vw, 1.4rem);
   background:
-    radial-gradient(1100px 480px at 12% -12%, hsl(var(--primary) / 0.13), transparent 62%),
-    radial-gradient(900px 460px at 100% 112%, hsl(var(--accent) / 0.1), transparent 58%);
+    radial-gradient(1100px 480px at 12% -12%, hsl(var(--primary) / 0.12), transparent 62%),
+    radial-gradient(900px 460px at 100% 112%, hsl(var(--accent) / 0.09), transparent 58%);
 }
 
 .rg-mp3-player {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
+  flex: 1 0 auto;
   width: 100%;
-  max-width: 1040px;
-  min-height: min(100%, 560px);
+  max-width: 1120px;
+  min-height: 520px;
   margin: 0 auto;
   overflow: hidden;
   border: 1px solid hsl(var(--border) / 0.6);
   border-radius: 1.75rem;
-  background: hsl(var(--card) / 0.72);
-  box-shadow: 0 28px 80px -36px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background:
+    radial-gradient(900px 520px at 14% 18%, hsl(var(--primary) / 0.16), transparent 68%),
+    radial-gradient(780px 480px at 88% 88%, hsl(var(--accent) / 0.12), transparent 64%),
+    hsl(var(--card) / 0.88);
+  box-shadow: 0 30px 84px -38px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.07);
   outline: none;
 }
 
@@ -133,54 +162,81 @@ export const MP3_PLAYER_CSS = `
 .rg-mp3-backdrop {
   position: absolute;
   inset: -64px;
+  z-index: 0;
   pointer-events: none;
   background-size: cover;
   background-position: center;
-  filter: blur(56px) saturate(1.35);
-  opacity: 0.3;
+  filter: blur(52px) saturate(1.3);
+  opacity: 0.36;
   transform: scale(1.12);
 }
 
 .rg-mp3-backdrop-fallback {
+  opacity: 0.9;
   background:
-    radial-gradient(60% 85% at 16% 18%, hsl(var(--primary) / 0.75), transparent 70%),
-    radial-gradient(58% 75% at 84% 80%, hsl(var(--accent) / 0.55), transparent 70%),
-    linear-gradient(135deg, hsl(var(--primary) / 0.45), hsl(var(--accent) / 0.35));
+    radial-gradient(58% 82% at 16% 16%, hsl(var(--primary) / 0.55), transparent 70%),
+    radial-gradient(56% 76% at 86% 82%, hsl(var(--accent) / 0.42), transparent 70%),
+    linear-gradient(135deg, hsl(var(--primary) / 0.26), hsl(var(--accent) / 0.2));
+}
+
+.rg-mp3-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.rg-mp3-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    hsl(var(--card) / 0.12) 0%,
+    hsl(var(--card) / 0.14) 52%,
+    hsl(var(--card) / 0.52) 100%
+  );
 }
 
 .rg-mp3-shell {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1rem;
   flex: 1;
-  padding: clamp(1rem, 2.5vw, 1.9rem);
-  background: linear-gradient(180deg, hsl(var(--card) / 0.34), hsl(var(--card) / 0.8));
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.9rem, 2vw, 1.6rem);
+  padding: clamp(1.1rem, 2.8vw, 2.35rem);
 }
 
 .rg-mp3-card {
   display: grid;
-  grid-template-columns: minmax(210px, 320px) minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 310px) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(1.25rem, 3vw, 2.75rem);
-  padding: clamp(0.25rem, 1vw, 0.65rem);
+  gap: clamp(1.5rem, 3.6vw, 3.4rem);
+  flex: 1;
+  min-height: 0;
+  padding: clamp(0.15rem, 0.8vw, 0.65rem);
 }
 
 .rg-mp3-visual {
   position: relative;
   width: 100%;
+  max-width: 310px;
   aspect-ratio: 1 / 1;
-  min-width: 0;
+  margin: 0 auto;
 }
 
 .rg-mp3-vinyl-wrap {
   position: absolute;
   z-index: 1;
-  top: 7%;
+  top: 6%;
   right: -4%;
-  width: 82%;
+  width: 80%;
   aspect-ratio: 1 / 1;
   pointer-events: none;
 }
@@ -195,9 +251,9 @@ export const MP3_PLAYER_CSS = `
   justify-content: center;
   background:
     repeating-radial-gradient(circle at 50% 50%, rgba(8, 8, 12, 0.96) 0 2px, rgba(36, 36, 48, 0.96) 3px 5px, rgba(8, 8, 12, 0.96) 6px 8px),
-    #111;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 44px -22px rgb(0 0 0 / 0.7);
-  animation: rg-mp3-spin 9s linear infinite;
+    #101014;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 24px 46px -20px rgb(0 0 0 / 0.68);
+  animation: rg-mp3-spin 10s linear infinite;
   animation-play-state: paused;
 }
 
@@ -241,9 +297,9 @@ export const MP3_PLAYER_CSS = `
   width: 86%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: 1.35rem;
+  border-radius: 1.5rem;
   background: hsl(var(--muted));
-  box-shadow: 0 26px 46px -22px rgb(0 0 0 / 0.62), 0 0 0 1px rgb(255 255 255 / 0.08);
+  box-shadow: 0 30px 58px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
 .rg-mp3-cover {
@@ -255,118 +311,107 @@ export const MP3_PLAYER_CSS = `
 }
 
 .rg-mp3-cover-fallback {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.1rem;
+  gap: 0.55rem;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(circle at 30% 20%, hsl(var(--primary) / 0.95), transparent 58%),
-    radial-gradient(circle at 82% 86%, hsl(var(--accent) / 0.75), transparent 60%),
-    linear-gradient(135deg, hsl(232 42% 18%), hsl(var(--primary) / 0.8));
+    radial-gradient(circle at 28% 20%, hsl(var(--primary) / 0.95), transparent 56%),
+    radial-gradient(circle at 82% 86%, hsl(var(--accent) / 0.82), transparent 60%),
+    linear-gradient(145deg, hsl(228 38% 15%), hsl(252 38% 21%));
+}
+
+.rg-mp3-cover-rings {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: repeating-radial-gradient(
+    circle at 50% 50%,
+    transparent 0 21px,
+    rgb(255 255 255 / 0.1) 22px 23px
+  );
+  opacity: 0.85;
 }
 
 .rg-mp3-cover-fallback svg {
+  position: relative;
+  z-index: 1;
   width: 3.4rem;
   height: 3.4rem;
-  opacity: 0.92;
-  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.25));
+  opacity: 0.94;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.3));
 }
 
-.rg-mp3-eq {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 28px;
-}
-
-.rg-mp3-eq span {
-  width: 4px;
-  height: 100%;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.88;
-  transform-origin: bottom;
-  animation: rg-mp3-eq 1s ease-in-out infinite alternate;
-  animation-play-state: paused;
-}
-
-.rg-mp3-player[data-playing="true"] .rg-mp3-eq span {
-  animation-play-state: running;
-}
-
-.rg-mp3-eq span:nth-child(1) { animation-delay: -0.2s; }
-.rg-mp3-eq span:nth-child(2) { animation-delay: -0.55s; }
-.rg-mp3-eq span:nth-child(3) { animation-delay: -0.1s; }
-.rg-mp3-eq span:nth-child(4) { animation-delay: -0.4s; }
-.rg-mp3-eq span:nth-child(5) { animation-delay: -0.7s; }
-
-/* Live Web Audio mode: heights follow the actual frequency spectrum. */
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span {
-  animation: none;
-  opacity: 0.92;
-}
-
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span:nth-child(1) {
-  transform: scaleY(var(--rg-eq-1, 0.24));
-}
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span:nth-child(2) {
-  transform: scaleY(var(--rg-eq-2, 0.56));
-}
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span:nth-child(3) {
-  transform: scaleY(var(--rg-eq-3, 0.38));
-}
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span:nth-child(4) {
-  transform: scaleY(var(--rg-eq-4, 0.66));
-}
-.rg-mp3-player[data-eq-mode="live"] .rg-mp3-eq span:nth-child(5) {
-  transform: scaleY(var(--rg-eq-5, 0.3));
-}
-
-.rg-mp3-eq-small {
-  height: 13px;
-  gap: 2px;
-}
-
-.rg-mp3-eq-small span {
-  width: 3px;
+.rg-mp3-cover-caption {
+  position: relative;
+  z-index: 1;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.72;
 }
 
 .rg-mp3-body {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: clamp(0.62rem, 1.2vw, 0.95rem);
   min-width: 0;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  border: 1px solid hsl(var(--border) / 0.42);
+  border-radius: 1.6rem;
+  background: linear-gradient(160deg, hsl(var(--card) / 0.6), hsl(var(--card) / 0.42));
+  box-shadow: 0 24px 60px -36px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(18px) saturate(1.1);
 }
 
 .rg-mp3-topline {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.55rem;
+  gap: 0.5rem;
 }
 
 .rg-mp3-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  color: hsl(var(--primary));
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.13em;
+  gap: 0.45rem;
+  color: hsl(var(--foreground) / 0.72);
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.rg-mp3-playing-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  opacity: 0.45;
+  animation: rg-mp3-dot 1.8s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.rg-mp3-player[data-playing="true"] .rg-mp3-playing-dot {
+  animation-play-state: running;
 }
 
 .rg-mp3-source {
   padding: 0.16rem 0.5rem;
-  border: 1px solid hsl(var(--border) / 0.6);
+  border: 1px solid hsl(var(--border) / 0.55);
   border-radius: 999px;
-  background: hsl(var(--muted) / 0.72);
+  background: hsl(var(--card) / 0.45);
   color: hsl(var(--muted-foreground));
-  font-size: 0.625rem;
+  font-size: 0.6rem;
   font-weight: 600;
 }
 
@@ -381,50 +426,51 @@ export const MP3_PLAYER_CSS = `
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   color: hsl(var(--foreground));
-  font-size: clamp(1.55rem, 3.1vw, 2.4rem);
+  font-size: clamp(1.65rem, 2.7vw, 2.4rem);
   font-weight: 760;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
 .rg-mp3-artist {
-  margin: 0.45rem 0 0;
-  color: hsl(var(--foreground) / 0.84);
-  font-size: 1rem;
+  margin: 0.42rem 0 0;
+  color: hsl(var(--foreground) / 0.86);
+  font-size: 0.95rem;
   font-weight: 520;
   overflow-wrap: anywhere;
 }
 
 .rg-mp3-album {
-  margin: 0.25rem 0 0;
+  margin: 0.2rem 0 0;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
 
 .rg-mp3-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .rg-mp3-tag {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.35rem;
+  gap: 0.32rem;
+  flex-shrink: 0;
   max-width: 100%;
-  padding: 0.28rem 0.62rem;
-  border: 1px solid hsl(var(--border) / 0.65);
+  padding: 0.22rem 0.55rem;
+  border: 1px solid hsl(var(--border) / 0.55);
   border-radius: 999px;
-  background: hsl(var(--background) / 0.45);
+  background: hsl(var(--card) / 0.5);
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: 0.64rem;
   white-space: nowrap;
 }
 
 .rg-mp3-tag-label {
-  font-size: 0.575rem;
+  font-size: 0.54rem;
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -442,6 +488,7 @@ export const MP3_PLAYER_CSS = `
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  margin-top: 0.1rem;
 }
 
 .rg-mp3-range {
@@ -457,8 +504,8 @@ export const MP3_PLAYER_CSS = `
     to right,
     hsl(var(--primary)) 0%,
     hsl(var(--primary)) var(--rg-mp3-progress, 0%),
-    hsl(var(--muted)) var(--rg-mp3-progress, 0%),
-    hsl(var(--muted)) 100%
+    hsl(var(--muted) / 0.85) var(--rg-mp3-progress, 0%),
+    hsl(var(--muted) / 0.85) 100%
   );
 }
 
@@ -500,16 +547,24 @@ export const MP3_PLAYER_CSS = `
   display: flex;
   justify-content: space-between;
   color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
 
 .rg-mp3-controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: center;
-  gap: clamp(0.55rem, 1.5vw, 1rem);
+  gap: 0.35rem;
   padding: 0.1rem 0;
+}
+
+.rg-mp3-controls > :first-child {
+  justify-self: end;
+}
+
+.rg-mp3-controls > :last-child {
+  justify-self: start;
 }
 
 .rg-mp3-icon-button {
@@ -517,8 +572,8 @@ export const MP3_PLAYER_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -566,8 +621,8 @@ export const MP3_PLAYER_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 68px;
-  height: 68px;
+  width: 66px;
+  height: 66px;
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
@@ -588,24 +643,23 @@ export const MP3_PLAYER_CSS = `
 }
 
 .rg-mp3-play svg {
-  width: 28px;
-  height: 28px;
+  width: 27px;
+  height: 27px;
 }
 
 .rg-mp3-lower {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.65rem 0.9rem;
+  gap: 0.6rem;
 }
 
 .rg-mp3-volume {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  flex: 0 1 190px;
-  min-width: 150px;
+  gap: 0.3rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 250px;
 }
 
 .rg-mp3-volume-button {
@@ -619,6 +673,9 @@ export const MP3_PLAYER_CSS = `
 }
 
 .rg-mp3-volume .rg-mp3-range {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   height: 4px;
 }
 
@@ -634,28 +691,46 @@ export const MP3_PLAYER_CSS = `
   border-width: 2px;
 }
 
+.rg-mp3-lower-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.rg-mp3-repeat {
+  width: 34px;
+  height: 34px;
+}
+
+.rg-mp3-repeat svg {
+  width: 18px;
+  height: 18px;
+}
+
 .rg-mp3-speed {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.32rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.72rem;
+  font-size: 0.7rem;
 }
 
 .rg-mp3-speed svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   opacity: 0.8;
 }
 
 .rg-mp3-select {
-  height: 1.9rem;
-  padding: 0 0.55rem;
-  border: 1px solid hsl(var(--border) / 0.7);
+  height: 1.85rem;
+  padding: 0 0.45rem;
+  border: 1px solid hsl(var(--border) / 0.65);
   border-radius: 999px;
-  background: hsl(var(--background) / 0.7);
+  background: hsl(var(--card) / 0.55);
   color: hsl(var(--foreground));
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -665,55 +740,53 @@ export const MP3_PLAYER_CSS = `
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid hsl(var(--border) / 0.7);
+  padding: 0.5rem 0.7rem;
+  border: 1px solid hsl(var(--border) / 0.6);
   border-radius: 0.75rem;
-  background: hsl(var(--muted) / 0.52);
+  background: hsl(var(--muted) / 0.55);
   color: hsl(var(--muted-foreground));
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   line-height: 1.4;
 }
 
 .rg-mp3-footer {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  padding: 0 0.15rem;
+  gap: 0.45rem;
+  padding: 0 0.2rem;
 }
 
 .rg-mp3-strip {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem 0.95rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid hsl(var(--border) / 0.45);
+  gap: 0.35rem 0.95rem;
 }
 
 .rg-mp3-stat {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.68rem;
+  gap: 0.35rem;
+  color: hsl(var(--foreground) / 0.68);
+  font-size: 0.65rem;
   white-space: nowrap;
 }
 
 .rg-mp3-stat svg {
-  width: 14px;
-  height: 14px;
-  opacity: 0.8;
+  width: 13px;
+  height: 13px;
+  opacity: 0.78;
 }
 
 .rg-mp3-stat strong {
-  color: hsl(var(--foreground) / 0.86);
+  color: hsl(var(--foreground) / 0.9);
   font-weight: 620;
 }
 
 .rg-mp3-strip-hint {
   margin-left: auto;
-  color: hsl(var(--muted-foreground) / 0.86);
-  font-size: 0.64rem;
+  color: hsl(var(--foreground) / 0.6);
+  font-size: 0.62rem;
   white-space: nowrap;
 }
 
@@ -722,9 +795,9 @@ export const MP3_PLAYER_CSS = `
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.66rem;
+  gap: 0.25rem 0.75rem;
+  color: hsl(var(--foreground) / 0.66);
+  font-size: 0.63rem;
 }
 
 .rg-mp3-audio {
@@ -742,6 +815,7 @@ export const MP3_PLAYER_CSS = `
 
 .rg-mp3-empty {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -858,41 +932,86 @@ export const MP3_PLAYER_CSS = `
   to { transform: rotate(360deg); }
 }
 
-@keyframes rg-mp3-eq {
-  0% { transform: scaleY(0.26); opacity: 0.55; }
-  45% { transform: scaleY(0.8); opacity: 0.9; }
-  100% { transform: scaleY(1); opacity: 1; }
+@keyframes rg-mp3-dot {
+  0%, 100% { opacity: 0.45; transform: scale(0.85); box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+  50% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 4px hsl(var(--primary) / 0.18); }
 }
 
 @media (max-width: 760px) {
+  .rg-mp3-player {
+    min-height: 0;
+    border-radius: 1.5rem;
+  }
+
+  .rg-mp3-shell {
+    gap: 0.85rem;
+    padding: 0.95rem;
+  }
+
   .rg-mp3-card {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+    gap: 0.95rem;
+    padding: 0;
   }
 
   .rg-mp3-visual {
-    width: min(68vw, 250px);
-    margin: 0 auto;
+    width: min(46vw, 190px);
+    max-width: 190px;
   }
 
-  .rg-mp3-topline,
-  .rg-mp3-tags,
-  .rg-mp3-lower {
-    justify-content: center;
+  .rg-mp3-cover-frame {
+    border-radius: 1.25rem;
   }
 
-  .rg-mp3-heading {
-    text-align: center;
+  .rg-mp3-body {
+    gap: 0.68rem;
+    padding: 0.95rem 0.9rem;
+    border-radius: 1.25rem;
   }
 
-  .rg-mp3-volume {
-    flex: 1 1 100%;
-    max-width: 240px;
-    margin: 0 auto;
+  .rg-mp3-heading h1 {
+    font-size: clamp(1.35rem, 6vw, 1.8rem);
+  }
+
+  .rg-mp3-artist {
+    font-size: 0.9rem;
+  }
+
+  .rg-mp3-tags {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .rg-mp3-controls {
+    margin: 0.05rem 0;
+  }
+
+  .rg-mp3-play {
+    width: 58px;
+    height: 58px;
+  }
+
+  .rg-mp3-play svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .rg-mp3-skip {
+    width: 42px;
+    height: 42px;
+  }
+
+  .rg-mp3-skip svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .rg-mp3-footer {
+    padding: 0 0.1rem;
   }
 
   .rg-mp3-strip {
-    justify-content: center;
+    gap: 0.3rem 0.7rem;
   }
 
   .rg-mp3-strip-hint {
@@ -900,22 +1019,73 @@ export const MP3_PLAYER_CSS = `
   }
 
   .rg-mp3-meta-row {
-    justify-content: center;
-    text-align: center;
+    font-size: 0.61rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .rg-mp3-header {
+    gap: 0.45rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .rg-mp3-header-icon {
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 0.45rem;
+  }
+
+  .rg-mp3-header-button {
+    width: 1.95rem;
+    padding: 0;
+  }
+
+  .rg-mp3-header-button span {
+    display: none;
+  }
+
+  .rg-mp3-header-actions {
+    gap: 0.2rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .rg-mp3-stage {
+    padding: 0.5rem;
+  }
+
+  .rg-mp3-player {
+    border-radius: 1.35rem;
+  }
+
+  .rg-mp3-shell {
+    padding: 0.8rem;
+  }
+
+  .rg-mp3-speed svg {
+    display: none;
+  }
+
+  .rg-mp3-stat {
+    font-size: 0.62rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rg-mp3-visual {
+    width: min(44vw, 165px);
+  }
+
+  .rg-mp3-lower {
+    gap: 0.35rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rg-mp3-vinyl,
   .rg-mp3-loader-icon,
-  .rg-mp3-eq span {
+  .rg-mp3-playing-dot {
     animation: none !important;
   }
-
-  .rg-mp3-eq span:nth-child(1) { transform: scaleY(0.24); }
-  .rg-mp3-eq span:nth-child(2) { transform: scaleY(0.56); }
-  .rg-mp3-eq span:nth-child(3) { transform: scaleY(0.38); }
-  .rg-mp3-eq span:nth-child(4) { transform: scaleY(0.66); }
-  .rg-mp3-eq span:nth-child(5) { transform: scaleY(0.3); }
 }
 `

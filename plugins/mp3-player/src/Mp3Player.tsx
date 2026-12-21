@@ -2,9 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  AudioLines,
   Clock,
-  Disc3,
   Gauge,
   HardDrive,
   Music,
@@ -23,7 +21,8 @@ import {
   formatFileSize,
   type Mp3Metadata,
 } from './metadata'
-import { useAudioEqualizer } from './useAudioEqualizer'
+import { useAudioAnalyser } from './useAudioAnalyser'
+import { VisualizerCanvas } from './VisualizerCanvas'
 
 const SEEK_STEP_SECONDS = 10
 const KEYBOARD_SEEK_SECONDS = 5
@@ -71,14 +70,13 @@ export function Mp3Player({
   const [muted, setMuted] = useState(false)
   const [repeat, setRepeat] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1)
-  const { mode: eqMode, ensureStarted } = useAudioEqualizer(
-    audioRef,
-    rootRef,
-    isPlaying,
-    muted,
-    volume,
-    visualizer,
-  )
+
+  const {
+    mode: analyserMode,
+    analyserRef,
+    contextRef,
+    ensureStarted,
+  } = useAudioAnalyser(audioRef, isPlaying, visualizer)
 
   const displayTitle = metadata?.title || title || 'MP3 Audio'
   const artistName = metadata?.artist || 'Unknown artist'
@@ -248,20 +246,17 @@ export function Mp3Player({
     setRepeat((value) => !value)
   }, [])
 
-  const handleVolumeChange = useCallback(
-    (value: number) => {
-      const next = Math.max(0, Math.min(1, value))
-      const audio = audioRef.current
-      const nextMuted = next === 0
-      if (audio) {
-        audio.volume = next
-        audio.muted = nextMuted
-      }
-      setVolume(next)
-      setMuted(nextMuted)
-    },
-    [],
-  )
+  const handleVolumeChange = useCallback((value: number) => {
+    const next = Math.max(0, Math.min(1, value))
+    const audio = audioRef.current
+    const nextMuted = next === 0
+    if (audio) {
+      audio.volume = next
+      audio.muted = nextMuted
+    }
+    setVolume(next)
+    setMuted(nextMuted)
+  }, [])
 
   const handlePlaybackRateChange = useCallback((value: number) => {
     const audio = audioRef.current
@@ -437,14 +432,24 @@ export function Mp3Player({
       ref={rootRef}
       className="rg-mp3-player"
       data-playing={isPlaying ? 'true' : 'false'}
-      data-eq-mode={eqMode}
       data-visualizer={visualizer ? 'on' : 'off'}
+      data-visualizer-mode={analyserMode}
       tabIndex={0}
       role="region"
       aria-label="MP3 player"
       onPointerDown={() => ensureStarted()}
       onKeyDown={handleKeyDown}
     >
+      {visualizer ? (
+        <VisualizerCanvas
+          analyserRef={analyserRef}
+          contextRef={contextRef}
+          mode={analyserMode}
+          isPlaying={isPlaying}
+          muted={muted}
+          volume={volume}
+        />
+      ) : null}
       <div
         className={`rg-mp3-backdrop ${showArtwork ? '' : 'rg-mp3-backdrop-fallback'}`}
         style={
@@ -454,6 +459,8 @@ export function Mp3Player({
         }
         aria-hidden="true"
       />
+      <div className="rg-mp3-scrim" aria-hidden="true" />
+
       <div className="rg-mp3-shell">
         <div className="rg-mp3-card">
           <div className="rg-mp3-visual">
@@ -471,16 +478,9 @@ export function Mp3Player({
                 />
               ) : (
                 <div className="rg-mp3-cover-fallback" aria-hidden="true">
+                  <span className="rg-mp3-cover-rings" />
                   <Music />
-                  {visualizer ? (
-                    <div className="rg-mp3-eq">
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  ) : null}
+                  <span className="rg-mp3-cover-caption">MP3 Audio</span>
                 </div>
               )}
             </div>
@@ -489,15 +489,7 @@ export function Mp3Player({
           <div className="rg-mp3-body">
             <div className="rg-mp3-topline">
               <span className="rg-mp3-badge">
-                {visualizer ? (
-                  <div className="rg-mp3-eq rg-mp3-eq-small" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                ) : null}
+                <span className="rg-mp3-playing-dot" aria-hidden="true" />
                 Now playing
               </span>
               {sourceLabel ? (
@@ -546,16 +538,6 @@ export function Mp3Player({
             <div className="rg-mp3-controls">
               <button
                 type="button"
-                className="rg-mp3-icon-button"
-                aria-label="Repeat this track"
-                aria-pressed={repeat}
-                title={repeat ? 'Repeat one is on' : 'Repeat one'}
-                onClick={toggleRepeat}
-              >
-                <Repeat1 size={20} />
-              </button>
-              <button
-                type="button"
                 className="rg-mp3-icon-button rg-mp3-skip"
                 aria-label={`Skip back ${SEEK_STEP_SECONDS} seconds`}
                 title={`Back ${SEEK_STEP_SECONDS}s`}
@@ -591,23 +573,6 @@ export function Mp3Player({
                   {SEEK_STEP_SECONDS}
                 </span>
               </button>
-              <span className="rg-mp3-speed">
-                <Gauge aria-hidden="true" />
-                <select
-                  className="rg-mp3-select"
-                  aria-label="Playback speed"
-                  value={playbackRate}
-                  onChange={(event) =>
-                    handlePlaybackRateChange(Number(event.target.value))
-                  }
-                >
-                  {PLAYBACK_RATES.map((rate) => (
-                    <option key={rate} value={rate}>
-                      {rate}×
-                    </option>
-                  ))}
-                </select>
-              </span>
             </div>
 
             <div className="rg-mp3-lower">
@@ -636,15 +601,35 @@ export function Mp3Player({
                   }
                 />
               </div>
-              {visualizer ? (
-                <div className="rg-mp3-eq rg-mp3-eq-small" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              ) : null}
+              <div className="rg-mp3-lower-actions">
+                <button
+                  type="button"
+                  className="rg-mp3-icon-button rg-mp3-repeat"
+                  aria-label="Repeat this track"
+                  aria-pressed={repeat}
+                  title={repeat ? 'Repeat one is on' : 'Repeat one'}
+                  onClick={toggleRepeat}
+                >
+                  <Repeat1 aria-hidden="true" />
+                </button>
+                <span className="rg-mp3-speed">
+                  <Gauge aria-hidden="true" />
+                  <select
+                    className="rg-mp3-select"
+                    aria-label="Playback speed"
+                    value={playbackRate}
+                    onChange={(event) =>
+                      handlePlaybackRateChange(Number(event.target.value))
+                    }
+                  >
+                    {PLAYBACK_RATES.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {rate}×
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </div>
             </div>
 
             {autoplayBlocked ? (
@@ -675,23 +660,13 @@ export function Mp3Player({
                 <strong>~{bitrateKbps} kbps</strong>
               </span>
             ) : null}
-            <span className="rg-mp3-stat">
-              <Disc3 aria-hidden="true" />
-              <strong>MP3 Audio</strong>
-            </span>
             <span className="rg-mp3-strip-hint">
               Space play/pause · ←/→ seek 5s · M mute
             </span>
           </div>
           <div className="rg-mp3-meta-row">
             <span>Autoplay on open is {autoplay ? 'on' : 'off'}.</span>
-            <span>
-              <AudioLines
-                aria-hidden="true"
-                style={{ display: 'inline', width: 13, height: 13, verticalAlign: '-2px', marginRight: 4 }}
-              />
-              Local playback · no upload needed
-            </span>
+            <span>Local playback · no upload needed</span>
           </div>
         </div>
       </div>
