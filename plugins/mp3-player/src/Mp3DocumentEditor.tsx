@@ -350,7 +350,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
             ref={fileInputRef}
             type="file"
             accept={FILE_ACCEPT}
-            className="hidden"
+            className="rg-mp3-file-input"
             onChange={onPickFile}
           />
         </div>

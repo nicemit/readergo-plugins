@@ -150,6 +150,9 @@ beforeEach(() => {
     writable: true,
     value: vi.fn(),
   })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
 })
 
 afterEach(async () => {
@@ -192,12 +195,18 @@ describe('Mp3DocumentEditor', () => {
       container.querySelector('select[aria-label="Playback speed"]'),
     ).toBeTruthy()
     expect(container.querySelector('.rg-mp3-cover-fallback')).toBeTruthy()
+    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(1)
     expect(
-      container.querySelector('.rg-mp3-player')?.getAttribute('data-eq-mode'),
-    ).toBe('fallback')
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer'),
+    ).toBe('on')
     expect(
-      container.querySelectorAll('.rg-mp3-badge .rg-mp3-eq span'),
-    ).toHaveLength(5)
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer-mode'),
+    ).toBe('idle')
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
   })
 
   it('shows embedded album art and song metadata', async () => {
@@ -497,13 +506,16 @@ describe('Mp3DocumentEditor', () => {
     expect(container.textContent).toContain('Autoplay on open is off.')
   })
 
-  it('header toggle hides the visualizer and persists turning it back on', async () => {
+  it('header toggle hides the full-background visualizer and persists turning it back on', async () => {
     await renderEditor(nativeNote)
 
-    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(3)
+    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(1)
     expect(
-      container.querySelector('.rg-mp3-player')?.getAttribute('data-visualizer'),
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer'),
     ).toBe('on')
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
 
     const toggle = container.querySelector(
       'button[aria-label="Toggle sound visualizer"]',
@@ -515,9 +527,11 @@ describe('Mp3DocumentEditor', () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
+    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(0)
     expect(
-      container.querySelector('.rg-mp3-player')?.getAttribute('data-visualizer'),
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer'),
     ).toBe('off')
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
@@ -529,7 +543,7 @@ describe('Mp3DocumentEditor', () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(3)
+    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(1)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
       autoplay: true,
@@ -545,10 +559,18 @@ describe('Mp3DocumentEditor', () => {
 
     await renderEditor(nativeNote, makeTaggedMp3Bytes())
 
+    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(0)
     expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
     expect(
-      container.querySelector('.rg-mp3-player')?.getAttribute('data-eq-mode'),
-    ).toBe('fallback')
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer'),
+    ).toBe('off')
+    expect(
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer-mode'),
+    ).toBe('idle')
     expect(
       container.querySelector('button[aria-label="Toggle sound visualizer"]')
         ?.getAttribute('aria-pressed'),

@@ -42,8 +42,9 @@ export function Mp3SettingsPanel() {
             Sound visualizer
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Animate equalizer bars in time with the playing audio using live Web
-            Audio frequency analysis. Turn off to hide the equalizer.
+            Animate full-background visualizer art in time with the playing
+            audio using live Web Audio frequency analysis. Turn off to keep a
+            calm, static player background.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -66,8 +67,8 @@ export function Mp3SettingsPanel() {
         </p>
         <p>
           {settings.visualizer
-            ? 'Visualizer is on. Equalizer bars react to the sound.'
-            : 'Visualizer is off. Equalizer bars are hidden.'}
+            ? 'Visualizer is on. Full-background art responds to the sound.'
+            : 'Visualizer is off. The player background stays calm.'}
         </p>
       </div>
     </div>

@@ -1,8 +1,8 @@
 {
   "id": "readergo.editor.mp3",
   "name": "MP3 Player",
-  "version": "1.1.0",
-  "description": "Plays .mp3 files with album art, ID3 metadata, an optional sound visualizer, custom player controls, and optional autoplay on open.",
+  "version": "1.2.0",
+  "description": "Plays .mp3 files in a polished player with album art, ID3 metadata, a full-background sound visualizer, and custom controls.",
   "category": "editor",
   "provides": [
     "editor-provider",

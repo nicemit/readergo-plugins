@@ -46,7 +46,7 @@ describe('Mp3SettingsPanel', () => {
     expect(visualizer).toBeTruthy()
     expect(visualizer.checked).toBe(true)
     expect(container.textContent).toContain(
-      'Visualizer is on. Equalizer bars react to the sound.',
+      'Visualizer is on. Full-background art responds to the sound.',
     )
 
     await act(async () => {
@@ -72,7 +72,7 @@ describe('Mp3SettingsPanel', () => {
       JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}'),
     ).toEqual({ autoplay: false, visualizer: false })
     expect(container.textContent).toContain(
-      'Visualizer is off. Equalizer bars are hidden.',
+      'Visualizer is off. The player background stays calm.',
     )
   })
 
@@ -97,7 +97,7 @@ describe('Mp3SettingsPanel', () => {
       'Autoplay is off. The MP3 player opens paused.',
     )
     expect(container.textContent).toContain(
-      'Visualizer is off. Equalizer bars are hidden.',
+      'Visualizer is off. The player background stays calm.',
     )
   })
 })

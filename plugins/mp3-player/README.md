@@ -9,7 +9,7 @@ Catalog editor plugin for `.mp3` audio files. It registers the `mp3` document ty
 - Custom player controls: play/pause, skip back/forward 10 seconds, seek bar with elapsed/total time, volume slider with mute, playback speed (0.75×–2×), and repeat-one.
 - Keyboard shortcuts while the player is focused: `Space` play/pause, `←` / `→` seek 5 seconds, `M` mute. Media keys and lock-screen controls are wired through the browser Media Session API when available.
 - Embedded album art from ID3v2 `APIC` / `PIC` frames (front cover preferred), shown as cover art and a blurred backdrop. When a file has no art, or the image cannot load, a generated music cover is shown instead.
-- Equalizer bars react to the playing audio's frequency spectrum through the Web Audio API, with a lightweight CSS animation fallback when Web Audio is unavailable. The visualizer can be turned off in plugin settings or from the player header; when off, equalizer bars and audio analysis are disabled.
+- Full-background visualizer art: flowing aurora ribbons, glowing light fields and drifting particles react to the playing audio's frequency spectrum through the Web Audio API. When idle, muted or without Web Audio support, it settles into gentle ambient motion instead. The visualizer can be turned off in plugin settings or from the player header; when off, the canvas is removed and no Web Audio analysis is started.
 - Song metadata from ID3v2.2–v2.4 tags, with ID3v1 fallback: title, artist, album, album artist, year, genre, track, disc, composer, BPM and comment. Files without tags fall back to the file name.
 - Track facts: duration, file size, and an estimated average bitrate.
 - **Activity Bar → Import MP3** imports an MP3 through ReaderGo's native file flow.
@@ -23,7 +23,7 @@ Autoplay on open and the sound visualizer are **on** by default. Turn either off
 - **Settings → Configure extensions → MP3 Player** (the plugin's settings panel), or
 - the **Autoplay on / off** and **Visualizer on / off** buttons in the player header.
 
-Preferences are saved in browser `localStorage` under `readergo:mp3-player:settings`. When autoplay is off, MP3 documents open paused until Play is pressed. When the visualizer is off, equalizer bars are hidden and no Web Audio analysis is started.
+Preferences are saved in browser `localStorage` under `readergo:mp3-player:settings`. When autoplay is off, MP3 documents open paused until Play is pressed. When the visualizer is off, the full-background art canvas is removed and no Web Audio analysis is started.
 
 If a browser blocks autoplay (common before the first user interaction on a page), the player stays paused and shows a notice asking you to press Play.
 
