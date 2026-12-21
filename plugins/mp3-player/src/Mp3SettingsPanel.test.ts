@@ -26,7 +26,7 @@ afterEach(async () => {
 })
 
 describe('Mp3SettingsPanel', () => {
-  it('shows autoplay on by default and saves turning it off', async () => {
+  it('shows autoplay and visualizer on by default and saves turning them off', async () => {
     await act(async () => {
       root.render(createElement(Mp3SettingsPanel))
     })
@@ -40,24 +40,46 @@ describe('Mp3SettingsPanel', () => {
       'Autoplay is on. Opening an MP3 starts playback automatically.',
     )
 
+    const visualizer = container.querySelector(
+      'input[type="checkbox"][aria-label="Show sound visualizer"]',
+    ) as HTMLInputElement
+    expect(visualizer).toBeTruthy()
+    expect(visualizer.checked).toBe(true)
+    expect(container.textContent).toContain(
+      'Visualizer is on. Equalizer bars react to the sound.',
+    )
+
     await act(async () => {
       checkbox.click()
     })
 
     expect(checkbox.checked).toBe(false)
-    expect(loadMp3Settings()).toEqual({ autoplay: false })
+    expect(loadMp3Settings()).toEqual({ autoplay: false, visualizer: true })
     expect(
       JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}'),
-    ).toEqual({ autoplay: false })
+    ).toEqual({ autoplay: false, visualizer: true })
     expect(container.textContent).toContain(
       'Autoplay is off. The MP3 player opens paused.',
     )
+
+    await act(async () => {
+      visualizer.click()
+    })
+
+    expect(visualizer.checked).toBe(false)
+    expect(loadMp3Settings()).toEqual({ autoplay: false, visualizer: false })
+    expect(
+      JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}'),
+    ).toEqual({ autoplay: false, visualizer: false })
+    expect(container.textContent).toContain(
+      'Visualizer is off. Equalizer bars are hidden.',
+    )
   })
 
-  it('loads a saved autoplay-off preference', async () => {
+  it('loads saved autoplay-off and visualizer-off preferences', async () => {
     window.localStorage.setItem(
       MP3_SETTINGS_STORAGE_KEY,
-      JSON.stringify({ autoplay: false }),
+      JSON.stringify({ autoplay: false, visualizer: false }),
     )
     await act(async () => {
       root.render(createElement(Mp3SettingsPanel))
@@ -66,9 +88,16 @@ describe('Mp3SettingsPanel', () => {
     const checkbox = container.querySelector(
       'input[type="checkbox"][aria-label="Autoplay MP3 files when opened"]',
     ) as HTMLInputElement
+    const visualizer = container.querySelector(
+      'input[type="checkbox"][aria-label="Show sound visualizer"]',
+    ) as HTMLInputElement
     expect(checkbox.checked).toBe(false)
+    expect(visualizer.checked).toBe(false)
     expect(container.textContent).toContain(
       'Autoplay is off. The MP3 player opens paused.',
+    )
+    expect(container.textContent).toContain(
+      'Visualizer is off. Equalizer bars are hidden.',
     )
   })
 })

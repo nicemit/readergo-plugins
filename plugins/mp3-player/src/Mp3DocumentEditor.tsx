@@ -6,9 +6,19 @@ import type {
   NoteStorageCapability,
   PluginContext,
 } from '@readergo/plugin-sdk'
-import { Music, Upload, Volume2, VolumeX } from 'lucide-react'
+import {
+  AudioLines,
+  Disc3,
+  Music,
+  Upload,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useMp3Settings } from './useMp3Settings'
 import { isMp3File } from './types'
+import { parseId3Metadata, type Mp3Metadata } from './metadata'
+import { Mp3Player } from './Mp3Player'
+import { MP3_PLAYER_CSS } from './styles'
 
 const NATIVE_FILE_SOURCE = 'native-file'
 const TITLE_FALLBACK = 'MP3 Audio'
@@ -52,26 +62,47 @@ export function Mp3DocumentEditor(props: EditorProps) {
   const note = props.currentNote as CurrentNote | null | undefined
   const [settings, updateSettings] = useMp3Settings()
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [artworkUrl, setArtworkUrl] = useState<string | null>(null)
+  const [trackMetadata, setTrackMetadata] = useState<Mp3Metadata | null>(null)
+  const [fileSize, setFileSize] = useState(0)
   const [loading, setLoading] = useState(false)
   const [loadingLabel, setLoadingLabel] = useState('Opening MP3')
   const [error, setError] = useState<string | null>(null)
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false)
-  const [isPlaying, setIsPlaying] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const loadedIdRef = useRef<string | null>(null)
-  const playedUrlRef = useRef<string | null>(null)
   const noteRef = useRef(note)
   noteRef.current = note
 
   const title = trackTitle(note)
   const showAudioBytes = useCallback((bytes: ArrayBuffer) => {
+    let parsed: Mp3Metadata | null = null
+    try {
+      const result = parseId3Metadata(bytes)
+      parsed = Object.keys(result).length > 0 ? result : null
+    } catch {
+      parsed = null
+    }
+
+    let nextArtworkUrl: string | null = null
+    const artwork = parsed?.artwork
+    if (artwork?.bytes?.byteLength) {
+      try {
+        const artBlob = new Blob([new Uint8Array(artwork.bytes)], {
+          type: artwork.mimeType || 'image/jpeg',
+        })
+        nextArtworkUrl = URL.createObjectURL(artBlob)
+      } catch {
+        nextArtworkUrl = null
+      }
+    }
+
     const blob = new Blob([bytes], { type: 'audio/mpeg' })
     const url = URL.createObjectURL(blob)
     setError(null)
-    setAutoplayBlocked(false)
-    setIsPlaying(false)
+    setTrackMetadata(parsed)
+    setFileSize(bytes.byteLength)
+    setArtworkUrl(nextArtworkUrl)
     setAudioUrl(url)
   }, [])
 
@@ -87,22 +118,11 @@ export function Mp3DocumentEditor(props: EditorProps) {
   }, [audioUrl])
 
   useEffect(() => {
-    if (!audioUrl) return
-    if (playedUrlRef.current === audioUrl) return
-    playedUrlRef.current = audioUrl
-    setAutoplayBlocked(false)
-    if (!settings.autoplay) return
-    const audio = audioRef.current
-    if (!audio) return
-    const attempt = audio.play()
-    if (attempt && typeof attempt.catch === 'function') {
-      attempt.catch((reason: unknown) => {
-        if ((reason as { name?: string } | null)?.name === 'NotAllowedError') {
-          setAutoplayBlocked(true)
-        }
-      })
+    if (!artworkUrl) return
+    return () => {
+      URL.revokeObjectURL(artworkUrl)
     }
-  }, [audioUrl, settings.autoplay])
+  }, [artworkUrl])
 
   useEffect(() => {
     const id = noteId
@@ -113,8 +133,9 @@ export function Mp3DocumentEditor(props: EditorProps) {
     let attempts = 0
     let contextTries = 0
     setAudioUrl(null)
-    setAutoplayBlocked(false)
-    setIsPlaying(false)
+    setArtworkUrl(null)
+    setTrackMetadata(null)
+    setFileSize(0)
     if (native) {
       setLoading(true)
       setLoadingLabel('Opening MP3')
@@ -272,14 +293,19 @@ export function Mp3DocumentEditor(props: EditorProps) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
-      <header className="flex flex-shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-        <Music className="h-4 w-4 text-muted-foreground" />
-        <span className="truncate text-sm font-medium">{title}</span>
-        <div className="ml-auto flex items-center gap-1">
+    <div className="rg-mp3-editor">
+      <style>{MP3_PLAYER_CSS}</style>
+      <header className="rg-mp3-header">
+        <span className="rg-mp3-header-icon" aria-hidden="true">
+          <Music size={15} />
+        </span>
+        <span className="rg-mp3-header-title" title={title}>
+          {title}
+        </span>
+        <div className="rg-mp3-header-actions">
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rg-mp3-header-button"
             onClick={() => updateSettings({ autoplay: !settings.autoplay })}
             title={
               settings.autoplay
@@ -290,20 +316,35 @@ export function Mp3DocumentEditor(props: EditorProps) {
             aria-pressed={settings.autoplay}
           >
             {settings.autoplay ? (
-              <Volume2 className="h-3.5 w-3.5" />
+              <Volume2 size={14} aria-hidden="true" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5" />
+              <VolumeX size={14} aria-hidden="true" />
             )}
             <span>Autoplay {settings.autoplay ? 'on' : 'off'}</span>
           </button>
           <button
             type="button"
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
+            className="rg-mp3-header-button"
+            onClick={() => updateSettings({ visualizer: !settings.visualizer })}
+            title={
+              settings.visualizer
+                ? 'Sound visualizer is on (click to turn off)'
+                : 'Sound visualizer is off (click to turn on)'
+            }
+            aria-label="Toggle sound visualizer"
+            aria-pressed={settings.visualizer}
+          >
+            <AudioLines size={14} aria-hidden="true" />
+            <span>Visualizer {settings.visualizer ? 'on' : 'off'}</span>
+          </button>
+          <button
+            type="button"
+            className="rg-mp3-header-icon-button"
             onClick={() => fileInputRef.current?.click()}
             aria-label="Open MP3 file"
             title="Open MP3 file"
           >
-            <Upload className="h-4 w-4" />
+            <Upload size={16} aria-hidden="true" />
           </button>
           <input
             ref={fileInputRef}
@@ -316,9 +357,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
       </header>
 
       <div
-        className={`relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-auto p-6 ${
-          isDragging ? 'bg-primary/5' : ''
-        }`}
+        className="rg-mp3-stage"
         onDragOver={(event) => {
           event.preventDefault()
           setIsDragging(true)
@@ -327,76 +366,44 @@ export function Mp3DocumentEditor(props: EditorProps) {
         onDrop={handleDrop}
       >
         {loading ? (
-          <div className="flex flex-col items-center gap-3 text-sm text-muted-foreground">
-            <Music className="h-8 w-8 animate-pulse" />
-            <span>{loadingLabel}...</span>
+          <div className="rg-mp3-empty">
+            <div className="rg-mp3-loader" role="status">
+              <Disc3 className="rg-mp3-loader-icon" aria-hidden="true" />
+              <span>{loadingLabel}...</span>
+            </div>
           </div>
         ) : audioUrl ? (
-          <div className="w-full max-w-lg space-y-5 rounded-2xl border border-border/60 bg-card/60 p-6 shadow-sm">
-            <div className="flex flex-col items-center gap-3 text-center">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Music className={`h-10 w-10 ${isPlaying ? 'animate-pulse' : ''}`} />
-              </div>
-              <div className="min-w-0 max-w-full">
-                <div className="truncate text-base font-semibold text-foreground">
-                  {title}
-                </div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  MP3 Audio
-                </div>
-              </div>
-            </div>
-            <audio
-              ref={audioRef}
-              src={audioUrl}
-              controls
-              preload="metadata"
-              className="w-full"
-              onPlay={() => {
-                setIsPlaying(true)
-                setAutoplayBlocked(false)
-              }}
-              onPause={() => setIsPlaying(false)}
-              onEnded={() => setIsPlaying(false)}
-              onError={() => {
-                setIsPlaying(false)
-                setError('Could not play this MP3 file.')
-              }}
-            />
-            {autoplayBlocked ? (
-              <p className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                The browser blocked autoplay. Press Play in the player above to start.
-              </p>
-            ) : null}
-            <p className="text-center text-[11px] text-muted-foreground">
-              Autoplay on open is {settings.autoplay ? 'on' : 'off'}.
-            </p>
-          </div>
+          <Mp3Player
+            audioUrl={audioUrl}
+            title={title}
+            metadata={trackMetadata}
+            artworkUrl={artworkUrl}
+            fileSize={fileSize}
+            autoplay={settings.autoplay}
+            visualizer={settings.visualizer}
+            onPlaybackError={setError}
+          />
         ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={`flex w-full max-w-lg flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center ${
-              isDragging
-                ? 'border-primary bg-primary/5'
-                : 'border-border hover:border-primary/60 hover:bg-muted/30'
-            }`}
-          >
-            <Music className="mb-3 h-10 w-10 text-muted-foreground" />
-            <p className="text-sm font-medium text-foreground">
-              Drop an .mp3 file here
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              or click to choose an MP3 file
-            </p>
-          </button>
+          <div className="rg-mp3-empty">
+            <button
+              type="button"
+              data-dragging={isDragging ? 'true' : 'false'}
+              className="rg-mp3-dropzone"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <span className="rg-mp3-dropzone-icon" aria-hidden="true">
+                <Upload />
+              </span>
+              <p className="rg-mp3-dropzone-title">Drop an .mp3 file here</p>
+              <p className="rg-mp3-dropzone-subtitle">
+                or click to choose an MP3 file
+              </p>
+            </button>
+          </div>
         )}
 
         {error ? (
-          <p
-            role="alert"
-            className="mt-4 max-w-lg rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-xs text-destructive"
-          >
+          <p role="alert" className="rg-mp3-error">
             {error}
           </p>
         ) : null}

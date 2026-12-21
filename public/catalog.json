@@ -552,17 +552,17 @@
     {
       "id": "readergo.editor.mp3",
       "name": "MP3 Player",
-      "description": "Plays .mp3 audio files as documents. Autoplay on open by default; turn it off in plugin settings.",
+      "description": "Plays .mp3 files with album art, ID3 metadata, an optional sound visualizer, custom player controls, and optional autoplay on open.",
       "category": "editor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "extension-slot"
       ],
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "68bb93f30d8fa5d9",
-      "hash": "68bb93f30d8fa5d9"
+      "bundleHash": "d77fe5d8978bbee7",
+      "hash": "d77fe5d8978bbee7"
     },
     {
       "id": "readergo.theme.newsprint",
