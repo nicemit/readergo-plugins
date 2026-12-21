@@ -2,10 +2,12 @@ export const MP3_SETTINGS_STORAGE_KEY = 'readergo:mp3-player:settings'
 
 export type Mp3PlayerSettings = {
   autoplay: boolean
+  visualizer: boolean
 }
 
 export const DEFAULT_MP3_SETTINGS: Mp3PlayerSettings = {
   autoplay: true,
+  visualizer: true,
 }
 
 const listeners = new Set<() => void>()
@@ -13,7 +15,10 @@ const listeners = new Set<() => void>()
 export function parseMp3Settings(raw: string | null | undefined): Mp3PlayerSettings {
   if (!raw) return { ...DEFAULT_MP3_SETTINGS }
   try {
-    const parsed = JSON.parse(raw) as { autoplay?: unknown } | null
+    const parsed = JSON.parse(raw) as {
+      autoplay?: unknown
+      visualizer?: unknown
+    } | null
     if (!parsed || typeof parsed !== 'object') {
       return { ...DEFAULT_MP3_SETTINGS }
     }
@@ -22,6 +27,10 @@ export function parseMp3Settings(raw: string | null | undefined): Mp3PlayerSetti
         typeof parsed.autoplay === 'boolean'
           ? parsed.autoplay
           : DEFAULT_MP3_SETTINGS.autoplay,
+      visualizer:
+        typeof parsed.visualizer === 'boolean'
+          ? parsed.visualizer
+          : DEFAULT_MP3_SETTINGS.visualizer,
     }
   } catch {
     return { ...DEFAULT_MP3_SETTINGS }
@@ -44,7 +53,10 @@ export function saveMp3Settings(settings: Mp3PlayerSettings): void {
     try {
       window.localStorage.setItem(
         MP3_SETTINGS_STORAGE_KEY,
-        JSON.stringify({ autoplay: settings.autoplay !== false }),
+        JSON.stringify({
+          autoplay: settings.autoplay !== false,
+          visualizer: settings.visualizer !== false,
+        }),
       )
     } catch {
       // Ignore quota or privacy-mode errors; the preference still applies while in memory.
@@ -55,6 +67,10 @@ export function saveMp3Settings(settings: Mp3PlayerSettings): void {
 
 export function setMp3Autoplay(autoplay: boolean): void {
   saveMp3Settings({ ...loadMp3Settings(), autoplay })
+}
+
+export function setMp3Visualizer(visualizer: boolean): void {
+  saveMp3Settings({ ...loadMp3Settings(), visualizer })
 }
 
 export function subscribeMp3Settings(listener: () => void): () => void {

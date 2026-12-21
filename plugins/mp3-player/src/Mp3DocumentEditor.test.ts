@@ -50,6 +50,82 @@ async function renderEditor(
   return fake
 }
 
+function joinBytes(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0))
+  let offset = 0
+  for (const part of parts) {
+    out.set(part, offset)
+    offset += part.length
+  }
+  return out
+}
+
+function makeAscii(text: string): Uint8Array {
+  return Uint8Array.from(text, (char) => char.charCodeAt(0) & 0xff)
+}
+
+function makeSynchsafe(value: number): Uint8Array {
+  return Uint8Array.of(
+    (value >>> 21) & 0x7f,
+    (value >>> 14) & 0x7f,
+    (value >>> 7) & 0x7f,
+    value & 0x7f,
+  )
+}
+
+function makeTaggedMp3Bytes(): ArrayBuffer {
+  const frame = (id: string, body: Uint8Array) =>
+    joinBytes([
+      makeAscii(id),
+      Uint8Array.of(
+        (body.length >>> 24) & 0xff,
+        (body.length >>> 16) & 0xff,
+        (body.length >>> 8) & 0xff,
+        body.length & 0xff,
+      ),
+      Uint8Array.of(0, 0),
+      body,
+    ])
+  const textFrame = (text: string) =>
+    joinBytes([Uint8Array.of(0), makeAscii(text)])
+  const artwork = Uint8Array.of(
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3,
+  )
+  const body = joinBytes([
+    frame('TIT2', textFrame('Test Song')),
+    frame('TPE1', textFrame('Test Artist')),
+    frame('TALB', textFrame('Test Album')),
+    frame('TYER', textFrame('2024')),
+    frame('TCON', textFrame('Synthwave')),
+    frame('TRCK', textFrame('4/9')),
+    frame(
+      'APIC',
+      joinBytes([
+        Uint8Array.of(0),
+        makeAscii('image/png\0'),
+        Uint8Array.of(3),
+        makeAscii('Cover\0'),
+        artwork,
+      ]),
+    ),
+  ])
+  return joinBytes([
+    makeAscii('ID3'),
+    Uint8Array.of(3, 0, 0),
+    makeSynchsafe(body.length),
+    body,
+  ]).buffer as ArrayBuffer
+}
+
+function setNativeValue(element: HTMLInputElement | HTMLSelectElement, value: string) {
+  const prototype =
+    element instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set
+  setter?.call(element, value)
+}
+
 beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   window.localStorage.clear()
@@ -101,10 +177,270 @@ describe('Mp3DocumentEditor', () => {
     const audio = container.querySelector('audio')
     expect(audio).toBeTruthy()
     expect(audio?.getAttribute('src')).toBe('blob:mp3-test-1')
-    expect(audio?.hasAttribute('controls')).toBe(true)
+    expect(audio?.hasAttribute('controls')).toBe(false)
     expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('test-track.mp3')
     expect(container.textContent).toContain('Autoplay on open is on.')
+    expect(container.textContent).toContain('3 B')
+    expect(
+      container.querySelector('button[aria-label="Skip back 10 seconds"]'),
+    ).toBeTruthy()
+    expect(
+      container.querySelector('button[aria-label="Skip forward 10 seconds"]'),
+    ).toBeTruthy()
+    expect(
+      container.querySelector('select[aria-label="Playback speed"]'),
+    ).toBeTruthy()
+    expect(container.querySelector('.rg-mp3-cover-fallback')).toBeTruthy()
+    expect(
+      container.querySelector('.rg-mp3-player')?.getAttribute('data-eq-mode'),
+    ).toBe('fallback')
+    expect(
+      container.querySelectorAll('.rg-mp3-badge .rg-mp3-eq span'),
+    ).toHaveLength(5)
+  })
+
+  it('shows embedded album art and song metadata', async () => {
+    await renderEditor(nativeNote, makeTaggedMp3Bytes())
+
+    const cover = container.querySelector(
+      'img.rg-mp3-cover',
+    ) as HTMLImageElement | null
+    expect(cover).toBeTruthy()
+    expect(cover?.getAttribute('src')).toMatch(/^blob:mp3-test-/)
+    expect(cover?.alt).toBe('Test Album album art')
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(2)
+
+    const text = container.textContent || ''
+    expect(text).toContain('Test Song')
+    expect(text).toContain('Test Artist')
+    expect(text).toContain('Test Album')
+    expect(text).toContain('2024')
+    expect(text).toContain('Synthwave')
+    expect(text).toContain('4/9')
+    expect(text).toContain('ID3v2.3')
+  })
+
+  it('publishes metadata and playback actions to the Media Session API', async () => {
+    const handlers = new Map<string, ((details?: unknown) => void) | null>()
+    const session = {
+      metadata: null as unknown,
+      setActionHandler: vi.fn(
+        (action: string, handler: ((details?: unknown) => void) | null) => {
+          handlers.set(action, handler)
+        },
+      ),
+      setPositionState: vi.fn(),
+    }
+    const created: Array<Record<string, unknown>> = []
+    class FakeMediaMetadata {
+      constructor(init: Record<string, unknown>) {
+        Object.assign(this, init)
+        created.push(init)
+      }
+    }
+    Object.defineProperty(navigator, 'mediaSession', {
+      configurable: true,
+      value: session,
+    })
+    Object.defineProperty(window, 'MediaMetadata', {
+      configurable: true,
+      value: FakeMediaMetadata,
+    })
+
+    try {
+      await renderEditor(nativeNote, makeTaggedMp3Bytes())
+
+      expect(created[0]).toMatchObject({
+        title: 'Test Song',
+        artist: 'Test Artist',
+        album: 'Test Album',
+      })
+      const artwork = created[0].artwork as Array<{ src: string }>
+      expect(artwork[0].src).toMatch(/^blob:mp3-test-/)
+      expect(handlers.has('play')).toBe(true)
+      expect(handlers.has('seekto')).toBe(true)
+
+      await act(async () => {
+        handlers.get('play')?.({})
+      })
+      expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+    } finally {
+      await act(async () => {
+        root.unmount()
+      })
+      delete (navigator as { mediaSession?: unknown }).mediaSession
+      delete (window as { MediaMetadata?: unknown }).MediaMetadata
+      root = createRoot(container)
+    }
+  })
+
+  it('falls back to the generated cover when embedded artwork fails to load', async () => {
+    await renderEditor(nativeNote, makeTaggedMp3Bytes())
+    const cover = container.querySelector(
+      'img.rg-mp3-cover',
+    ) as HTMLImageElement
+
+    await act(async () => {
+      cover.dispatchEvent(new Event('error'))
+    })
+
+    expect(container.querySelector('img.rg-mp3-cover')).toBeNull()
+    expect(container.querySelector('.rg-mp3-cover-fallback')).toBeTruthy()
+  })
+
+  it('reports a playback error from the audio element', async () => {
+    await renderEditor(nativeNote)
+    const audio = container.querySelector('audio') as HTMLAudioElement
+
+    await act(async () => {
+      audio.dispatchEvent(new Event('error'))
+    })
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not play this MP3 file.',
+    )
+  })
+
+  it('supports custom controls, seeking, speed, volume, repeat, and keyboard shortcuts', async () => {
+    await renderEditor(nativeNote)
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    Object.defineProperty(audio, 'duration', {
+      configurable: true,
+      value: 120,
+    })
+    Object.defineProperty(audio, 'currentTime', {
+      configurable: true,
+      writable: true,
+      value: 0,
+    })
+    Object.defineProperty(audio, 'volume', {
+      configurable: true,
+      writable: true,
+      value: 1,
+    })
+    Object.defineProperty(audio, 'muted', {
+      configurable: true,
+      writable: true,
+      value: false,
+    })
+
+    await act(async () => {
+      audio.dispatchEvent(new Event('loadedmetadata'))
+      audio.dispatchEvent(new Event('play'))
+    })
+    expect(
+      container.querySelector('button[aria-label="Pause"]'),
+    ).toBeTruthy()
+    expect(container.textContent).toContain('0:00')
+    expect(container.textContent).toContain('2:00')
+
+    const forward = container.querySelector(
+      'button[aria-label="Skip forward 10 seconds"]',
+    ) as HTMLButtonElement
+    const back = container.querySelector(
+      'button[aria-label="Skip back 10 seconds"]',
+    ) as HTMLButtonElement
+    await act(async () => {
+      forward.click()
+    })
+    expect(audio.currentTime).toBe(10)
+    await act(async () => {
+      back.click()
+    })
+    expect(audio.currentTime).toBe(0)
+
+    const seek = container.querySelector(
+      'input[aria-label="Seek"]',
+    ) as HTMLInputElement
+    expect(seek.disabled).toBe(false)
+    await act(async () => {
+      setNativeValue(seek, '45')
+      seek.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(audio.currentTime).toBe(45)
+    expect(container.textContent).toContain('0:45')
+
+    const speed = container.querySelector(
+      'select[aria-label="Playback speed"]',
+    ) as HTMLSelectElement
+    await act(async () => {
+      setNativeValue(speed, '1.5')
+      speed.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(audio.playbackRate).toBe(1.5)
+
+    const mute = container.querySelector(
+      'button[aria-label="Mute"]',
+    ) as HTMLButtonElement
+    await act(async () => {
+      mute.click()
+    })
+    expect(audio.muted).toBe(true)
+    expect(
+      container.querySelector('button[aria-label="Unmute"]'),
+    ).toBeTruthy()
+    await act(async () => {
+      ;(container.querySelector('button[aria-label="Unmute"]') as HTMLButtonElement).click()
+    })
+    expect(audio.muted).toBe(false)
+
+    const volume = container.querySelector(
+      'input[aria-label="Volume"]',
+    ) as HTMLInputElement
+    await act(async () => {
+      setNativeValue(volume, '0.35')
+      volume.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(audio.volume).toBeCloseTo(0.35, 2)
+
+    await act(async () => {
+      setNativeValue(volume, '0')
+      volume.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(audio.muted).toBe(true)
+    await act(async () => {
+      ;(container.querySelector('button[aria-label="Unmute"]') as HTMLButtonElement).click()
+    })
+    expect(audio.muted).toBe(false)
+    expect(audio.volume).toBeCloseTo(0.8, 2)
+
+    const repeat = container.querySelector(
+      'button[aria-label="Repeat this track"]',
+    ) as HTMLButtonElement
+    await act(async () => {
+      repeat.click()
+    })
+    expect(repeat.getAttribute('aria-pressed')).toBe('true')
+    expect(audio.loop).toBe(true)
+
+    const player = container.querySelector(
+      '[role="region"][aria-label="MP3 player"]',
+    ) as HTMLDivElement
+    const playMock = window.HTMLMediaElement.prototype.play as ReturnType<
+      typeof vi.fn
+    >
+    const callsBeforeSpace = playMock.mock.calls.length
+    await act(async () => {
+      player.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }),
+      )
+    })
+    expect(playMock.mock.calls.length).toBe(callsBeforeSpace + 1)
+
+    await act(async () => {
+      player.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      )
+    })
+    expect(audio.currentTime).toBe(50)
+
+    await act(async () => {
+      player.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'm', bubbles: true }),
+      )
+    })
+    expect(audio.muted).toBe(true)
   })
 
   it('shows a blocked-autoplay notice when the browser rejects play()', async () => {
@@ -155,9 +491,71 @@ describe('Mp3DocumentEditor', () => {
 
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
       autoplay: false,
+      visualizer: true,
     })
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(container.textContent).toContain('Autoplay on open is off.')
+  })
+
+  it('header toggle hides the visualizer and persists turning it back on', async () => {
+    await renderEditor(nativeNote)
+
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(3)
+    expect(
+      container.querySelector('.rg-mp3-player')?.getAttribute('data-visualizer'),
+    ).toBe('on')
+
+    const toggle = container.querySelector(
+      'button[aria-label="Toggle sound visualizer"]',
+    ) as HTMLButtonElement
+    expect(toggle).toBeTruthy()
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => {
+      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
+    expect(
+      container.querySelector('.rg-mp3-player')?.getAttribute('data-visualizer'),
+    ).toBe('off')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
+      autoplay: true,
+      visualizer: false,
+    })
+
+    await act(async () => {
+      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(3)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
+      autoplay: true,
+      visualizer: true,
+    })
+  })
+
+  it('opens with the visualizer hidden when it is off in plugin settings', async () => {
+    window.localStorage.setItem(
+      MP3_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ autoplay: true, visualizer: false }),
+    )
+
+    await renderEditor(nativeNote, makeTaggedMp3Bytes())
+
+    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
+    expect(
+      container.querySelector('.rg-mp3-player')?.getAttribute('data-eq-mode'),
+    ).toBe('fallback')
+    expect(
+      container.querySelector('button[aria-label="Toggle sound visualizer"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('false')
+    // Artwork and the rest of the player still render normally.
+    expect(container.querySelector('img.rg-mp3-cover')).toBeTruthy()
+    expect(container.textContent).toContain('Test Song')
   })
 
   it('shows import dropzone for empty non-native MP3 documents', async () => {
@@ -277,6 +675,25 @@ describe('Mp3DocumentEditor', () => {
 
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mp3-test-1')
     // afterEach unmounts again; recreate a root so cleanup stays harmless
+    root = createRoot(container)
+  })
+
+  it('revokes both audio and artwork object URLs on unmount', async () => {
+    await renderEditor(nativeNote, makeTaggedMp3Bytes())
+    const artworkSrc = container
+      .querySelector('img.rg-mp3-cover')
+      ?.getAttribute('src')
+    const audioSrc = container.querySelector('audio')?.getAttribute('src')
+    expect(artworkSrc).toMatch(/^blob:mp3-test-/)
+    expect(audioSrc).toMatch(/^blob:mp3-test-/)
+    expect(artworkSrc).not.toBe(audioSrc)
+
+    await act(async () => {
+      root.unmount()
+    })
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(artworkSrc)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(audioSrc)
     root = createRoot(container)
   })
 })
