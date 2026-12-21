@@ -1,0 +1,22 @@
+{
+  "id": "readergo.editor.mp3",
+  "name": "MP3 Player",
+  "version": "1.0.0",
+  "description": "Plays .mp3 audio files as documents. Autoplay on open by default; turn it off in plugin settings.",
+  "category": "editor",
+  "provides": [
+    "editor-provider",
+    "activity-bar-item",
+    "extension-slot"
+  ],
+  "requires": [],
+  "permissions": [],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  }
+}

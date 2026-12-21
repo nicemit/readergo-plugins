@@ -1,0 +1,65 @@
+export const MP3_SETTINGS_STORAGE_KEY = 'readergo:mp3-player:settings'
+
+export type Mp3PlayerSettings = {
+  autoplay: boolean
+}
+
+export const DEFAULT_MP3_SETTINGS: Mp3PlayerSettings = {
+  autoplay: true,
+}
+
+const listeners = new Set<() => void>()
+
+export function parseMp3Settings(raw: string | null | undefined): Mp3PlayerSettings {
+  if (!raw) return { ...DEFAULT_MP3_SETTINGS }
+  try {
+    const parsed = JSON.parse(raw) as { autoplay?: unknown } | null
+    if (!parsed || typeof parsed !== 'object') {
+      return { ...DEFAULT_MP3_SETTINGS }
+    }
+    return {
+      autoplay:
+        typeof parsed.autoplay === 'boolean'
+          ? parsed.autoplay
+          : DEFAULT_MP3_SETTINGS.autoplay,
+    }
+  } catch {
+    return { ...DEFAULT_MP3_SETTINGS }
+  }
+}
+
+export function loadMp3Settings(): Mp3PlayerSettings {
+  if (typeof window === 'undefined') return { ...DEFAULT_MP3_SETTINGS }
+  try {
+    return parseMp3Settings(
+      window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY),
+    )
+  } catch {
+    return { ...DEFAULT_MP3_SETTINGS }
+  }
+}
+
+export function saveMp3Settings(settings: Mp3PlayerSettings): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(
+        MP3_SETTINGS_STORAGE_KEY,
+        JSON.stringify({ autoplay: settings.autoplay !== false }),
+      )
+    } catch {
+      // Ignore quota or privacy-mode errors; the preference still applies while in memory.
+    }
+  }
+  listeners.forEach((listener) => listener())
+}
+
+export function setMp3Autoplay(autoplay: boolean): void {
+  saveMp3Settings({ ...loadMp3Settings(), autoplay })
+}
+
+export function subscribeMp3Settings(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
