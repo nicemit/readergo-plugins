@@ -552,17 +552,17 @@
     {
       "id": "readergo.editor.mp3",
       "name": "MP3 Player",
-      "description": "Plays .mp3 files in a polished player with album art, ID3 metadata, a full-background sound visualizer, and custom controls.",
+      "description": "Plays .mp3 files in a clean player with album art, ID3 metadata, a radial spectrum visualizer, and custom controls.",
       "category": "editor",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "extension-slot"
       ],
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "bf530a91ffbc9cbe",
-      "hash": "bf530a91ffbc9cbe"
+      "bundleHash": "b1b8acf8f2491db1",
+      "hash": "b1b8acf8f2491db1"
     },
     {
       "id": "readergo.theme.newsprint",

@@ -9,6 +9,7 @@ import {
   smoothBands,
   VISUALIZER_BAND_COUNT,
   VISUALIZER_FFT_SIZE,
+  VISUALIZER_RAYS_PER_SIDE,
 } from './visualizer'
 
 const SAMPLE_RATE = 48000
@@ -153,7 +154,7 @@ function createRecordingContext() {
 }
 
 describe('drawVisualizerFrame', () => {
-  it('paints glows, aurora ribbons, and particles across the full canvas', () => {
+  it('paints a symmetric radial spectrum ring centered on the focus', () => {
     const { ctx, gradient } = createRecordingContext()
     const palette = createVisualizerPalette({
       background: '231 29% 8%',
@@ -167,6 +168,7 @@ describe('drawVisualizerFrame', () => {
       {
         bands,
         palette,
+        focus: { x: 320, y: 360, radius: 200 },
         time: 1.2,
         live: true,
         playing: true,
@@ -174,12 +176,37 @@ describe('drawVisualizerFrame', () => {
     )
 
     expect(ctx.createRadialGradient).toHaveBeenCalled()
-    expect(ctx.createLinearGradient).toHaveBeenCalled()
-    // Four ribbon fills + crest strokes + glow rects.
-    expect(ctx.fill.mock.calls.length).toBeGreaterThan(30)
-    expect(ctx.stroke.mock.calls.length).toBeGreaterThanOrEqual(8)
+    // Two guide orbits + one ray per band per side + one outline.
+    expect(ctx.stroke.mock.calls.length).toBe(
+      2 + VISUALIZER_RAYS_PER_SIDE * 2 + 1,
+    )
+    expect(ctx.arc).toHaveBeenCalled()
+    expect(ctx.moveTo).toHaveBeenCalled()
+    expect(ctx.lineTo).toHaveBeenCalled()
+    expect(ctx.closePath).toHaveBeenCalled()
+    expect(ctx.fillRect).toHaveBeenCalled()
     expect(gradient.addColorStop).toHaveBeenCalled()
     expect(ctx.restore).toHaveBeenCalledTimes(1)
+    expect(ctx.createLinearGradient).not.toHaveBeenCalled()
+  })
+
+  it('clamps an offscreen focus back toward the canvas', () => {
+    const { ctx } = createRecordingContext()
+    const palette = createVisualizerPalette({})
+    drawVisualizerFrame(
+      ctx as unknown as CanvasRenderingContext2D,
+      1280,
+      720,
+      {
+        bands: new Float32Array(VISUALIZER_BAND_COUNT),
+        palette,
+        focus: { x: -9999, y: -9999, radius: 9999 },
+        time: 0,
+        live: false,
+        playing: false,
+      },
+    )
+    expect(ctx.stroke).toHaveBeenCalled()
   })
 
   it('skips drawing for zero-sized canvases', () => {
@@ -192,6 +219,7 @@ describe('drawVisualizerFrame', () => {
       {
         bands: new Float32Array(VISUALIZER_BAND_COUNT),
         palette,
+        focus: { x: 0, y: 0, radius: 100 },
         time: 0,
         live: false,
         playing: false,

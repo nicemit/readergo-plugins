@@ -46,7 +46,7 @@ describe('Mp3SettingsPanel', () => {
     expect(visualizer).toBeTruthy()
     expect(visualizer.checked).toBe(true)
     expect(container.textContent).toContain(
-      'Visualizer is on. Full-background art responds to the sound.',
+      'Visualizer is on. Radial spectrum art responds to the sound.',
     )
 
     await act(async () => {
