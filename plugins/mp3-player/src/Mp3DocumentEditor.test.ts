@@ -20,9 +20,20 @@ let container: HTMLDivElement
 let root: Root
 let originalPlay: typeof HTMLMediaElement.prototype.play
 
-function makeContext(bytes: ArrayBuffer) {
+type StreamFactory = (
+  id: string,
+) => Promise<{
+  url: string
+  mimeType?: string
+  size?: number
+  supportsRange: boolean
+  dispose(): void
+} | null>
+
+function makeContext(bytes: ArrayBuffer, streamFactory?: StreamFactory) {
   const readBytes = vi.fn(async () => bytes)
-  const storage = { readBytes }
+  const openNativeStream = streamFactory ? vi.fn(streamFactory) : undefined
+  const storage = openNativeStream ? { readBytes, openNativeStream } : { readBytes }
   const executeCommand = vi.fn(
     async (_id: string, _payload?: unknown): Promise<any> => null,
   )
@@ -32,14 +43,15 @@ function makeContext(bytes: ArrayBuffer) {
     ),
     executeCommand,
   }
-  return { context, readBytes, executeCommand }
+  return { context, readBytes, executeCommand, openNativeStream }
 }
 
 async function renderEditor(
   currentNote: typeof nativeNote | null = nativeNote,
   bytes: ArrayBuffer = new Uint8Array([1, 2, 3]).buffer,
+  streamFactory?: StreamFactory,
 ) {
-  const fake = makeContext(bytes)
+  const fake = makeContext(bytes, streamFactory)
   setMp3PluginContext(fake.context as never)
   await act(async () => {
     root.render(createElement(Mp3DocumentEditor, { currentNote }))
@@ -211,6 +223,248 @@ describe('Mp3DocumentEditor', () => {
         ?.getAttribute('data-visualizer-mode'),
     ).toBe('idle')
     expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
+  })
+
+  it('prefers native streaming, keeps loading until ready, and disposes on unmount', async () => {
+    const dispose = vi.fn()
+    const stream = {
+      url: '/api/notes/mp3-note-1/bytes?stream=1',
+      mimeType: 'audio/mpeg',
+      size: 2_048_000,
+      supportsRange: true,
+      dispose,
+    }
+    const { readBytes, openNativeStream } = await renderEditor(
+      nativeNote,
+      new Uint8Array([9, 8, 7]).buffer,
+      async () => stream,
+    )
+
+    expect(openNativeStream).toHaveBeenCalledWith('mp3-note-1')
+    expect(readBytes).not.toHaveBeenCalled()
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    expect(audio.getAttribute('src')).toBe(stream.url)
+    expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('.rg-mp3-loading-overlay')).toBeTruthy()
+    expect(container.textContent).toContain('Opening MP3...')
+    expect(dispose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      audio.dispatchEvent(new Event('loadedmetadata'))
+    })
+    expect(container.querySelector('.rg-mp3-loading-overlay')).toBeNull()
+
+    await act(async () => {
+      root.unmount()
+    })
+    expect(dispose).toHaveBeenCalledTimes(1)
+    root = createRoot(container)
+  })
+
+  it('loads metadata and album art from a bounded stream prefix', async () => {
+    const metadataBytes = makeTaggedMp3Bytes()
+    await renderEditor(nativeNote, new Uint8Array([9]).buffer, async () => ({
+      url: '/__readergo-media/meta',
+      mimeType: 'audio/mpeg',
+      size: 2_048_000,
+      supportsRange: true,
+      readMetadataBytes: async () => metadataBytes,
+      dispose: vi.fn(),
+    }))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    const text = container.textContent || ''
+    expect(text).toContain('Test Song')
+    expect(text).toContain('Test Artist')
+    expect(text).toContain('Test Album')
+    expect(text).toContain('ID3v2.3')
+    const cover = container.querySelector(
+      'img.rg-mp3-cover',
+    ) as HTMLImageElement | null
+    expect(cover?.getAttribute('src')).toMatch(/^blob:mp3-test-/)
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe(
+      '/__readergo-media/meta',
+    )
+  })
+
+  it('falls back to readBytes when openNativeStream returns null or throws', async () => {
+    const nullAttempt = await renderEditor(nativeNote, new Uint8Array([3, 4]).buffer, async () => null)
+    expect(nullAttempt.openNativeStream).toHaveBeenCalledWith('mp3-note-1')
+    expect(nullAttempt.readBytes).toHaveBeenCalledWith('mp3-note-1')
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('blob:mp3-test-1')
+    expect(container.querySelector('.rg-mp3-loading-overlay')).toBeNull()
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(container)
+
+    const throwAttempt = await renderEditor(
+      nativeNote,
+      new Uint8Array([5, 6]).buffer,
+      async () => {
+        throw new Error('streaming unavailable')
+      },
+    )
+    expect(throwAttempt.openNativeStream).toHaveBeenCalledWith('mp3-note-1')
+    expect(throwAttempt.readBytes).toHaveBeenCalledWith('mp3-note-1')
+    expect(container.querySelector('audio')?.getAttribute('src')).toMatch(
+      /^blob:mp3-test-/,
+    )
+  })
+
+  it('falls back to bytes when a stream source errors before playback starts', async () => {
+    const dispose = vi.fn()
+    const fake = await renderEditor(nativeNote, new Uint8Array([7, 8]).buffer, async () => ({
+      url: '/__readergo-media/token-1',
+      mimeType: 'audio/mpeg',
+      size: 123,
+      supportsRange: true,
+      dispose,
+    }))
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    await act(async () => {
+      audio.dispatchEvent(new Event('error'))
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(fake.openNativeStream).toHaveBeenCalledTimes(1)
+    expect(fake.readBytes).toHaveBeenCalledWith('mp3-note-1')
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('blob:mp3-test-1')
+    expect(container.querySelector('.rg-mp3-loading-overlay')).toBeNull()
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('shows a streaming error with Retry after playback has started', async () => {
+    const handles: Array<{
+      url: string
+      mimeType: string
+      size: number
+      supportsRange: boolean
+      dispose: ReturnType<typeof vi.fn>
+    }> = []
+    const fake = await renderEditor(nativeNote, new Uint8Array([1, 2]).buffer, async () => {
+      const handle = {
+        url: `/__readergo-media/token-${handles.length + 1}`,
+        mimeType: 'audio/mpeg',
+        size: 456,
+        supportsRange: true,
+        dispose: vi.fn(),
+      }
+      handles.push(handle)
+      return handle
+    })
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    await act(async () => {
+      audio.dispatchEvent(new Event('play'))
+    })
+    await act(async () => {
+      audio.dispatchEvent(new Event('error'))
+    })
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Streaming stopped. Retry to play this MP3 again.',
+    )
+    const retry = container.querySelector('.rg-mp3-retry') as HTMLButtonElement
+    expect(retry).toBeTruthy()
+
+    await act(async () => {
+      retry.click()
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(handles[0].dispose).toHaveBeenCalledTimes(1)
+    expect(fake.openNativeStream).toHaveBeenCalledTimes(2)
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/__readergo-media/token-2')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    expect(container.querySelector('.rg-mp3-loading-overlay')).toBeTruthy()
+  })
+
+  it('keeps streaming paused when autoplay is off and shows blocked notice', async () => {
+    window.localStorage.setItem(
+      MP3_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ autoplay: false }),
+    )
+    const fake = await renderEditor(nativeNote, new Uint8Array([1]).buffer, async () => ({
+      url: '/__readergo-media/paused',
+      mimeType: 'audio/mpeg',
+      size: 10,
+      supportsRange: true,
+      dispose: vi.fn(),
+    }))
+    expect(fake.openNativeStream).toHaveBeenCalledTimes(1)
+    expect(fake.readBytes).not.toHaveBeenCalled()
+    expect(window.HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/__readergo-media/paused')
+
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(container)
+    window.localStorage.clear()
+    const blocked = Object.assign(new Error('play blocked'), {
+      name: 'NotAllowedError',
+    })
+    Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockRejectedValue(blocked),
+    })
+    const blockedFake = await renderEditor(nativeNote, new Uint8Array([1]).buffer, async () => ({
+      url: '/__readergo-media/blocked',
+      mimeType: 'audio/mpeg',
+      size: 11,
+      supportsRange: true,
+      dispose: vi.fn(),
+    }))
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(blockedFake.openNativeStream).toHaveBeenCalledTimes(1)
+    expect(blockedFake.readBytes).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('The browser blocked autoplay')
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/__readergo-media/blocked')
+  })
+
+  it('does not start concurrent stream loads when the plugin context updates', async () => {
+    let resolveStream: ((value: any) => void) | null = null
+    const pending = new Promise<any>((resolve) => {
+      resolveStream = resolve
+    })
+    const dispose = vi.fn()
+    const factory = vi.fn(() => pending)
+    const fake = makeContext(new Uint8Array([1]).buffer, factory)
+    setMp3PluginContext(fake.context as never)
+    await act(async () => {
+      root.render(createElement(Mp3DocumentEditor, { currentNote: nativeNote }))
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(factory).toHaveBeenCalledTimes(1)
+    setMp3PluginContext(fake.context as never)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(factory).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      resolveStream?.({
+        url: '/__readergo-media/late',
+        mimeType: 'audio/mpeg',
+        size: 1,
+        supportsRange: true,
+        dispose,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('/__readergo-media/late')
+    expect(dispose).not.toHaveBeenCalled()
   })
 
   it('shows embedded album art and song metadata', async () => {
