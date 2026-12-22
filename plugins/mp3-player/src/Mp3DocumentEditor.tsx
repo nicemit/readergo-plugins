@@ -16,14 +16,17 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useMp3Settings } from './useMp3Settings'
-import { isMp3File } from './types'
+import {
+  AUDIO_FILE_ACCEPT,
+  audioMimeTypeForFileName,
+  isSupportedAudioFile,
+} from './types'
 import { parseId3Metadata, type Mp3Metadata } from './metadata'
 import { Mp3Player } from './Mp3Player'
 import { MP3_PLAYER_CSS } from './styles'
 
 const NATIVE_FILE_SOURCE = 'native-file'
-const TITLE_FALLBACK = 'MP3 Audio'
-const FILE_ACCEPT = '.mp3,audio/mpeg,audio/mp3'
+const TITLE_FALLBACK = 'Audio'
 
 type CurrentNote = NonNullable<EditorProps['currentNote']> & {
   metadata?: Record<string, unknown>
@@ -94,7 +97,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
   const [trackMetadata, setTrackMetadata] = useState<Mp3Metadata | null>(null)
   const [fileSize, setFileSize] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [loadingLabel, setLoadingLabel] = useState('Opening MP3')
+  const [loadingLabel, setLoadingLabel] = useState('Opening audio')
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [loadNonce, setLoadNonce] = useState(0)
@@ -127,11 +130,17 @@ export function Mp3DocumentEditor(props: EditorProps) {
   }, [])
 
   const showAudioBytes = useCallback(
-    (bytes: ArrayBuffer) => {
+    (bytes: ArrayBuffer, fileName?: string) => {
       const { metadata: parsed, artworkUrl: nextArtworkUrl } =
         parseMetadataBytes(bytes)
 
-      const blob = new Blob([bytes], { type: 'audio/mpeg' })
+      const noteFileName =
+        typeof noteRef.current?.metadata?.fileName === 'string'
+          ? noteRef.current.metadata.fileName
+          : ''
+      const blob = new Blob([bytes], {
+        type: audioMimeTypeForFileName(fileName ?? noteFileName),
+      })
       disposeStream()
       releaseBlobAudioUrl()
       const url = URL.createObjectURL(blob)
@@ -184,7 +193,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
     setFileSize(0)
     if (native) {
       setLoading(true)
-      setLoadingLabel('Opening MP3')
+      setLoadingLabel('Opening audio')
       setError(null)
     } else {
       setLoading(false)
@@ -219,7 +228,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
         if (!pluginContext) {
           contextTries += 1
           if (contextTries > 50) {
-            finishError('The MP3 player did not start. Reload this document.')
+            finishError('The audio player did not start. Reload this document.')
             return
           }
           schedule(open, 150)
@@ -264,7 +273,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
                 : 0,
             )
             setLoading(true)
-            setLoadingLabel('Opening MP3')
+            setLoadingLabel('Opening audio')
             setError(null)
             loadedIdRef.current = currentKey
             setAudioUrl(stream.url)
@@ -306,7 +315,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
           schedule(open, 250)
           return
         }
-        finishError('Could not read this MP3 file.')
+        finishError('Could not read this audio file.')
       } catch (err) {
         if (cancelled) return
         byteAttempts += 1
@@ -355,7 +364,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
     if (!streamRef.current) {
       setLoading(false)
       loadedIdRef.current = key
-      setError('Could not play this MP3 file.')
+      setError('Could not play this audio file.')
       return
     }
     if (fallbackTriedRef.current === key) {
@@ -364,7 +373,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
       setAudioUrl(null)
       setLoading(false)
       loadedIdRef.current = key
-      setError('Could not play this MP3 file.')
+      setError('Could not play this audio file.')
       return
     }
     fallbackTriedRef.current = key
@@ -377,15 +386,15 @@ export function Mp3DocumentEditor(props: EditorProps) {
     setTrackMetadata(null)
     setFileSize(0)
     setLoading(true)
-    setLoadingLabel('Opening MP3')
+    setLoadingLabel('Opening audio')
     setError(null)
     setLoadNonce((value) => value + 1)
   }, [disposeStream, releaseBlobAudioUrl])
 
   const handlePlaybackError = useCallback((message: string) => {
     setLoading(false)
-    if (streamRef.current && message === 'Could not play this MP3 file.') {
-      setError('Streaming stopped. Retry to play this MP3 again.')
+    if (streamRef.current && message === 'Could not play this audio file.') {
+      setError('Streaming stopped. Retry to play this audio again.')
       return
     }
     setError(message)
@@ -406,18 +415,18 @@ export function Mp3DocumentEditor(props: EditorProps) {
     setError(null)
     if (native) {
       setLoading(true)
-      setLoadingLabel('Opening MP3')
+      setLoadingLabel('Opening audio')
     }
     setLoadNonce((value) => value + 1)
   }, [disposeStream, releaseBlobAudioUrl, native])
 
   const processFile = async (file: File) => {
     if (!pluginContext) {
-      setError('The MP3 player is still starting. Try again in a moment.')
+      setError('The audio player is still starting. Try again in a moment.')
       return
     }
-    if (!isMp3File(file)) {
-      setError(`"${file.name}" is not an MP3 file.`)
+    if (!isSupportedAudioFile(file)) {
+      setError(`"${file.name}" is not a supported audio file.`)
       return
     }
     const folderId = noteRef.current?.folders?.[0]?.folderId || null
@@ -429,7 +438,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
       if (!can?.supported) {
         setError(
           can?.reason ||
-            'This space cannot store MP3 files. Switch to a folder or runtime space.',
+            'This space cannot store audio files. Switch to a folder or runtime space.',
         )
         return
       }
@@ -449,15 +458,19 @@ export function Mp3DocumentEditor(props: EditorProps) {
           fileName: file.name,
           file,
           folderId,
-          // Convert an empty/non-native MP3 document in place. A real MP3 opens
-          // as a new document so the import button never overwrites audio.
+          // Convert an empty/non-native audio document in place. A real audio
+          // file opens as a new document so import never overwrites audio.
           id: native ? undefined : noteRef.current?.id,
         },
       )) as CurrentNote | null
       if (!created?.id) {
-        throw new Error('This space could not save the MP3 file.')
+        throw new Error('This space could not save the audio file.')
       }
-      setLoadingLabel('Opening MP3')
+      const createdFileName =
+        typeof created.metadata?.fileName === 'string'
+          ? created.metadata.fileName
+          : file.name
+      setLoadingLabel('Opening audio')
       if (created.id === noteRef.current?.id) {
         loadedIdRef.current = `${created.id}:native`
         fallbackTriedRef.current = null
@@ -490,9 +503,9 @@ export function Mp3DocumentEditor(props: EditorProps) {
         } else {
           const bytes = await storage?.readBytes?.(created.id)
           if (bytes && bytes.byteLength > 0) {
-            showAudioBytes(bytes)
+            showAudioBytes(bytes, createdFileName)
           } else {
-            setError('Could not read this MP3 file.')
+            setError('Could not read this audio file.')
           }
           setLoading(false)
         }
@@ -566,15 +579,15 @@ export function Mp3DocumentEditor(props: EditorProps) {
             type="button"
             className="rg-mp3-header-icon-button"
             onClick={() => fileInputRef.current?.click()}
-            aria-label="Open MP3 file"
-            title="Open MP3 file"
+            aria-label="Open audio file"
+            title="Open audio file"
           >
             <Upload size={16} aria-hidden="true" />
           </button>
           <input
             ref={fileInputRef}
             type="file"
-            accept={FILE_ACCEPT}
+            accept={AUDIO_FILE_ACCEPT}
             className="rg-mp3-file-input"
             onChange={onPickFile}
           />
@@ -635,9 +648,9 @@ export function Mp3DocumentEditor(props: EditorProps) {
               <span className="rg-mp3-dropzone-icon" aria-hidden="true">
                 <Upload />
               </span>
-              <p className="rg-mp3-dropzone-title">Drop an .mp3 file here</p>
+              <p className="rg-mp3-dropzone-title">Drop an audio file here</p>
               <p className="rg-mp3-dropzone-subtitle">
-                or click to choose an MP3 file
+                MP3, M4A, WAV, OGG, OGA, Opus or FLAC, or click to choose
               </p>
             </button>
           </div>

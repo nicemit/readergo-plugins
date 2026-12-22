@@ -189,6 +189,8 @@ describe('Mp3DocumentEditor', () => {
 
     expect(readBytes).toHaveBeenCalledWith('mp3-note-1')
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+    const blob = (URL.createObjectURL as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0] as Blob
+    expect(blob.type).toBe('audio/mpeg')
     const audio = container.querySelector('audio')
     expect(audio).toBeTruthy()
     expect(audio?.getAttribute('src')).toBe('blob:mp3-test-1')
@@ -225,6 +227,25 @@ describe('Mp3DocumentEditor', () => {
     expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
   })
 
+  it('loads native M4A bytes with the matching Blob MIME type', async () => {
+    const m4aNote = {
+      ...nativeNote,
+      metadata: { source: 'native-file', fileName: 'voice-memo.m4a' },
+    }
+    const { readBytes } = await renderEditor(
+      m4aNote,
+      new Uint8Array([0, 0, 0, 0x18]).buffer,
+    )
+
+    expect(readBytes).toHaveBeenCalledWith('mp3-note-1')
+    const blob = (URL.createObjectURL as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0] as Blob
+    expect(blob.type).toBe('audio/mp4')
+    expect(container.textContent).toContain('voice-memo.m4a')
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe(
+      'blob:mp3-test-1',
+    )
+  })
+
   it('prefers native streaming, keeps loading until ready, and disposes on unmount', async () => {
     const dispose = vi.fn()
     const stream = {
@@ -247,7 +268,7 @@ describe('Mp3DocumentEditor', () => {
     expect(audio.getAttribute('src')).toBe(stream.url)
     expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
     expect(container.querySelector('.rg-mp3-loading-overlay')).toBeTruthy()
-    expect(container.textContent).toContain('Opening MP3...')
+    expect(container.textContent).toContain('Opening audio...')
     expect(dispose).not.toHaveBeenCalled()
 
     await act(async () => {
@@ -368,7 +389,7 @@ describe('Mp3DocumentEditor', () => {
       audio.dispatchEvent(new Event('error'))
     })
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'Streaming stopped. Retry to play this MP3 again.',
+      'Streaming stopped. Retry to play this audio again.',
     )
     const retry = container.querySelector('.rg-mp3-retry') as HTMLButtonElement
     expect(retry).toBeTruthy()
@@ -565,7 +586,7 @@ describe('Mp3DocumentEditor', () => {
     })
 
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'Could not play this MP3 file.',
+      'Could not play this audio file.',
     )
   })
 
@@ -682,7 +703,7 @@ describe('Mp3DocumentEditor', () => {
     expect(audio.loop).toBe(true)
 
     const player = container.querySelector(
-      '[role="region"][aria-label="MP3 player"]',
+      '[role="region"][aria-label="Audio player"]',
     ) as HTMLDivElement
     const playMock = window.HTMLMediaElement.prototype.play as ReturnType<
       typeof vi.fn
@@ -965,7 +986,7 @@ describe('Mp3DocumentEditor', () => {
     } as never)
 
     expect(context.getCapability).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Drop an .mp3 file here')
+    expect(container.textContent).toContain('Drop an audio file here')
     expect(container.querySelector('audio')).toBeNull()
   })
 
@@ -999,7 +1020,7 @@ describe('Mp3DocumentEditor', () => {
     })
 
     const dropZone = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.includes('Drop an .mp3 file here'),
+      (button) => button.textContent?.includes('Drop an audio file here'),
     ) as HTMLButtonElement
     expect(dropZone).toBeTruthy()
     const file = new File(['mp3 bytes'], 'dropped.mp3', { type: 'audio/mpeg' })
@@ -1031,7 +1052,71 @@ describe('Mp3DocumentEditor', () => {
     expect(container.querySelector('audio')).toBeTruthy()
   })
 
-  it('rejects dropped files that are not MP3', async () => {
+  it('validates, imports, and opens a dropped M4A from an empty document', async () => {
+    const fake = makeContext(new Uint8Array([1, 2, 3]).buffer)
+    fake.executeCommand.mockImplementation(async (id: string) => {
+      if (id === 'document.canImportNative') {
+        return { supported: true, maxBytes: 1024 }
+      }
+      if (id === 'document.importNative') {
+        return {
+          ...nativeNote,
+          id: 'empty-mp3',
+          metadata: { source: 'native-file', fileName: 'voice.m4a' },
+        }
+      }
+      return null
+    })
+    setMp3PluginContext(fake.context as never)
+    await act(async () => {
+      root.render(
+        createElement(Mp3DocumentEditor, {
+          currentNote: {
+            ...nativeNote,
+            id: 'empty-mp3',
+            title: '',
+            metadata: {},
+          } as never,
+        }),
+      )
+    })
+
+    const dropZone = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Drop an audio file here'),
+    ) as HTMLButtonElement
+    expect(dropZone).toBeTruthy()
+    const file = new File(['m4a bytes'], 'voice.m4a', { type: 'audio/mp4' })
+    const drop = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(drop, 'dataTransfer', { value: { files: [file] } })
+    await act(async () => {
+      dropZone.dispatchEvent(drop)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(fake.executeCommand).toHaveBeenNthCalledWith(
+      1,
+      'document.canImportNative',
+      { type: 'mp3' },
+    )
+    expect(fake.executeCommand).toHaveBeenNthCalledWith(
+      2,
+      'document.importNative',
+      expect.objectContaining({
+        type: 'mp3',
+        fileName: 'voice.m4a',
+        file,
+        id: 'empty-mp3',
+      }),
+    )
+    expect(fake.executeCommand).toHaveBeenNthCalledWith(3, 'document.open', {
+      id: 'empty-mp3',
+    })
+    const blob = (URL.createObjectURL as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0] as Blob
+    expect(blob.type).toBe('audio/mp4')
+    expect(container.querySelector('audio')).toBeTruthy()
+  })
+
+  it('rejects dropped files that are not supported audio', async () => {
     const fake = makeContext(new Uint8Array([1]).buffer)
     setMp3PluginContext(fake.context as never)
     await act(async () => {
@@ -1048,9 +1133,9 @@ describe('Mp3DocumentEditor', () => {
     })
 
     const dropZone = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent?.includes('Drop an .mp3 file here'),
+      (button) => button.textContent?.includes('Drop an audio file here'),
     ) as HTMLButtonElement
-    const file = new File(['wav bytes'], 'track.wav', { type: 'audio/wav' })
+    const file = new File(['aiff bytes'], 'track.aiff', { type: 'audio/aiff' })
     const drop = new Event('drop', { bubbles: true, cancelable: true })
     Object.defineProperty(drop, 'dataTransfer', { value: { files: [file] } })
     await act(async () => {
@@ -1058,7 +1143,9 @@ describe('Mp3DocumentEditor', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
 
-    expect(container.textContent).toContain('"track.wav" is not an MP3 file.')
+    expect(container.textContent).toContain(
+      '"track.aiff" is not a supported audio file.',
+    )
     expect(fake.executeCommand).not.toHaveBeenCalled()
   })
 

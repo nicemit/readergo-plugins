@@ -15,7 +15,13 @@ export function Mp3SettingsPanel() {
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-foreground">MP3 Player</h3>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Plays <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.mp3</code>{' '}
+          Plays <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.mp3</code>,{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.m4a</code>,{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.wav</code>,{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.ogg</code>,{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.oga</code>,{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.opus</code> and{' '}
+          <code className="px-1 py-0.5 rounded bg-muted font-mono text-[11px]">.flac</code>{' '}
           files as documents in folder and runtime spaces. Preferences are saved in this browser.
         </p>
       </div>
@@ -26,8 +32,8 @@ export function Mp3SettingsPanel() {
             Autoplay on open
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Start playing as soon as an MP3 is opened from the explorer. Turn off to
-            open MP3 files paused until you press Play.
+            Start playing as soon as an audio file is opened from the explorer.
+            Turn off to open audio files paused until you press Play.
           </p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -36,7 +42,7 @@ export function Mp3SettingsPanel() {
             checked={settings.autoplay}
             onChange={(event) => updateSettings({ autoplay: event.target.checked })}
             className="sr-only peer"
-            aria-label="Autoplay MP3 files when opened"
+            aria-label="Autoplay audio files when opened"
           />
           <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
         </label>
@@ -96,8 +102,8 @@ export function Mp3SettingsPanel() {
       <div className="space-y-1 text-[11px] text-muted-foreground">
         <p>
           {settings.autoplay
-            ? 'Autoplay is on. Opening an MP3 starts playback automatically.'
-            : 'Autoplay is off. The MP3 player opens paused.'}
+            ? 'Autoplay is on. Opening audio starts playback automatically.'
+            : 'Autoplay is off. The audio player opens paused.'}
         </p>
         <p>
           {settings.visualizer
