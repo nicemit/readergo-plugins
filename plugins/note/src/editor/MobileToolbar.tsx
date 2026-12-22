@@ -47,7 +47,6 @@ interface MobileToolbarProps {
   onDeleteNote?: () => void
   onInsertTable?: () => void
   keyboardOffset?: number
-  onShare?: () => void
   onClearContent?: () => void
   onInsertLink?: () => void
   onInsertImage?: () => void
@@ -69,7 +68,6 @@ export const MobileToolbar = React.memo(function MobileToolbar({
   onDeleteNote,
   onInsertTable,
   keyboardOffset = 0,
-  onShare,
   onClearContent,
   onInsertLink,
   onInsertImage,
@@ -99,10 +97,8 @@ export const MobileToolbar = React.memo(function MobileToolbar({
     >
       {/* Overflow actions */}
       <MobileMenu
-        onShare={onShare}
         onDelete={onDeleteNote}
         onClearContent={onClearContent}
-        showShare={!!onShare}
         showDelete={!!onDeleteNote}
         showClearContent={!!onClearContent}
       />

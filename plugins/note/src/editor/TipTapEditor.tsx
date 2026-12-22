@@ -336,19 +336,6 @@ function TipTapEditorContent({
     }
   }, [editor])
 
-  const handleOpenShare = useCallback(() => {
-    if (!currentNote) return;
-    void executeCommand('readergo.share.open', {
-      note: {
-        id: currentNote.id,
-        title: currentNote.title,
-        content: safeGetHTML(editor) || content,
-        createdAt: (currentNote as any).createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      },
-    });
-  }, [currentNote, editor, content]);
-
   const handleSave = useCallback(
     async () => {
       if (onSave && editor && !editor.isDestroyed && editor.view) {
@@ -583,7 +570,6 @@ function TipTapEditorContent({
               onRemoveLink={removeLink}
               onInsertMarkdown={handleInsertMarkdown}
               onClearContent={handleClearContent}
-              onShare={handleOpenShare}
               onImportArticle={() => setShowImportArticleDialog(true)}
             />
           </div>
@@ -649,7 +635,6 @@ function TipTapEditorContent({
             onInsertDateTime={handleInsertDateTime}
             onRemoveLink={removeLink}
             onInsertMarkdown={handleInsertMarkdown}
-            onShare={handleOpenShare}
             onClearContent={handleClearContent}
             onImportArticle={() => setShowImportArticleDialog(true)}
           />
@@ -784,7 +769,6 @@ function TipTapEditorContent({
           onDeleteNote={handleDeleteNote}
           onInsertTable={handleInsertTable}
           keyboardOffset={keyboardOffset}
-          onShare={handleOpenShare}
           onClearContent={handleClearContent}
           onInsertLink={openLinkDialog}
           onInsertImage={handleInsertImage}
