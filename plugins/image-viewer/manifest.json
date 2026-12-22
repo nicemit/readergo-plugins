@@ -1,0 +1,21 @@
+{
+  "id": "readergo.editor.image",
+  "name": "Image Viewer",
+  "version": "1.0.0",
+  "description": "Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.",
+  "category": "editor",
+  "provides": [
+    "editor-provider",
+    "activity-bar-item"
+  ],
+  "requires": [],
+  "permissions": [],
+  "trust": "trusted",
+  "source": "external",
+  "main": "dist/ui.js",
+  "runtime": "local",
+  "autoActivate": true,
+  "compile": {
+    "ui": "./src/index.tsx"
+  }
+}
