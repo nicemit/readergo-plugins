@@ -476,14 +476,14 @@
       "name": "Image Viewer",
       "description": "Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.",
       "category": "editor",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "provides": [
         "editor-provider",
         "activity-bar-item"
       ],
       "bundleUrl": "image-viewer.bundle.json",
-      "bundleHash": "6ad4596995eb5bb8",
-      "hash": "6ad4596995eb5bb8"
+      "bundleHash": "c0cd08e5cfb2ec8e",
+      "hash": "c0cd08e5cfb2ec8e"
     },
     {
       "id": "readergo.feature.jev",
