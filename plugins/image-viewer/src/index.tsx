@@ -20,7 +20,7 @@ const PLUGIN_ID = 'readergo.editor.image'
 const manifest = {
   id: PLUGIN_ID,
   name: 'Image Viewer',
-  version: '1.0.0',
+  version: '1.0.1',
   description:
     'Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.',
   category: 'editor' as const,
@@ -48,7 +48,7 @@ export default definePlugin({
       icon: ImageIcon,
       extensions: [...IMAGE_EXTENSIONS],
       mimeTypes: [...IMAGE_MIME_TYPES],
-      editable: false,
+      editable: true,
       create: () => emptyImageDocument(),
     })
 
