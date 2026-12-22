@@ -122,8 +122,8 @@ describe('VisualizerCanvas', () => {
     })
     expect(fakeCtx.setTransform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0)
     expect(fakeCtx.clearRect).toHaveBeenCalledWith(0, 0, 640, 360)
-    expect(fakeCtx.fillRect).toHaveBeenCalled()
     expect(fakeCtx.stroke).toHaveBeenCalled()
+    expect(fakeCtx.moveTo).toHaveBeenCalled()
     expect(raf).toHaveBeenCalledTimes(2)
 
     await act(async () => {
@@ -150,48 +150,19 @@ describe('VisualizerCanvas', () => {
     vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
 
     await renderCanvas()
-    expect(fakeCtx.fillRect).not.toHaveBeenCalled()
+    expect(fakeCtx.stroke).not.toHaveBeenCalled()
   })
 
-  it('centers the radial spectrum on the album art element', async () => {
+  it('renders the selected visualizer style', async () => {
     stubMatchMedia(false)
     const raf = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(5)
-    const focus = document.createElement('div')
-    container.appendChild(focus)
-    vi.spyOn(focus, 'getBoundingClientRect').mockReturnValue({
-      width: 200,
-      height: 200,
-      top: 40,
-      left: 40,
-      right: 240,
-      bottom: 240,
-      x: 40,
-      y: 40,
-      toJSON: () => ({}),
-    } as DOMRect)
 
-    await act(async () => {
-      root.render(
-        React.createElement(VisualizerCanvas, {
-          analyserRef: { current: null },
-          contextRef: { current: null },
-          mode: 'idle',
-          isPlaying: false,
-          muted: false,
-          volume: 1,
-          focusRef: { current: focus },
-        }),
-      )
-    })
-
+    await renderCanvas({ style: 'waves' })
     const tick = raf.mock.calls[0][0] as FrameRequestCallback
     await act(async () => {
       tick(800)
     })
-    // The first ray starts on the ring just above the album art center.
-    const innerRadius = 124 * 0.95
-    expect(fakeCtx.moveTo.mock.calls[0][0]).toBe(140)
-    expect(fakeCtx.moveTo.mock.calls[0][1]).toBeCloseTo(140 - innerRadius, 5)
-    expect(fakeCtx.arc).not.toHaveBeenCalled()
+    expect(fakeCtx.createLinearGradient).toHaveBeenCalled()
+    expect(fakeCtx.stroke.mock.calls.length).toBe(4)
   })
 })

@@ -6,10 +6,11 @@ import {
   drawVisualizerFrame,
   hslaColor,
   parseHslVariable,
+  resolveVisualizerStyle,
   smoothBands,
-  visualizerRayCount,
   VISUALIZER_BAND_COUNT,
   VISUALIZER_FFT_SIZE,
+  VISUALIZER_STYLES,
 } from './visualizer'
 
 const SAMPLE_RATE = 48000
@@ -153,91 +154,84 @@ function createRecordingContext() {
   return { ctx, gradient }
 }
 
+describe('visualizer styles', () => {
+  it('resolves concrete styles and maps random to a real style', () => {
+    expect(resolveVisualizerStyle('bars')).toBe('bars')
+    expect(resolveVisualizerStyle(undefined)).toBe('bars')
+    expect(resolveVisualizerStyle('random', () => 0)).toBe('bars')
+    expect(resolveVisualizerStyle('random', () => 0.26)).toBe('waves')
+    expect(resolveVisualizerStyle('random', () => 0.51)).toBe('aurora')
+    expect(resolveVisualizerStyle('random', () => 0.9)).toBe('particles')
+    for (const style of VISUALIZER_STYLES) {
+      expect(style).not.toBe('random')
+    }
+  })
+})
+
+function draw(
+  ctx: ReturnType<typeof createRecordingContext>['ctx'],
+  style: 'bars' | 'waves' | 'aurora' | 'particles',
+  width = 1280,
+  height = 720,
+) {
+  drawVisualizerFrame(ctx as unknown as CanvasRenderingContext2D, width, height, {
+    bands: new Float32Array(VISUALIZER_BAND_COUNT).fill(0.45),
+    palette: createVisualizerPalette({ background: '231 29% 8%' }),
+    style,
+    time: 1.2,
+    live: true,
+    playing: true,
+  })
+}
+
 describe('drawVisualizerFrame', () => {
-  it('paints a symmetric radial spectrum ring centered on the focus', () => {
-    const { ctx, gradient } = createRecordingContext()
-    const palette = createVisualizerPalette({
-      background: '231 29% 8%',
-    })
-    const bands = new Float32Array(VISUALIZER_BAND_COUNT).fill(0.5)
-
-    drawVisualizerFrame(
-      ctx as unknown as CanvasRenderingContext2D,
-      1280,
-      720,
-      {
-        bands,
-        palette,
-        focus: { x: 320, y: 360, radius: 200 },
-        time: 1.2,
-        live: true,
-        playing: true,
-      },
-    )
-
-    expect(ctx.createRadialGradient).toHaveBeenCalled()
-    // One ray per band per side + one outline, with no extra guide clutter.
-    expect(ctx.stroke.mock.calls.length).toBe(
-      visualizerRayCount(1280) * 2 + 1,
-    )
-    expect(ctx.moveTo).toHaveBeenCalled()
-    expect(ctx.lineTo).toHaveBeenCalled()
-    expect(ctx.closePath).toHaveBeenCalled()
-    expect(ctx.fillRect).toHaveBeenCalled()
-    expect(gradient.addColorStop).toHaveBeenCalled()
+  it('draws full-width spectrum bars with no fixed center', () => {
+    const { ctx } = createRecordingContext()
+    draw(ctx, 'bars')
+    expect(ctx.stroke.mock.calls.length).toBe(62)
+    expect(ctx.moveTo.mock.calls.every((call) => call[1] === 0)).toBe(true)
+    expect(ctx.createRadialGradient).not.toHaveBeenCalled()
     expect(ctx.restore).toHaveBeenCalledTimes(1)
-    expect(ctx.createLinearGradient).not.toHaveBeenCalled()
   })
 
-  it('uses fewer rays on narrow canvases', () => {
+  it('uses fewer bars on narrow canvases', () => {
     const { ctx } = createRecordingContext()
-    const palette = createVisualizerPalette({})
-    drawVisualizerFrame(
-      ctx as unknown as CanvasRenderingContext2D,
-      420,
-      720,
-      {
-        bands: new Float32Array(VISUALIZER_BAND_COUNT),
-        palette,
-        focus: { x: 210, y: 360, radius: 100 },
-        time: 0,
-        live: false,
-        playing: false,
-      },
-    )
-    expect(ctx.stroke.mock.calls.length).toBe(visualizerRayCount(420) * 2 + 1)
+    draw(ctx, 'bars', 420, 720)
+    expect(ctx.stroke.mock.calls.length).toBe(32)
   })
 
-  it('clamps an offscreen focus back toward the canvas', () => {
+  it('draws waves across the width using a horizontal gradient', () => {
     const { ctx } = createRecordingContext()
-    const palette = createVisualizerPalette({})
-    drawVisualizerFrame(
-      ctx as unknown as CanvasRenderingContext2D,
-      1280,
-      720,
-      {
-        bands: new Float32Array(VISUALIZER_BAND_COUNT),
-        palette,
-        focus: { x: -9999, y: -9999, radius: 9999 },
-        time: 0,
-        live: false,
-        playing: false,
-      },
-    )
-    expect(ctx.stroke).toHaveBeenCalled()
+    draw(ctx, 'waves')
+    expect(ctx.stroke.mock.calls.length).toBe(4)
+    expect(ctx.createLinearGradient).toHaveBeenCalledWith(0, 0, 1280, 0)
+    expect(ctx.restore).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws aurora ribbons and floating particles across the canvas', () => {
+    const aurora = createRecordingContext()
+    draw(aurora.ctx, 'aurora')
+    expect(aurora.ctx.fill.mock.calls.length).toBe(3)
+    expect(aurora.ctx.stroke.mock.calls.length).toBe(3)
+    expect(aurora.ctx.restore).toHaveBeenCalledTimes(1)
+
+    const particles = createRecordingContext()
+    draw(particles.ctx, 'particles')
+    expect(particles.ctx.fill.mock.calls.length).toBe(96)
+    expect(particles.ctx.arc.mock.calls.length).toBe(96)
+    expect(particles.ctx.restore).toHaveBeenCalledTimes(1)
   })
 
   it('skips drawing for zero-sized canvases', () => {
     const { ctx } = createRecordingContext()
-    const palette = createVisualizerPalette({})
     drawVisualizerFrame(
       ctx as unknown as CanvasRenderingContext2D,
       0,
       0,
       {
         bands: new Float32Array(VISUALIZER_BAND_COUNT),
-        palette,
-        focus: { x: 0, y: 0, radius: 100 },
+        palette: createVisualizerPalette({}),
+        style: 'bars',
         time: 0,
         live: false,
         playing: false,
