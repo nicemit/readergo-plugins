@@ -22,7 +22,6 @@ import {
     RotateCcw,
     RotateCw,
     Trash2,
-    Share2,
     Link2,
     Minus,
     AlignLeft,
@@ -61,7 +60,6 @@ interface ToolbarProps {
     onRemoveLink?: () => void
     onInsertMarkdown?: (markdown: string) => void
     onClearContent?: () => void
-    onShare?: () => void
     onImportArticle?: () => void
 }
 
@@ -81,7 +79,6 @@ export const Toolbar = React.memo(function Toolbar({
     onRemoveLink,
     onInsertMarkdown,
     onClearContent,
-    onShare,
     onImportArticle
 }: ToolbarProps) {
     const getDisplayName = useDisplayName()
@@ -378,19 +375,6 @@ export const Toolbar = React.memo(function Toolbar({
                         className="h-8 w-8 p-0 text-red-500 hover:text-red-600 hover:bg-red-50"
                     >
                         <Trash2 className="w-4 h-4" />
-                    </Button>
-                )}
-
-                {onShare && (
-                    <Button
-                        onClick={onShare}
-                        tooltip="Share"
-                        size="small"
-                        variant="ghost"
-                        className="h-8 px-2 gap-1"
-                    >
-                        <Share2 className="w-4 h-4" />
-                        <span className="text-xs font-medium">Share</span>
                     </Button>
                 )}
 

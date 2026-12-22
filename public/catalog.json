@@ -1006,8 +1006,8 @@
         "activity-bar-item"
       ],
       "bundleUrl": "note.bundle.json",
-      "bundleHash": "98f6cadf74e8c0a4",
-      "hash": "98f6cadf74e8c0a4"
+      "bundleHash": "84de6d8683e174b1",
+      "hash": "84de6d8683e174b1"
     },
     {
       "id": "readergo.vector-store.lancedb",
