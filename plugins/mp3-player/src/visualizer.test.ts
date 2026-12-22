@@ -7,9 +7,9 @@ import {
   hslaColor,
   parseHslVariable,
   smoothBands,
+  visualizerRayCount,
   VISUALIZER_BAND_COUNT,
   VISUALIZER_FFT_SIZE,
-  VISUALIZER_RAYS_PER_SIDE,
 } from './visualizer'
 
 const SAMPLE_RATE = 48000
@@ -176,11 +176,10 @@ describe('drawVisualizerFrame', () => {
     )
 
     expect(ctx.createRadialGradient).toHaveBeenCalled()
-    // Two guide orbits + one ray per band per side + one outline.
+    // One ray per band per side + one outline, with no extra guide clutter.
     expect(ctx.stroke.mock.calls.length).toBe(
-      2 + VISUALIZER_RAYS_PER_SIDE * 2 + 1,
+      visualizerRayCount(1280) * 2 + 1,
     )
-    expect(ctx.arc).toHaveBeenCalled()
     expect(ctx.moveTo).toHaveBeenCalled()
     expect(ctx.lineTo).toHaveBeenCalled()
     expect(ctx.closePath).toHaveBeenCalled()
@@ -188,6 +187,25 @@ describe('drawVisualizerFrame', () => {
     expect(gradient.addColorStop).toHaveBeenCalled()
     expect(ctx.restore).toHaveBeenCalledTimes(1)
     expect(ctx.createLinearGradient).not.toHaveBeenCalled()
+  })
+
+  it('uses fewer rays on narrow canvases', () => {
+    const { ctx } = createRecordingContext()
+    const palette = createVisualizerPalette({})
+    drawVisualizerFrame(
+      ctx as unknown as CanvasRenderingContext2D,
+      420,
+      720,
+      {
+        bands: new Float32Array(VISUALIZER_BAND_COUNT),
+        palette,
+        focus: { x: 210, y: 360, radius: 100 },
+        time: 0,
+        live: false,
+        playing: false,
+      },
+    )
+    expect(ctx.stroke.mock.calls.length).toBe(visualizerRayCount(420) * 2 + 1)
   })
 
   it('clamps an offscreen focus back toward the canvas', () => {

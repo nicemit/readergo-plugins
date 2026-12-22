@@ -30,7 +30,7 @@ describe('MP3 player plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.mp3',
       name: 'MP3 Player',
-      version: '1.3.0',
+      version: '1.4.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',

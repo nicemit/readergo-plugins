@@ -183,7 +183,11 @@ describe('Mp3DocumentEditor', () => {
     expect(audio?.hasAttribute('controls')).toBe(false)
     expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('test-track.mp3')
-    expect(container.textContent).toContain('Autoplay on open is on.')
+    expect(
+      container
+        .querySelector('button[aria-label="Toggle autoplay on open"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true')
     expect(container.textContent).toContain('3 B')
     expect(
       container.querySelector('button[aria-label="Skip back 10 seconds"]'),
@@ -482,7 +486,11 @@ describe('Mp3DocumentEditor', () => {
 
     expect(window.HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
     expect(container.querySelector('audio')).toBeTruthy()
-    expect(container.textContent).toContain('Autoplay on open is off.')
+    expect(
+      container
+        .querySelector('button[aria-label="Toggle autoplay on open"]')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('false')
   })
 
   it('header toggle updates the persisted setting and future opens use it', async () => {
@@ -503,7 +511,9 @@ describe('Mp3DocumentEditor', () => {
       visualizer: true,
     })
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(container.textContent).toContain('Autoplay on open is off.')
+    expect(
+      container.querySelector('button[aria-label="Play"]'),
+    ).toBeTruthy()
   })
 
   it('header toggle hides the full-background visualizer and persists turning it back on', async () => {
