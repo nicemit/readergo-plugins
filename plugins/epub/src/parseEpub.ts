@@ -1,4 +1,5 @@
 import JSZip from 'jszip'
+import { openRangeZip, type RangeZipArchive } from './rangeZip'
 import type { EpubBook, EpubChapter, EpubTocItem } from './types'
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'])
@@ -11,6 +12,20 @@ export type ParseEpubOptions = {
   /** Called after each spine item so the UI can paint before the whole book is ready. */
   onProgress?: (book: EpubBook) => void
   signal?: AbortSignal
+}
+
+export type EpubRangeStream = {
+  size?: number
+  readRange?: (
+    offset: number,
+    length: number,
+    signal?: AbortSignal,
+  ) => Promise<Uint8Array>
+}
+
+type EpubArchive = {
+  has(path: string): boolean
+  readBytes(path: string, signal?: AbortSignal): Promise<Uint8Array | null>
 }
 
 function yieldToMain(): Promise<void> {
@@ -176,10 +191,36 @@ function zipFile(zip: JSZip, path: string): JSZip.JSZipObject | null {
   return match ? zip.file(match) : null
 }
 
-async function readZipText(zip: JSZip, path: string): Promise<string> {
-  const file = zipFile(zip, path)
-  if (!file) throw new Error(`EPUB is missing ${path}`)
-  return file.async('string')
+function archiveFromZip(zip: JSZip): EpubArchive {
+  return {
+    has(path) {
+      return zipFile(zip, path) !== null
+    },
+    async readBytes(path, signal) {
+      const file = zipFile(zip, path)
+      if (!file) return null
+      const bytes = await file.async('uint8array')
+      throwIfAborted(signal)
+      return bytes
+    },
+  }
+}
+
+function archiveFromRangeZip(zip: RangeZipArchive): EpubArchive {
+  return {
+    has: (path) => zip.has(path),
+    readBytes: (path, signal) => zip.read(path, signal),
+  }
+}
+
+async function readArchiveText(
+  archive: EpubArchive,
+  path: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const bytes = await archive.readBytes(path, signal)
+  if (!bytes) throw new Error(`EPUB is missing ${path}`)
+  return new TextDecoder().decode(bytes)
 }
 
 function sanitizeChapterHtml(
@@ -440,7 +481,7 @@ function flattenToc(items: EpubTocItem[]): EpubTocItem[] {
 }
 
 async function inlineImages(
-  zip: JSZip,
+  archive: EpubArchive,
   chapterDir: string,
   html: string,
   signal?: AbortSignal,
@@ -453,14 +494,13 @@ async function inlineImages(
     throwIfAborted(signal)
     const src = match[1] || ''
     const path = resolveZipPath(chapterDir, src)
-    const file = zipFile(zip, path)
     const placeholder = `[[${src}]]`
-    if (!file) {
+    if (!archive.has(path)) {
       next = next.replaceAll(placeholder, '')
       continue
     }
-    const bytes = await file.async('uint8array')
-    if (bytes.byteLength > MAX_INLINE_IMAGE_BYTES) {
+    const bytes = await archive.readBytes(path, signal)
+    if (!bytes || bytes.byteLength > MAX_INLINE_IMAGE_BYTES) {
       next = next.replaceAll(placeholder, '')
       continue
     }
@@ -524,27 +564,25 @@ function sectionsForSpineHtml(
   return splitHtmlIntoSections(html, fileHref, options)
 }
 
-export async function parseEpub(
-  bytes: ArrayBuffer,
+async function parseEpubArchive(
+  archive: EpubArchive,
   options: ParseEpubOptions = {},
 ): Promise<EpubBook> {
   const { onProgress, signal } = options
   throwIfAborted(signal)
 
-  // Let the preparing UI paint before unzipping (large books stall here).
-  await paintFrame()
-  const zip = await JSZip.loadAsync(bytes)
-  throwIfAborted(signal)
-  await paintFrame()
-
-  const containerXml = await readZipText(zip, 'META-INF/container.xml')
+  const containerXml = await readArchiveText(
+    archive,
+    'META-INF/container.xml',
+    signal,
+  )
   const container = parseXml(containerXml)
   const rootfile = firstByName(container, 'rootfile')
   const opfPath = rootfile?.getAttribute('full-path')
   if (!opfPath) throw new Error('EPUB container does not name a package file')
 
   const opfDir = dirname(opfPath)
-  const opfXml = await readZipText(zip, opfPath)
+  const opfXml = await readArchiveText(archive, opfPath, signal)
   const opf = parseXml(opfXml)
   const metadata = firstByName(opf, 'metadata')
   const title = textOf(metadata ? firstByName(metadata, 'title') : null) || 'Untitled EPUB'
@@ -566,9 +604,15 @@ export async function parseEpub(
   const navItem = [...manifest.values()].find((item) => item.properties.split(/\s+/).includes('nav'))
   const ncxItem = [...manifest.values()].find((item) => item.mediaType === 'application/x-dtbncx+xml')
   if (navItem) {
-    toc = tocFromNav(await readZipText(zip, navItem.href), dirname(navItem.href))
+    toc = tocFromNav(
+      await readArchiveText(archive, navItem.href, signal),
+      dirname(navItem.href),
+    )
   } else if (ncxItem) {
-    toc = tocFromNcx(await readZipText(zip, ncxItem.href), dirname(ncxItem.href))
+    toc = tocFromNcx(
+      await readArchiveText(archive, ncxItem.href, signal),
+      dirname(ncxItem.href),
+    )
   }
   const navToc = toc
 
@@ -589,7 +633,7 @@ export async function parseEpub(
     if (!idref) continue
     const item = manifest.get(idref)
     if (!item || !/html|xml/i.test(item.mediaType)) continue
-    const raw = await readZipText(zip, item.href)
+    const raw = await readArchiveText(archive, item.href, signal)
     const chapterDir = dirname(item.href)
     const sectionOpts = { idref, titlesByHref }
 
@@ -609,7 +653,7 @@ export async function parseEpub(
     }
 
     // Upgrade this spine item with inlined images, then notify again.
-    const richHtml = await inlineImages(zip, chapterDir, raw, signal)
+    const richHtml = await inlineImages(archive, chapterDir, raw, signal)
     const richSections = sectionsForSpineHtml(richHtml, item.href, sectionOpts)
     if (richSections.length > 0) {
       chapters.splice(replaceFrom, chapters.length - replaceFrom, ...richSections)
@@ -626,6 +670,44 @@ export async function parseEpub(
   toc = tocFromSections(chapters)
 
   return { title, creator, chapters, toc }
+}
+
+export async function parseEpub(
+  bytes: ArrayBuffer,
+  options: ParseEpubOptions = {},
+): Promise<EpubBook> {
+  const { signal } = options
+  throwIfAborted(signal)
+
+  // Let the preparing UI paint before unzipping (large books stall here).
+  await paintFrame()
+  const zip = await JSZip.loadAsync(bytes)
+  throwIfAborted(signal)
+  await paintFrame()
+  return parseEpubArchive(archiveFromZip(zip), options)
+}
+
+export async function parseEpubFromStream(
+  stream: EpubRangeStream,
+  options: ParseEpubOptions = {},
+): Promise<EpubBook> {
+  const { signal } = options
+  throwIfAborted(signal)
+  const { size, readRange } = stream
+  if (
+    typeof size !== 'number' ||
+    !Number.isFinite(size) ||
+    size <= 0 ||
+    typeof readRange !== 'function'
+  ) {
+    throw new Error('Streaming is unavailable for this EPUB.')
+  }
+
+  await paintFrame()
+  const zip = await openRangeZip({ size, readRange }, { signal })
+  throwIfAborted(signal)
+  await paintFrame()
+  return parseEpubArchive(archiveFromRangeZip(zip), options)
 }
 
 export function searchableText(book: EpubBook): string {

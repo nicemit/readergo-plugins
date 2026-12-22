@@ -2,7 +2,28 @@
 
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
-import { findChapterIndex, parseEpub, resolveZipPath, searchableText, splitEpubHref, splitHtmlIntoSections } from './parseEpub'
+import { findChapterIndex, parseEpub, parseEpubFromStream, resolveZipPath, searchableText, splitEpubHref, splitHtmlIntoSections } from './parseEpub'
+
+function rangeStreamFromBytes(bytes: ArrayBuffer) {
+  const data = new Uint8Array(bytes)
+  const calls: Array<{ offset: number; length: number }> = []
+  let totalRead = 0
+  return {
+    calls,
+    totalRead: () => totalRead,
+    stream: {
+      size: data.byteLength,
+      async readRange(offset: number, length: number) {
+        const start = Math.max(0, Math.floor(offset))
+        const end = Math.min(data.byteLength, start + Math.floor(length))
+        calls.push({ offset: start, length: end - start })
+        const slice = data.slice(start, end)
+        totalRead += slice.byteLength
+        return slice
+      },
+    },
+  }
+}
 
 async function fixtureEpub(): Promise<ArrayBuffer> {
   const zip = new JSZip()
@@ -182,5 +203,71 @@ describe('parseEpub', () => {
     expect(snapshots[0]).toContain('Hello')
     expect(snapshots[0]).not.toContain('data:image')
     expect(book.chapters[0]?.html).toContain('data:image/png;base64,')
+  })
+
+  it('parses an EPUB from lazy range reads without loading the whole file', async () => {
+    const zip = new JSZip()
+    zip.file('mimetype', 'application/epub+zip')
+    zip.file(
+      'META-INF/container.xml',
+      `<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`,
+    )
+    zip.file(
+      'OEBPS/content.opf',
+      `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Streamed Book</dc:title>
+    <dc:creator>Grace</dc:creator>
+  </metadata>
+  <manifest>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="extra" href="extra.bin" media-type="application/octet-stream"/>
+  </manifest>
+  <spine>
+    <itemref idref="ch1"/>
+  </spine>
+</package>`,
+    )
+    zip.file(
+      'OEBPS/ch1.xhtml',
+      `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>Stream</h1><p>Range reads only</p></body></html>`,
+    )
+    const filler = new Uint8Array(256 * 1024)
+    let state = 0x12345678
+    for (let i = 0; i < filler.length; i += 1) {
+      state ^= state << 13
+      state ^= state >>> 17
+      state ^= state << 5
+      filler[i] = state & 0xff
+    }
+    zip.file('OEBPS/extra.bin', filler)
+    const bytes = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' })
+    const range = rangeStreamFromBytes(bytes)
+    const book = await parseEpubFromStream(range.stream)
+
+    expect(book.title).toBe('Streamed Book')
+    expect(book.creator).toBe('Grace')
+    expect(book.chapters).toHaveLength(1)
+    expect(book.chapters[0]?.text).toContain('Range reads only')
+    expect(range.calls.length).toBeGreaterThan(2)
+    expect(range.calls.every((call) => call.length < bytes.byteLength)).toBe(true)
+    expect(bytes.byteLength - range.totalRead()).toBeGreaterThan(180 * 1024)
+  })
+
+  it('rejects an aborted stream parse', async () => {
+    const bytes = await fixtureEpub()
+    const range = rangeStreamFromBytes(bytes)
+    const controller = new AbortController()
+    controller.abort()
+    await expect(
+      parseEpubFromStream(range.stream, { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(range.calls).toHaveLength(0)
   })
 })

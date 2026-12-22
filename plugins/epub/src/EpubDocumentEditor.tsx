@@ -10,6 +10,7 @@ import React, {
 } from 'react'
 import type {
   EditorProps,
+  NativeFileStream,
   NoteStorageCapability,
   PluginContext,
 } from '@readergo/plugin-sdk'
@@ -30,7 +31,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react'
-import { findChapterIndex, parseEpub, splitEpubHref } from './parseEpub'
+import { findChapterIndex, parseEpub, parseEpubFromStream, splitEpubHref } from './parseEpub'
 import type {
   EpubBook,
   EpubLocation,
@@ -89,10 +90,17 @@ function isNativeEpub(note: CurrentNote | null | undefined): boolean {
   return note?.metadata?.source === NATIVE_FILE_SOURCE
 }
 
+function hasZipSignatureBytes(header: Uint8Array): boolean {
+  return (
+    header.byteLength >= 4 &&
+    header[0] === 0x50 &&
+    header[1] === 0x4b
+  )
+}
+
 function hasZipSignature(bytes: ArrayBuffer): boolean {
   if (bytes.byteLength < 4) return false
-  const header = new Uint8Array(bytes, 0, 4)
-  return header[0] === 0x50 && header[1] === 0x4b
+  return hasZipSignatureBytes(new Uint8Array(bytes, 0, 4))
 }
 
 function locationKey(note: CurrentNote | null | undefined): string | null {
@@ -219,6 +227,7 @@ export function EpubDocumentEditor(props: EditorProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [loadNonce, setLoadNonce] = useState(0)
 
   // Reader Settings & Modals State
   const [settings, setSettings] = useState<EpubSettings>(loadSavedSettings)
@@ -244,6 +253,7 @@ export function EpubDocumentEditor(props: EditorProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const columnFlowRef = useRef<HTMLDivElement>(null)
   const loadedIdRef = useRef<string | null>(null)
+  const streamRef = useRef<NativeFileStream | null>(null)
   const pendingHashRef = useRef<string | null>(null)
   const pendingTargetRef = useRef<'start' | 'end' | number | null>(null)
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
@@ -327,16 +337,36 @@ export function EpubDocumentEditor(props: EditorProps) {
     [],
   )
 
-  const loadBytes = useCallback(
-    async (bytes: ArrayBuffer, location: EpubLocation, signal?: AbortSignal) => {
+  const disposeStream = useCallback(() => {
+    const stream = streamRef.current
+    streamRef.current = null
+    try {
+      stream?.dispose()
+    } catch {
+      // Ignore provider cleanup failures on unmount/switch.
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      disposeStream()
+    }
+  }, [disposeStream])
+
+  const loadParsedBook = useCallback(
+    async (
+      parse: (options: {
+        onProgress: (book: EpubBook) => void
+        signal?: AbortSignal
+      }) => Promise<EpubBook>,
+      location: EpubLocation,
+      signal?: AbortSignal,
+    ): Promise<boolean> => {
       setLoading(true)
       setError(null)
       let painted = false
       try {
-        if (!hasZipSignature(bytes)) {
-          throw new Error('This file is not a valid EPUB archive.')
-        }
-        const parsed = await parseEpub(bytes, {
+        const parsed = await parse({
           signal,
           onProgress: (partial) => {
             if (signal?.aborted || partial.chapters.length === 0) return
@@ -370,10 +400,11 @@ export function EpubDocumentEditor(props: EditorProps) {
             }
           },
         })
-        if (signal?.aborted) return
+        if (signal?.aborted) return false
         await applyBook(parsed, location)
+        return true
       } catch (err) {
-        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return
+        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return false
         const msg = err instanceof Error ? err.message : 'Could not read this EPUB'
         const cleanMsg =
           msg.includes('central directory') || msg.includes('zip file')
@@ -381,11 +412,45 @@ export function EpubDocumentEditor(props: EditorProps) {
             : msg
         setError(cleanMsg)
         setBook(null)
+        return false
       } finally {
         if (!signal?.aborted) setLoading(false)
       }
     },
     [applyBook],
+  )
+
+  const loadBytes = useCallback(
+    (bytes: ArrayBuffer, location: EpubLocation, signal?: AbortSignal) =>
+      loadParsedBook((options) => {
+        if (!hasZipSignature(bytes)) {
+          return Promise.reject(new Error('This file is not a valid EPUB archive.'))
+        }
+        return parseEpub(bytes, options)
+      }, location, signal),
+    [loadParsedBook],
+  )
+
+  const loadStream = useCallback(
+    (
+      stream: NativeFileStream,
+      location: EpubLocation,
+      signal: AbortSignal | undefined,
+      onPainted?: () => void,
+    ) =>
+      loadParsedBook(
+        (options) =>
+          parseEpubFromStream(stream, {
+            ...options,
+            onProgress: (partial) => {
+              if (partial.chapters.length > 0) onPainted?.()
+              options.onProgress(partial)
+            },
+          }),
+        location,
+        signal,
+      ),
+    [loadParsedBook],
   )
 
   const noteId = note?.id || null
@@ -402,9 +467,37 @@ export function EpubDocumentEditor(props: EditorProps) {
     let cancelled = false
     let attempts = 0
     let contextTries = 0
+    let retryTimer: number | null = null
+    let skipStream = false
     const abort = new AbortController()
 
-    if (native) setLoading(true)
+    disposeStream()
+    setBook(null)
+    if (native) {
+      setLoading(true)
+      setError(null)
+    }
+
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer)
+        retryTimer = null
+      }
+    }
+
+    const schedule = (fn: () => Promise<void>, delay: number) => {
+      if (cancelled || retryTimer !== null) return
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null
+        if (!cancelled) void fn()
+      }, delay)
+    }
+
+    const fail = (message: string) => {
+      setLoading(false)
+      setError(message)
+      loadedIdRef.current = loadKey
+    }
 
     const open = async () => {
       if (cancelled || loadedIdRef.current === loadKey) return
@@ -412,14 +505,10 @@ export function EpubDocumentEditor(props: EditorProps) {
       if (!pluginContext) {
         contextTries += 1
         if (contextTries > 50) {
-          setLoading(false)
-          setError('The EPUB reader did not start. Reload this document.')
-          loadedIdRef.current = loadKey
+          fail('The EPUB reader did not start. Reload this document.')
           return
         }
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 150)
+        schedule(open, 150)
         return
       }
 
@@ -429,63 +518,163 @@ export function EpubDocumentEditor(props: EditorProps) {
         return
       }
 
-      const storage = await pluginContext.getCapability<NoteStorageCapability>(
-        'document-storage',
-      )
-      const saved = await readLocation(noteRef.current)
-
       try {
-        const bytes = await storage?.readBytes?.(id)
+        const storage = await pluginContext.getCapability<NoteStorageCapability>(
+          'document-storage',
+        )
         if (cancelled) return
-        if (bytes && bytes.byteLength > 0) {
-          if (!hasZipSignature(bytes)) {
-            setError('This file is not a valid EPUB archive.')
-            setLoading(false)
-            loadedIdRef.current = loadKey
+        const saved = await readLocation(noteRef.current)
+        if (cancelled) return
+
+        if (
+          !skipStream &&
+          typeof storage?.openNativeStream === 'function'
+        ) {
+          let stream: NativeFileStream | null = null
+          try {
+            stream = await storage.openNativeStream(id)
+          } catch {
+            stream = null
+          }
+          if (cancelled) {
+            try {
+              stream?.dispose()
+            } catch {
+              // Ignore.
+            }
             return
           }
-          loadedIdRef.current = loadKey
-          await loadBytes(bytes, saved, abort.signal)
+          if (
+            stream?.url &&
+            typeof stream.readRange === 'function' &&
+            typeof stream.size === 'number' &&
+            stream.size > 0
+          ) {
+            streamRef.current = stream
+            let painted = false
+            try {
+              const head = await stream.readRange(
+                0,
+                Math.min(4, stream.size),
+                abort.signal,
+              )
+              if (cancelled || abort.signal.aborted) return
+              if (!hasZipSignatureBytes(head)) {
+                setError('This file is not a valid EPUB archive.')
+                setBook(null)
+                setLoading(false)
+                loadedIdRef.current = loadKey
+                return
+              }
+              const ok = await loadStream(stream, saved, abort.signal, () => {
+                painted = true
+              })
+              if (cancelled || abort.signal.aborted) return
+              if (ok) {
+                loadedIdRef.current = loadKey
+                return
+              }
+              disposeStream()
+              skipStream = true
+              if (painted) {
+                // Chapters were already painted; keep the error and let Retry reload.
+                loadedIdRef.current = loadKey
+                return
+              }
+              // Stream failed before any chapter painted; fall back to readBytes.
+              setError(null)
+              setLoading(true)
+            } catch (err) {
+              disposeStream()
+              skipStream = true
+              if (
+                cancelled ||
+                abort.signal.aborted ||
+                (err instanceof Error && err.name === 'AbortError')
+              ) {
+                return
+              }
+              // Range probe failed before parsing; fall back to readBytes.
+              setError(null)
+              setLoading(true)
+            } finally {
+              disposeStream()
+            }
+          } else if (stream) {
+            try {
+              stream.dispose()
+            } catch {
+              // Ignore.
+            }
+            skipStream = true
+          }
+        }
+
+        try {
+          const bytes = await storage?.readBytes?.(id)
+          if (cancelled) return
+          if (bytes && bytes.byteLength > 0) {
+            if (!hasZipSignature(bytes)) {
+              setError('This file is not a valid EPUB archive.')
+              setBook(null)
+              setLoading(false)
+              loadedIdRef.current = loadKey
+              return
+            }
+            loadedIdRef.current = loadKey
+            await loadBytes(bytes, saved, abort.signal)
+            return
+          }
+        } catch (err) {
+          if (cancelled) return
+          const msg = err instanceof Error ? err.message : String(err)
+          attempts += 1
+          if (attempts < 40) {
+            schedule(open, 250)
+            return
+          }
+          fail(msg)
           return
         }
+
+        attempts += 1
+        if (attempts < 40) {
+          schedule(open, 250)
+          return
+        }
+        fail('Could not read this EPUB file.')
       } catch (err) {
+        if (cancelled) return
         const msg = err instanceof Error ? err.message : String(err)
         attempts += 1
-        if (native && attempts < 40) {
-          window.setTimeout(() => {
-            if (!cancelled) void open()
-          }, 250)
+        if (attempts < 40) {
+          schedule(open, 250)
           return
         }
-        setLoading(false)
-        setError(msg)
-        loadedIdRef.current = loadKey
-        return
+        fail(msg)
       }
-
-      if (native && attempts < 40) {
-        attempts += 1
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 250)
-        return
-      }
-
-      setLoading(false)
-      setError('Could not read this EPUB file.')
-      loadedIdRef.current = loadKey
     }
 
     void open()
     const stop = onEpubContext(() => {
-      if (!cancelled) void open()
+      if (!cancelled && loadedIdRef.current !== loadKey) void open()
     })
     return () => {
       cancelled = true
+      clearRetry()
       abort.abort()
       stop()
     }
-  }, [loadBytes, loadKey, native, noteId])
+  }, [disposeStream, loadBytes, loadKey, loadNonce, loadStream, native, noteId])
+
+  const handleRetry = useCallback(() => {
+    loadedIdRef.current = null
+    disposeStream()
+    setBook(null)
+    setError(null)
+    if (native) setLoading(true)
+    setLoadNonce((value) => value + 1)
+  }, [disposeStream, native])
 
   const chapter = book?.chapters[chapterIndex] ?? null
 
@@ -832,9 +1021,54 @@ export function EpubDocumentEditor(props: EditorProps) {
       const storage = await pluginContext.getCapability<NoteStorageCapability>(
         'document-storage',
       )
-      const bytes = await storage?.readBytes?.(created.id)
-      if (bytes) {
-        await loadBytes(bytes, { chapterIndex: 0 })
+      const location: EpubLocation = { chapterIndex: 0 }
+      let loaded = false
+      let invalid = false
+      if (typeof storage?.openNativeStream === 'function') {
+        let stream: NativeFileStream | null = null
+        try {
+          stream = await storage.openNativeStream(created.id)
+        } catch {
+          stream = null
+        }
+        if (
+          stream?.url &&
+          typeof stream.readRange === 'function' &&
+          typeof stream.size === 'number' &&
+          stream.size > 0
+        ) {
+          streamRef.current = stream
+          try {
+            const head = await stream.readRange(0, Math.min(4, stream.size))
+            if (!hasZipSignatureBytes(head)) {
+              invalid = true
+              setBook(null)
+              setError('This file is not a valid EPUB archive.')
+              setLoading(false)
+            } else {
+              loaded = await loadStream(stream, location, undefined)
+            }
+          } catch {
+            loaded = false
+          } finally {
+            disposeStream()
+          }
+        } else if (stream) {
+          try {
+            stream.dispose()
+          } catch {
+            // Ignore.
+          }
+        }
+      }
+      if (!loaded && !invalid) {
+        const bytes = await storage?.readBytes?.(created.id)
+        if (bytes) {
+          loaded = await loadBytes(bytes, location)
+        } else {
+          setLoading(false)
+          setError('Could not read this EPUB file.')
+        }
       }
       await pluginContext.executeCommand('document.open', { id: created.id })
     } catch (err) {
@@ -1379,14 +1613,30 @@ export function EpubDocumentEditor(props: EditorProps) {
           </div>
           <p className="text-sm font-semibold text-red-500 mb-1">Could not read EPUB</p>
           <p className="text-xs opacity-70 mb-5 leading-relaxed">{error}</p>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-white shadow-md hover:opacity-90 transition-opacity"
-            style={{ backgroundColor: theme.accent }}
-          >
-            Choose Another EPUB
-          </button>
+          <div className="flex items-center gap-2">
+            {native && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="px-4 py-2 rounded-xl text-xs font-semibold border hover:opacity-90 transition-opacity"
+                style={{
+                  borderColor: theme.border,
+                  backgroundColor: theme.cardBg,
+                  color: theme.text,
+                }}
+              >
+                Retry
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white shadow-md hover:opacity-90 transition-opacity"
+              style={{ backgroundColor: theme.accent }}
+            >
+              Choose Another EPUB
+            </button>
+          </div>
         </div>
       ) : chapter ? (
         isPaginated ? (

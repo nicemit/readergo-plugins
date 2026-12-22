@@ -16,6 +16,26 @@ export type CbzPage = {
   url: string
 }
 
+export type CbzEntry = {
+  name: string
+  path: string
+}
+
+export type CbzStreamSource = {
+  size: number
+  readRange(
+    offset: number,
+    length: number,
+    signal?: AbortSignal,
+  ): Promise<Uint8Array>
+}
+
+export type CbzStreamArchive = {
+  entries: CbzEntry[]
+  readPage(index: number, signal?: AbortSignal): Promise<CbzPage>
+  dispose(): void
+}
+
 export function emptyPagedDocument(kind: PagedKind) {
   return {
     type: kind,
