@@ -4,7 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Mp3DocumentEditor, setMp3PluginContext } from './Mp3DocumentEditor'
-import { MP3_SETTINGS_STORAGE_KEY } from './settings'
+import { MP3_SETTINGS_STORAGE_KEY, saveMp3Settings } from './settings'
 
 const nativeNote = {
   id: 'mp3-note-1',
@@ -456,6 +456,30 @@ describe('Mp3DocumentEditor', () => {
     expect(audio.muted).toBe(true)
   })
 
+  it('reveals the volume slider on touch instead of muting immediately', async () => {
+    await renderEditor(nativeNote)
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    const button = container.querySelector(
+      'button[aria-label="Mute"]',
+    ) as HTMLButtonElement
+    const volume = button.closest('.rg-mp3-volume') as HTMLDivElement
+    expect(volume.getAttribute('data-open')).toBe('false')
+
+    const pointerDown = new MouseEvent('pointerdown', { bubbles: true })
+    Object.defineProperty(pointerDown, 'pointerType', { value: 'touch' })
+    await act(async () => {
+      button.dispatchEvent(pointerDown)
+      button.click()
+    })
+    expect(volume.getAttribute('data-open')).toBe('true')
+    expect(audio.muted).toBe(false)
+
+    await act(async () => {
+      button.click()
+    })
+    expect(audio.muted).toBe(true)
+  })
+
   it('shows a blocked-autoplay notice when the browser rejects play()', async () => {
     const blocked = Object.assign(new Error('play blocked'), {
       name: 'NotAllowedError',
@@ -580,6 +604,43 @@ describe('Mp3DocumentEditor', () => {
         ?.getAttribute('data-visualizer-style'),
     ).toBe('bars')
 
+    // Style can also be changed right from the open player.
+    const picker = container.querySelector(
+      'select[aria-label="Visualizer style"]',
+    ) as HTMLSelectElement
+    expect(picker.value).toBe('bars')
+    await act(async () => {
+      setNativeValue(picker, 'aurora')
+      picker.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer-style'),
+    ).toBe('aurora')
+    expect(
+      JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}'),
+    ).toEqual({
+      autoplay: true,
+      visualizer: true,
+      visualizerStyle: 'aurora',
+    })
+
+    // Changes saved from the settings panel update the open player live.
+    await act(async () => {
+      saveMp3Settings({
+        autoplay: true,
+        visualizer: true,
+        visualizerStyle: 'waves',
+      })
+    })
+    expect(
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer-style'),
+    ).toBe('waves')
+    expect(picker.value).toBe('waves')
+
     await act(async () => {
       root.unmount()
     })
@@ -600,6 +661,13 @@ describe('Mp3DocumentEditor', () => {
           .querySelector('.rg-mp3-player')
           ?.getAttribute('data-visualizer-style'),
       ).toBe('aurora')
+      expect(
+        (
+          container.querySelector(
+            'select[aria-label="Visualizer style"]',
+          ) as HTMLSelectElement
+        ).value,
+      ).toBe('random')
     } finally {
       random.mockRestore()
     }

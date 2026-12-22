@@ -24,6 +24,7 @@ import {
 import { useAudioAnalyser } from './useAudioAnalyser'
 import { VisualizerCanvas } from './VisualizerCanvas'
 import {
+  VISUALIZER_STYLE_OPTIONS,
   resolveVisualizerStyle,
   type VisualizerPreference,
   type VisualizerStyle,
@@ -42,6 +43,7 @@ export interface Mp3PlayerProps {
   autoplay: boolean
   visualizer?: boolean
   visualizerStyle?: VisualizerPreference
+  onVisualizerStyleChange?: (style: VisualizerPreference) => void
   onPlaybackError?: (message: string) => void
 }
 
@@ -61,6 +63,7 @@ export function Mp3Player({
   autoplay,
   visualizer = true,
   visualizerStyle = 'bars',
+  onVisualizerStyleChange,
   onPlaybackError,
 }: Mp3PlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -528,6 +531,25 @@ export function Mp3Player({
                   {sourceLabel}
                 </span>
               ) : null}
+              {visualizer && onVisualizerStyleChange ? (
+                <select
+                  className="rg-mp3-style-select"
+                  aria-label="Visualizer style"
+                  title="Visualizer style"
+                  value={visualizerStyle}
+                  onChange={(event) =>
+                    onVisualizerStyleChange(
+                      event.target.value as VisualizerPreference,
+                    )
+                  }
+                >
+                  {VISUALIZER_STYLE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
             </div>
 
             <div className="rg-mp3-heading">
@@ -564,30 +586,18 @@ export function Mp3Player({
             </div>
 
             <div className="rg-mp3-controls">
-              <div className="rg-mp3-control-group">
-                <button
-                  type="button"
-                  className="rg-mp3-icon-button rg-mp3-repeat"
-                  aria-label="Repeat this track"
-                  aria-pressed={repeat}
-                  title={repeat ? 'Repeat one is on' : 'Repeat one'}
-                  onClick={toggleRepeat}
-                >
-                  <Repeat1 aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="rg-mp3-icon-button rg-mp3-skip"
-                  aria-label={`Skip back ${SEEK_STEP_SECONDS} seconds`}
-                  title={`Back ${SEEK_STEP_SECONDS}s`}
-                  onClick={() => skipBy(-SEEK_STEP_SECONDS)}
-                >
-                  <RotateCcw aria-hidden="true" />
-                  <span className="rg-mp3-skip-label" aria-hidden="true">
-                    {SEEK_STEP_SECONDS}
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                className="rg-mp3-icon-button rg-mp3-skip"
+                aria-label={`Skip back ${SEEK_STEP_SECONDS} seconds`}
+                title={`Back ${SEEK_STEP_SECONDS}s`}
+                onClick={() => skipBy(-SEEK_STEP_SECONDS)}
+              >
+                <RotateCcw aria-hidden="true" />
+                <span className="rg-mp3-skip-label" aria-hidden="true">
+                  {SEEK_STEP_SECONDS}
+                </span>
+              </button>
               <button
                 type="button"
                 className="rg-mp3-play"
@@ -601,83 +611,93 @@ export function Mp3Player({
                   <Play aria-hidden="true" fill="currentColor" />
                 )}
               </button>
-              <div className="rg-mp3-control-group">
-                <button
-                  type="button"
-                  className="rg-mp3-icon-button rg-mp3-skip"
-                  aria-label={`Skip forward ${SEEK_STEP_SECONDS} seconds`}
-                  title={`Forward ${SEEK_STEP_SECONDS}s`}
-                  onClick={() => skipBy(SEEK_STEP_SECONDS)}
-                >
-                  <RotateCw aria-hidden="true" />
-                  <span className="rg-mp3-skip-label" aria-hidden="true">
-                    {SEEK_STEP_SECONDS}
-                  </span>
-                </button>
-                <select
-                  className="rg-mp3-select rg-mp3-speed"
-                  aria-label="Playback speed"
-                  title="Playback speed"
-                  value={playbackRate}
-                  onChange={(event) =>
-                    handlePlaybackRateChange(Number(event.target.value))
-                  }
-                >
-                  {PLAYBACK_RATES.map((rate) => (
-                    <option key={rate} value={rate}>
-                      {rate}×
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <button
+                type="button"
+                className="rg-mp3-icon-button rg-mp3-skip"
+                aria-label={`Skip forward ${SEEK_STEP_SECONDS} seconds`}
+                title={`Forward ${SEEK_STEP_SECONDS}s`}
+                onClick={() => skipBy(SEEK_STEP_SECONDS)}
+              >
+                <RotateCw aria-hidden="true" />
+                <span className="rg-mp3-skip-label" aria-hidden="true">
+                  {SEEK_STEP_SECONDS}
+                </span>
+              </button>
             </div>
 
             <div className="rg-mp3-lower">
-              <div
-                className="rg-mp3-volume"
-                ref={volumeRef}
-                data-open={volumeOpen ? 'true' : 'false'}
-              >
+              <div className="rg-mp3-lower-left">
                 <button
                   type="button"
-                  className="rg-mp3-icon-button rg-mp3-volume-button"
-                  aria-label={muted ? 'Unmute' : 'Mute'}
-                  aria-pressed={muted}
-                  aria-controls="rg-mp3-volume-slider"
-                  title={muted ? 'Unmute' : 'Mute'}
-                  onPointerDown={(event) => {
-                    lastPointerTypeRef.current =
-                      event.pointerType === 'touch' ? 'touch' : 'other'
-                  }}
-                  onClick={() => {
-                    const pointerType = lastPointerTypeRef.current
-                    lastPointerTypeRef.current = null
-                    if (pointerType === 'touch' && !volumeOpen) {
-                      setVolumeOpen(true)
-                      return
-                    }
-                    toggleMute()
-                  }}
+                  className="rg-mp3-icon-button rg-mp3-repeat"
+                  aria-label="Repeat this track"
+                  aria-pressed={repeat}
+                  title={repeat ? 'Repeat one is on' : 'Repeat one'}
+                  onClick={toggleRepeat}
                 >
-                  <VolumeIcon aria-hidden="true" />
+                  <Repeat1 aria-hidden="true" />
                 </button>
-                <span className="rg-mp3-volume-slider">
-                  <input
-                    type="range"
-                    className="rg-mp3-range"
-                    id="rg-mp3-volume-slider"
-                    aria-label="Volume"
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={muted ? 0 : volume}
-                    style={volumeStyle}
-                    onChange={(event) =>
-                      handleVolumeChange(Number(event.target.value))
-                    }
-                  />
-                </span>
+                <div
+                  className="rg-mp3-volume"
+                  ref={volumeRef}
+                  data-open={volumeOpen ? 'true' : 'false'}
+                >
+                  <button
+                    type="button"
+                    className="rg-mp3-icon-button rg-mp3-volume-button"
+                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    aria-pressed={muted}
+                    aria-controls="rg-mp3-volume-slider"
+                    title={muted ? 'Unmute' : 'Mute'}
+                    onPointerDown={(event) => {
+                      lastPointerTypeRef.current =
+                        event.pointerType === 'touch' ? 'touch' : 'other'
+                    }}
+                    onClick={() => {
+                      const pointerType = lastPointerTypeRef.current
+                      lastPointerTypeRef.current = null
+                      if (pointerType === 'touch' && !volumeOpen) {
+                        setVolumeOpen(true)
+                        return
+                      }
+                      toggleMute()
+                    }}
+                  >
+                    <VolumeIcon aria-hidden="true" />
+                  </button>
+                  <span className="rg-mp3-volume-slider">
+                    <input
+                      type="range"
+                      className="rg-mp3-range"
+                      id="rg-mp3-volume-slider"
+                      aria-label="Volume"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={muted ? 0 : volume}
+                      style={volumeStyle}
+                      onChange={(event) =>
+                        handleVolumeChange(Number(event.target.value))
+                      }
+                    />
+                  </span>
+                </div>
               </div>
+              <select
+                className="rg-mp3-select rg-mp3-speed"
+                aria-label="Playback speed"
+                title="Playback speed"
+                value={playbackRate}
+                onChange={(event) =>
+                  handlePlaybackRateChange(Number(event.target.value))
+                }
+              >
+                {PLAYBACK_RATES.map((rate) => (
+                  <option key={rate} value={rate}>
+                    {rate}×
+                  </option>
+                ))}
+              </select>
             </div>
 
             {autoplayBlocked ? (
