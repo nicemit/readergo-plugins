@@ -8,6 +8,7 @@ import React, {
 } from 'react'
 import type {
   EditorProps,
+  NativeFileStream,
   NoteStorageCapability,
   PluginContext,
 } from '@readergo/plugin-sdk'
@@ -20,9 +21,20 @@ import {
   Minimize2,
   Upload,
 } from 'lucide-react'
-import { parseCbz, revokeCbzPages } from './parseCbz'
-import { loadPdf, renderPdfPage, type PdfDocument } from './parsePdf'
-import type { CbzPage, PagedFit, PagedKind, PagedLocation } from './types'
+import { openCbzStream, parseCbz, revokeCbzPages } from './parseCbz'
+import {
+  loadPdf,
+  loadPdfStream,
+  renderPdfPage,
+  type PdfDocument,
+} from './parsePdf'
+import type {
+  CbzPage,
+  CbzStreamArchive,
+  PagedFit,
+  PagedKind,
+  PagedLocation,
+} from './types'
 import {
   hasPdfSignature,
   hasZipSignature,
@@ -111,11 +123,21 @@ export function PagedDocumentEditor(props: EditorProps) {
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [loadNonce, setLoadNonce] = useState(0)
+  const [cbzRevision, setCbzRevision] = useState(0)
+  const [cbzPage, setCbzPage] = useState<CbzPage | null>(null)
+  const [cbzPageLoading, setCbzPageLoading] = useState(false)
   const [cbzPages, setCbzPages] = useState<CbzPage[]>([])
   const pdfRef = useRef<PdfDocument | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const loadedIdRef = useRef<string | null>(null)
+  const streamRef = useRef<NativeFileStream | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+  const forceBytesLoadRef = useRef<string | null>(null)
+  const cbzPageShownRef = useRef(false)
+  const cbzArchiveRef = useRef<CbzStreamArchive | null>(null)
+  const cbzPageUrlRef = useRef<string | null>(null)
   const cbzPagesRef = useRef<CbzPage[]>([])
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   cbzPagesRef.current = cbzPages
@@ -138,22 +160,74 @@ export function PagedDocumentEditor(props: EditorProps) {
   const goPrev = useCallback(() => goTo(page - 1), [goTo, page])
   const goNext = useCallback(() => goTo(page + 1), [goTo, page])
 
+  const disposeStream = useCallback(() => {
+    const stream = streamRef.current
+    streamRef.current = null
+    try {
+      stream?.dispose()
+    } catch {
+      // Ignore provider cleanup failures on unmount/switch.
+    }
+  }, [])
+
+  const releaseCbzPageUrl = useCallback(() => {
+    const url = cbzPageUrlRef.current
+    cbzPageUrlRef.current = null
+    if (url) URL.revokeObjectURL(url)
+  }, [])
+
+  const cleanupDocument = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    const pdf = pdfRef.current
+    pdfRef.current = null
+    if (pdf) {
+      void pdf.destroy().catch(() => {})
+    }
+    const archive = cbzArchiveRef.current
+    cbzArchiveRef.current = null
+    try {
+      archive?.dispose()
+    } catch {
+      // Ignore.
+    }
+    disposeStream()
+    releaseCbzPageUrl()
+    revokeCbzPages(cbzPagesRef.current)
+    cbzPagesRef.current = []
+  }, [disposeStream, releaseCbzPageUrl])
+
+  useEffect(() => {
+    return () => {
+      cleanupDocument()
+    }
+  }, [cleanupDocument])
+
   const loadBytes = useCallback(
-    async (bytes: ArrayBuffer, saved: PagedLocation) => {
+    async (
+      bytes: ArrayBuffer,
+      saved: PagedLocation,
+      signal?: AbortSignal,
+    ): Promise<boolean> => {
       setError(null)
       setLoading(true)
       try {
         revokeCbzPages(cbzPagesRef.current)
+        cbzPagesRef.current = []
         setCbzPages([])
-        pdfRef.current = null
         if (kind === 'cbz') {
           if (!hasZipSignature(bytes)) {
             throw new Error('This file is not a valid CBZ archive.')
           }
           const pages = await parseCbz(bytes)
+          if (signal?.aborted) {
+            revokeCbzPages(pages)
+            return false
+          }
           if (pages.length === 0) {
             throw new Error('No images found in this CBZ file.')
           }
+          cbzPagesRef.current = pages
           setCbzPages(pages)
           setPageCount(pages.length)
           setPage(Math.min(saved.page, pages.length - 1))
@@ -162,18 +236,33 @@ export function PagedDocumentEditor(props: EditorProps) {
           if (!hasPdfSignature(bytes)) {
             throw new Error('This file is not a valid PDF.')
           }
-          const pdf = await loadPdf(bytes)
+          const pdf = await loadPdf(bytes, { signal })
+          if (signal?.aborted) {
+            void pdf.destroy().catch(() => {})
+            return false
+          }
           pdfRef.current = pdf
           setPageCount(pdf.numPages)
           setPage(Math.min(saved.page, Math.max(pdf.numPages - 1, 0)))
           if (saved.fit) setFit(saved.fit)
         }
+        return true
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
+        if (
+          signal?.aborted ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          return false
+        }
+        let message = err instanceof Error ? err.message : String(err)
+        if (kind === 'cbz' && /zip|central directory/i.test(message)) {
+          message = 'This file is not a valid CBZ archive.'
+        }
         setError(message)
         setPageCount(0)
+        return false
       } finally {
-        setLoading(false)
+        if (!signal?.aborted) setLoading(false)
       }
     },
     [kind],
@@ -191,6 +280,120 @@ export function PagedDocumentEditor(props: EditorProps) {
   const noteRef = useRef(note)
   noteRef.current = note
 
+  const hasStreamSource = (
+    stream: NativeFileStream | null,
+  ): stream is NativeFileStream & {
+    size: number
+    readRange: NonNullable<NativeFileStream['readRange']>
+  } =>
+    Boolean(
+      stream?.url &&
+        typeof stream.readRange === 'function' &&
+        typeof stream.size === 'number' &&
+        stream.size > 0,
+    )
+
+  const runStreamSource = async (
+    stream: NativeFileStream & {
+      size: number
+      readRange: NonNullable<NativeFileStream['readRange']>
+    },
+    saved: PagedLocation,
+    signal: AbortSignal | undefined,
+    isCancelled: () => boolean,
+  ): Promise<{ loaded: boolean; keepStream: boolean; invalid: boolean }> => {
+    const readRange = (offset: number, length: number, rangeSignal?: AbortSignal) =>
+      stream.readRange(offset, length, rangeSignal)
+    const headLength = kind === 'pdf' ? 5 : 4
+    const head = await readRange(
+      0,
+      Math.min(headLength, stream.size),
+      signal,
+    )
+    if (isCancelled() || signal?.aborted) {
+      return { loaded: false, keepStream: false, invalid: false }
+    }
+    if (kind === 'pdf') {
+      if (
+        !head ||
+        head.byteLength < 5 ||
+        head[0] !== 0x25 ||
+        head[1] !== 0x50 ||
+        head[2] !== 0x44 ||
+        head[3] !== 0x46 ||
+        head[4] !== 0x2d
+      ) {
+        setError('This file is not a valid PDF.')
+        setPageCount(0)
+        setLoading(false)
+        loadedIdRef.current = loadKey
+        return { loaded: false, keepStream: false, invalid: true }
+      }
+      const pdf = await loadPdfStream(
+        { size: stream.size, readRange },
+        {
+          signal,
+          onStreamError: () => {
+            if (isCancelled()) return
+            setLoading(false)
+            setError('Streaming stopped. Retry to open this PDF again.')
+          },
+        },
+      )
+      if (isCancelled() || signal?.aborted) {
+        void pdf.destroy().catch(() => {})
+        return { loaded: false, keepStream: false, invalid: false }
+      }
+      pdfRef.current = pdf
+      setPageCount(pdf.numPages)
+      setPage(Math.min(saved.page, Math.max(pdf.numPages - 1, 0)))
+      if (saved.fit) setFit(saved.fit)
+      setError(null)
+      setLoading(false)
+      loadedIdRef.current = loadKey
+      return { loaded: true, keepStream: true, invalid: false }
+    }
+
+    if (
+      !head ||
+      head.byteLength < 4 ||
+      head[0] !== 0x50 ||
+      head[1] !== 0x4b
+    ) {
+      setError('This file is not a valid CBZ archive.')
+      setPageCount(0)
+      setLoading(false)
+      loadedIdRef.current = loadKey
+      return { loaded: false, keepStream: false, invalid: true }
+    }
+    const archive = await openCbzStream(
+      { size: stream.size, readRange },
+      { signal },
+    )
+    if (isCancelled() || signal?.aborted) {
+      archive.dispose()
+      return { loaded: false, keepStream: false, invalid: false }
+    }
+    if (archive.entries.length === 0) {
+      archive.dispose()
+      setError('No images found in this CBZ file.')
+      setPageCount(0)
+      setLoading(false)
+      loadedIdRef.current = loadKey
+      return { loaded: false, keepStream: false, invalid: true }
+    }
+    cbzArchiveRef.current = archive
+    cbzPageShownRef.current = false
+    setCbzRevision((value) => value + 1)
+    setError(null)
+    setLoading(false)
+    setPageCount(archive.entries.length)
+    setPage(Math.min(saved.page, archive.entries.length - 1))
+    if (saved.fit) setFit(saved.fit)
+    loadedIdRef.current = loadKey
+    return { loaded: true, keepStream: true, invalid: false }
+  }
+
   useEffect(() => {
     const id = noteId
     if (!id || !loadKey) return
@@ -199,21 +402,50 @@ export function PagedDocumentEditor(props: EditorProps) {
     let cancelled = false
     let attempts = 0
     let contextTries = 0
-    if (native) setLoading(true)
+    let retryTimer: number | null = null
+    let skipStream = forceBytesLoadRef.current === loadKey
+    cleanupDocument()
+    const abort = new AbortController()
+    abortRef.current = abort
+    setCbzPage(null)
+    setCbzPageLoading(false)
+    setCbzPages([])
+    setPageCount(0)
+    if (native) {
+      setLoading(true)
+      setLoadingLabel(kind === 'cbz' ? 'Opening comic' : 'Opening PDF')
+      setError(null)
+    }
+
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer)
+        retryTimer = null
+      }
+    }
+    const schedule = (fn: () => Promise<void>, delay: number) => {
+      if (cancelled || retryTimer !== null) return
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null
+        if (!cancelled) void fn()
+      }, delay)
+    }
+    const fail = (message: string) => {
+      setLoading(false)
+      setError(message)
+      setPageCount(0)
+      loadedIdRef.current = loadKey
+    }
 
     const open = async () => {
       if (cancelled || loadedIdRef.current === loadKey) return
       if (!pluginContext) {
         contextTries += 1
         if (contextTries > 50) {
-          setLoading(false)
-          setError('The reader did not start. Reload this document.')
-          loadedIdRef.current = loadKey
+          fail('The reader did not start. Reload this document.')
           return
         }
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 150)
+        schedule(open, 150)
         return
       }
       if (!native) {
@@ -221,52 +453,208 @@ export function PagedDocumentEditor(props: EditorProps) {
         loadedIdRef.current = loadKey
         return
       }
-      const storage = await pluginContext.getCapability<NoteStorageCapability>(
-        'document-storage',
-      )
-      const saved = await readLocation(noteRef.current)
       try {
-        const bytes = await storage?.readBytes?.(id)
+        const storage = await pluginContext.getCapability<NoteStorageCapability>(
+          'document-storage',
+        )
         if (cancelled) return
-        if (bytes && bytes.byteLength > 0) {
-          loadedIdRef.current = loadKey
-          await loadBytes(bytes, saved)
+        const saved = await readLocation(noteRef.current)
+        if (cancelled) return
+
+        if (!skipStream && typeof storage?.openNativeStream === 'function') {
+          let stream: NativeFileStream | null = null
+          try {
+            stream = await storage.openNativeStream(id)
+          } catch {
+            stream = null
+          }
+          if (cancelled) {
+            try {
+              stream?.dispose()
+            } catch {
+              // Ignore.
+            }
+            return
+          }
+          if (hasStreamSource(stream)) {
+            streamRef.current = stream
+            let keepStream = false
+            try {
+              const result = await runStreamSource(
+                stream,
+                saved,
+                abort.signal,
+                () => cancelled,
+              )
+              keepStream = result.keepStream
+              if (result.loaded || result.invalid) return
+            } catch (err) {
+              if (
+                cancelled ||
+                abort.signal.aborted ||
+                (err instanceof Error && err.name === 'AbortError')
+              ) {
+                return
+              }
+              const message = err instanceof Error ? err.message : String(err)
+              if (message === 'This file is not a valid CBZ archive.') {
+                setError(message)
+                setPageCount(0)
+                setLoading(false)
+                loadedIdRef.current = loadKey
+                return
+              }
+            } finally {
+              if (!keepStream) disposeStream()
+            }
+            if (cancelled) return
+            // Stream failed before opening; fall back to the full byte path.
+            skipStream = true
+            setError(null)
+            setLoading(true)
+            setLoadingLabel(kind === 'cbz' ? 'Opening comic' : 'Opening PDF')
+          } else if (stream) {
+            try {
+              stream.dispose()
+            } catch {
+              // Ignore.
+            }
+            skipStream = true
+          }
+        }
+
+        try {
+          const bytes = await storage?.readBytes?.(id)
+          if (cancelled) return
+          if (bytes && bytes.byteLength > 0) {
+            loadedIdRef.current = loadKey
+            await loadBytes(bytes, saved, abort.signal)
+            return
+          }
+        } catch (err) {
+          if (cancelled) return
+          const message = err instanceof Error ? err.message : String(err)
+          attempts += 1
+          if (attempts < 40) {
+            schedule(open, 250)
+            return
+          }
+          fail(message)
           return
         }
+
+        attempts += 1
+        if (attempts < 40) {
+          schedule(open, 250)
+          return
+        }
+        fail(`Could not read this ${label}.`)
       } catch (err) {
+        if (cancelled) return
+        const message = err instanceof Error ? err.message : String(err)
         attempts += 1
-        if (native && attempts < 40) {
-          window.setTimeout(() => {
-            if (!cancelled) void open()
-          }, 250)
+        if (attempts < 40) {
+          schedule(open, 250)
           return
         }
-        setLoading(false)
-        setError(err instanceof Error ? err.message : String(err))
-        loadedIdRef.current = loadKey
-        return
+        fail(message)
       }
-      if (native && attempts < 40) {
-        attempts += 1
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 250)
-        return
-      }
-      setLoading(false)
-      setError(`Could not read this ${label}.`)
-      loadedIdRef.current = loadKey
     }
 
     void open()
     const stop = onPagedContext(() => {
-      if (!cancelled) void open()
+      if (!cancelled && loadedIdRef.current !== loadKey) void open()
     })
     return () => {
       cancelled = true
+      clearRetry()
+      abort.abort()
       stop()
+      if (abortRef.current === abort) abortRef.current = null
     }
-  }, [kind, label, loadBytes, loadKey, native, noteId])
+  }, [
+    cleanupDocument,
+    kind,
+    label,
+    loadBytes,
+    loadKey,
+    loadNonce,
+    native,
+    noteId,
+  ])
+
+  useEffect(() => {
+    const archive = cbzArchiveRef.current
+    if (kind !== 'cbz' || !archive || pageCount === 0) {
+      setCbzPageLoading(false)
+      return
+    }
+    let cancelled = false
+    const controller = new AbortController()
+    setCbzPageLoading(true)
+    void archive
+      .readPage(page, controller.signal)
+      .then((next) => {
+        if (cancelled) {
+          URL.revokeObjectURL(next.url)
+          return
+        }
+        const previous = cbzPageUrlRef.current
+        cbzPageUrlRef.current = next.url
+        if (previous) URL.revokeObjectURL(previous)
+        cbzPageShownRef.current = true
+        setCbzPage(next)
+        setError(null)
+        setCbzPageLoading(false)
+      })
+      .catch((err) => {
+        if (
+          cancelled ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          return
+        }
+        setCbzPageLoading(false)
+        setCbzPage(null)
+        // If the very first page cannot be decoded, fall back once to the
+        // full-file path (for example on browsers without deflate-raw).
+        if (
+          loadKey &&
+          !cbzPageShownRef.current &&
+          forceBytesLoadRef.current !== loadKey
+        ) {
+          forceBytesLoadRef.current = loadKey
+          loadedIdRef.current = null
+          setError(null)
+          setLoading(true)
+          setLoadingLabel('Opening comic')
+          setLoadNonce((value) => value + 1)
+          return
+        }
+        setError('Streaming stopped. Retry to open this comic again.')
+      })
+    return () => {
+      cancelled = true
+      controller.abort()
+    }
+  }, [cbzRevision, kind, loadKey, native, page, pageCount])
+
+  const handleRetry = useCallback(() => {
+    loadedIdRef.current = null
+    forceBytesLoadRef.current = null
+    cbzPageShownRef.current = false
+    cleanupDocument()
+    setCbzPage(null)
+    setCbzPageLoading(false)
+    setCbzPages([])
+    setPageCount(0)
+    setError(null)
+    if (native) {
+      setLoading(true)
+      setLoadingLabel(kind === 'cbz' ? 'Opening comic' : 'Opening PDF')
+    }
+    setLoadNonce((value) => value + 1)
+  }, [cleanupDocument, kind, native])
 
   useEffect(() => {
     const pdf = pdfRef.current
@@ -275,7 +663,28 @@ export function PagedDocumentEditor(props: EditorProps) {
     if (!pdf || !canvas || kind !== 'pdf' || pageCount === 0) return
     const width = stage?.clientWidth || 800
     const height = stage?.clientHeight || 600
-    void renderPdfPage(pdf, page, canvas, width - 24, fit, height - 24)
+    let cancelled = false
+    void renderPdfPage(
+      pdf,
+      page,
+      canvas,
+      width - 24,
+      fit,
+      height - 24,
+    ).catch((err) => {
+      if (cancelled) return
+      if (
+        err instanceof Error &&
+        (err.name === 'AbortError' || err.name === 'RenderingCancelledException')
+      ) {
+        return
+      }
+      setLoading(false)
+      setError('Could not render this PDF page. Retry to open this PDF again.')
+    })
+    return () => {
+      cancelled = true
+    }
   }, [fit, kind, page, pageCount])
 
   useEffect(() => {
@@ -335,9 +744,114 @@ export function PagedDocumentEditor(props: EditorProps) {
       const storage = await pluginContext.getCapability<NoteStorageCapability>(
         'document-storage',
       )
-      const bytes = await storage?.readBytes?.(created.id)
-      if (bytes) {
-        await loadBytes(bytes, { page: 0, fit })
+      const saved: PagedLocation = { page: 0, fit }
+      let loaded = false
+      let invalid = false
+      if (typeof storage?.openNativeStream === 'function') {
+        let stream: NativeFileStream | null = null
+        try {
+          stream = await storage.openNativeStream(created.id)
+        } catch {
+          stream = null
+        }
+        if (hasStreamSource(stream)) {
+          streamRef.current = stream
+          let keepStream = false
+          const readRange = (
+            offset: number,
+            length: number,
+            signal?: AbortSignal,
+          ) => stream!.readRange!(offset, length, signal)
+          try {
+            const headLength = type === 'pdf' ? 5 : 4
+            const head = await readRange(0, Math.min(headLength, stream.size))
+            if (type === 'pdf') {
+              if (
+                !head ||
+                head.byteLength < 5 ||
+                head[0] !== 0x25 ||
+                head[1] !== 0x50 ||
+                head[2] !== 0x44 ||
+                head[3] !== 0x46 ||
+                head[4] !== 0x2d
+              ) {
+                invalid = true
+                setError('This file is not a valid PDF.')
+                setPageCount(0)
+                setLoading(false)
+              } else {
+                const pdf = await loadPdfStream(
+                  { size: stream.size, readRange },
+                  {
+                    onStreamError: () => {
+                      setLoading(false)
+                      setError('Streaming stopped. Retry to open this PDF again.')
+                    },
+                  },
+                )
+                pdfRef.current = pdf
+                keepStream = true
+                loaded = true
+                setPageCount(pdf.numPages)
+                setPage(Math.min(saved.page, Math.max(pdf.numPages - 1, 0)))
+                if (saved.fit) setFit(saved.fit)
+                setError(null)
+                setLoading(false)
+              }
+            } else if (
+              !head ||
+              head.byteLength < 4 ||
+              head[0] !== 0x50 ||
+              head[1] !== 0x4b
+            ) {
+              invalid = true
+              setError('This file is not a valid CBZ archive.')
+              setPageCount(0)
+              setLoading(false)
+            } else {
+              const archive = await openCbzStream({
+                size: stream.size,
+                readRange,
+              })
+              if (archive.entries.length === 0) {
+                archive.dispose()
+                invalid = true
+                setError('No images found in this CBZ file.')
+                setPageCount(0)
+                setLoading(false)
+              } else {
+                cbzArchiveRef.current = archive
+                keepStream = true
+                loaded = true
+                setCbzRevision((value) => value + 1)
+                setPageCount(archive.entries.length)
+                setPage(Math.min(saved.page, archive.entries.length - 1))
+                if (saved.fit) setFit(saved.fit)
+                setError(null)
+                setLoading(false)
+              }
+            }
+          } catch {
+            loaded = false
+          } finally {
+            if (!keepStream) disposeStream()
+          }
+        } else if (stream) {
+          try {
+            stream.dispose()
+          } catch {
+            // Ignore.
+          }
+        }
+      }
+      if (!loaded && !invalid) {
+        const bytes = await storage?.readBytes?.(created.id)
+        if (bytes) {
+          loaded = await loadBytes(bytes, saved)
+        } else {
+          setLoading(false)
+          setError(`Could not read this ${label}.`)
+        }
       }
       await pluginContext.executeCommand('document.open', { id: created.id })
     } catch (err) {
@@ -374,7 +888,7 @@ export function PagedDocumentEditor(props: EditorProps) {
   }
 
   const hasDocument = pageCount > 0
-  const currentCbz = cbzPages[page]
+  const currentCbz = cbzPage ?? cbzPages[page] ?? null
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-background text-foreground">
@@ -460,7 +974,18 @@ export function PagedDocumentEditor(props: EditorProps) {
           </div>
         )}
         {error && (
-          <div className="p-6 text-sm text-destructive">{error}</div>
+          <div className="flex flex-wrap items-center gap-3 p-6 text-sm text-destructive">
+            <span>{error}</span>
+            {native && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="rounded-md border border-border px-2 py-1 text-xs text-foreground hover:bg-muted"
+              >
+                Retry
+              </button>
+            )}
+          </div>
         )}
         {!loading && !hasDocument && !error && (
           <button
@@ -484,12 +1009,20 @@ export function PagedDocumentEditor(props: EditorProps) {
             <canvas ref={canvasRef} className="max-w-full shadow-sm" />
           </div>
         )}
+        {kind === 'cbz' && !currentCbz && cbzPageLoading && !loading && (
+          <div className="flex justify-center p-6 text-xs text-muted-foreground">
+            Loading page...
+          </div>
+        )}
         {kind === 'cbz' && currentCbz && (
           <div className="flex justify-center p-3">
             <img
               src={currentCbz.url}
               alt={currentCbz.name}
-              className={fit === 'page' ? 'max-h-full max-w-full object-contain' : 'h-auto w-full'}
+              className={
+                (fit === 'page' ? 'max-h-full max-w-full object-contain' : 'h-auto w-full') +
+                (cbzPageLoading ? ' opacity-60' : '')
+              }
             />
           </div>
         )}
