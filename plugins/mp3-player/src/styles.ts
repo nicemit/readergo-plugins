@@ -762,6 +762,19 @@ export const MP3_PLAYER_CSS = `
   padding: 0;
 }
 
+.rg-mp3-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 1.75rem;
+  background: hsl(var(--background) / 0.72);
+  backdrop-filter: blur(8px);
+}
+
 .rg-mp3-empty {
   display: flex;
   flex: 1;
@@ -854,6 +867,11 @@ export const MP3_PLAYER_CSS = `
   left: 50%;
   bottom: 0.85rem;
   z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.55rem;
   max-width: min(520px, calc(100% - 1.5rem));
   margin: 0;
   padding: 0.5rem 0.8rem;
@@ -867,6 +885,24 @@ export const MP3_PLAYER_CSS = `
   backdrop-filter: blur(10px);
   transform: translateX(-50%);
   box-shadow: 0 10px 26px -16px rgb(0 0 0 / 0.4);
+}
+
+.rg-mp3-retry {
+  height: 1.55rem;
+  padding: 0 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.65rem;
+  font-weight: 650;
+  cursor: pointer;
+  opacity: 0.9;
+  transition: opacity 140ms ease;
+}
+
+.rg-mp3-retry:hover {
+  opacity: 1;
 }
 
 .rg-mp3-editor button:focus-visible,

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   EditorProps,
+  NativeFileStream,
   NoteStorageCapability,
   PluginContext,
 } from '@readergo/plugin-sdk'
@@ -58,6 +59,33 @@ function trackTitle(note: CurrentNote | null | undefined): string {
   return title || TITLE_FALLBACK
 }
 
+function parseMetadataBytes(bytes: ArrayBuffer): {
+  metadata: Mp3Metadata | null
+  artworkUrl: string | null
+} {
+  let metadata: Mp3Metadata | null = null
+  try {
+    const result = parseId3Metadata(bytes)
+    metadata = Object.keys(result).length > 0 ? result : null
+  } catch {
+    metadata = null
+  }
+
+  let artworkUrl: string | null = null
+  const artwork = metadata?.artwork
+  if (artwork?.bytes?.byteLength) {
+    try {
+      const artBlob = new Blob([new Uint8Array(artwork.bytes)], {
+        type: artwork.mimeType || 'image/jpeg',
+      })
+      artworkUrl = URL.createObjectURL(artBlob)
+    } catch {
+      artworkUrl = null
+    }
+  }
+  return { metadata, artworkUrl }
+}
+
 export function Mp3DocumentEditor(props: EditorProps) {
   const note = props.currentNote as CurrentNote | null | undefined
   const [settings, updateSettings] = useMp3Settings()
@@ -69,53 +97,58 @@ export function Mp3DocumentEditor(props: EditorProps) {
   const [loadingLabel, setLoadingLabel] = useState('Opening MP3')
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const [loadNonce, setLoadNonce] = useState(0)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const loadedIdRef = useRef<string | null>(null)
+  const streamRef = useRef<NativeFileStream | null>(null)
+  const blobAudioUrlRef = useRef<string | null>(null)
+  const fallbackTriedRef = useRef<string | null>(null)
+  const forceBytesLoadRef = useRef<string | null>(null)
+  const loadKeyRef = useRef<string | null>(null)
   const noteRef = useRef(note)
   noteRef.current = note
 
   const title = trackTitle(note)
-  const showAudioBytes = useCallback((bytes: ArrayBuffer) => {
-    let parsed: Mp3Metadata | null = null
+
+  const disposeStream = useCallback(() => {
+    const stream = streamRef.current
+    streamRef.current = null
     try {
-      const result = parseId3Metadata(bytes)
-      parsed = Object.keys(result).length > 0 ? result : null
+      stream?.dispose()
     } catch {
-      parsed = null
+      // Ignore provider cleanup failures on unmount/switch.
     }
-
-    let nextArtworkUrl: string | null = null
-    const artwork = parsed?.artwork
-    if (artwork?.bytes?.byteLength) {
-      try {
-        const artBlob = new Blob([new Uint8Array(artwork.bytes)], {
-          type: artwork.mimeType || 'image/jpeg',
-        })
-        nextArtworkUrl = URL.createObjectURL(artBlob)
-      } catch {
-        nextArtworkUrl = null
-      }
-    }
-
-    const blob = new Blob([bytes], { type: 'audio/mpeg' })
-    const url = URL.createObjectURL(blob)
-    setError(null)
-    setTrackMetadata(parsed)
-    setFileSize(bytes.byteLength)
-    setArtworkUrl(nextArtworkUrl)
-    setAudioUrl(url)
   }, [])
+
+  const releaseBlobAudioUrl = useCallback(() => {
+    const url = blobAudioUrlRef.current
+    blobAudioUrlRef.current = null
+    if (url) URL.revokeObjectURL(url)
+  }, [])
+
+  const showAudioBytes = useCallback(
+    (bytes: ArrayBuffer) => {
+      const { metadata: parsed, artworkUrl: nextArtworkUrl } =
+        parseMetadataBytes(bytes)
+
+      const blob = new Blob([bytes], { type: 'audio/mpeg' })
+      disposeStream()
+      releaseBlobAudioUrl()
+      const url = URL.createObjectURL(blob)
+      blobAudioUrlRef.current = url
+      setError(null)
+      setTrackMetadata(parsed)
+      setFileSize(bytes.byteLength)
+      setArtworkUrl(nextArtworkUrl)
+      setAudioUrl(url)
+    },
+    [disposeStream, releaseBlobAudioUrl],
+  )
 
   const noteId = note?.id || null
   const native = isNativeMp3(note)
   const loadKey = noteId ? `${noteId}:${native ? 'native' : 'empty'}` : null
-
-  useEffect(() => {
-    if (!audioUrl) return
-    return () => {
-      URL.revokeObjectURL(audioUrl)
-    }
-  }, [audioUrl])
+  loadKeyRef.current = loadKey
 
   useEffect(() => {
     if (!artworkUrl) return
@@ -125,13 +158,26 @@ export function Mp3DocumentEditor(props: EditorProps) {
   }, [artworkUrl])
 
   useEffect(() => {
+    return () => {
+      disposeStream()
+      releaseBlobAudioUrl()
+    }
+  }, [disposeStream, releaseBlobAudioUrl])
+
+  useEffect(() => {
     const id = noteId
-    if (!id || !loadKey) return
-    if (loadedIdRef.current === loadKey) return
+    const currentKey = loadKey
+    if (!id || !currentKey) return
+    if (loadedIdRef.current === currentKey) return
 
     let cancelled = false
-    let attempts = 0
+    let inFlight = false
+    let retryTimer: number | null = null
     let contextTries = 0
+    let byteAttempts = 0
+
+    disposeStream()
+    releaseBlobAudioUrl()
     setAudioUrl(null)
     setArtworkUrl(null)
     setTrackMetadata(null)
@@ -145,72 +191,225 @@ export function Mp3DocumentEditor(props: EditorProps) {
       setError(null)
     }
 
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer)
+        retryTimer = null
+      }
+    }
+
+    const schedule = (fn: () => Promise<void>, delay: number) => {
+      if (cancelled || retryTimer !== null) return
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null
+        if (!cancelled) void fn()
+      }, delay)
+    }
+
+    const finishError = (message: string) => {
+      setLoading(false)
+      setError(message)
+      loadedIdRef.current = currentKey
+    }
+
     const open = async () => {
-      if (cancelled || loadedIdRef.current === loadKey) return
-      if (!pluginContext) {
-        contextTries += 1
-        if (contextTries > 50) {
-          setLoading(false)
-          setError('The MP3 player did not start. Reload this document.')
-          loadedIdRef.current = loadKey
+      if (cancelled || inFlight || loadedIdRef.current === currentKey) return
+      inFlight = true
+      try {
+        if (!pluginContext) {
+          contextTries += 1
+          if (contextTries > 50) {
+            finishError('The MP3 player did not start. Reload this document.')
+            return
+          }
+          schedule(open, 150)
           return
         }
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 150)
-        return
-      }
-      if (!native) {
-        setLoading(false)
-        loadedIdRef.current = loadKey
-        return
-      }
-      try {
+        if (!native) {
+          setLoading(false)
+          loadedIdRef.current = currentKey
+          return
+        }
         const storage = await pluginContext.getCapability<NoteStorageCapability>(
           'document-storage',
         )
+        if (cancelled) return
+
+        const skipStream = forceBytesLoadRef.current === currentKey
+        if (!skipStream && typeof storage?.openNativeStream === 'function') {
+          let stream: NativeFileStream | null = null
+          try {
+            stream = await storage.openNativeStream(id)
+          } catch {
+            stream = null
+          }
+          if (cancelled) {
+            try {
+              stream?.dispose()
+            } catch {
+              // Ignore.
+            }
+            return
+          }
+          if (stream?.url) {
+            disposeStream()
+            releaseBlobAudioUrl()
+            streamRef.current = stream
+            fallbackTriedRef.current = null
+            setTrackMetadata(null)
+            setArtworkUrl(null)
+            setFileSize(
+              typeof stream.size === 'number' && stream.size >= 0
+                ? stream.size
+                : 0,
+            )
+            setLoading(true)
+            setLoadingLabel('Opening MP3')
+            setError(null)
+            loadedIdRef.current = currentKey
+            setAudioUrl(stream.url)
+
+            const metadataPromise = stream.readMetadataBytes?.()
+            if (metadataPromise) {
+              void metadataPromise
+                .then((metadataBytes) => {
+                  if (
+                    cancelled ||
+                    streamRef.current !== stream ||
+                    !metadataBytes ||
+                    metadataBytes.byteLength === 0
+                  ) {
+                    return
+                  }
+                  const display = parseMetadataBytes(metadataBytes)
+                  if (display.metadata) setTrackMetadata(display.metadata)
+                  if (display.artworkUrl) setArtworkUrl(display.artworkUrl)
+                })
+                .catch(() => {
+                  // Metadata is optional; streaming playback still works.
+                })
+            }
+            return
+          }
+        }
+
         const bytes = await storage?.readBytes?.(id)
         if (cancelled) return
         if (bytes && bytes.byteLength > 0) {
-          loadedIdRef.current = loadKey
+          loadedIdRef.current = currentKey
           showAudioBytes(bytes)
           setLoading(false)
           return
         }
-      } catch (err) {
-        attempts += 1
-        if (attempts < 40) {
-          window.setTimeout(() => {
-            if (!cancelled) void open()
-          }, 250)
+        byteAttempts += 1
+        if (byteAttempts < 40) {
+          schedule(open, 250)
           return
         }
-        setLoading(false)
-        setError(err instanceof Error ? err.message : String(err))
-        loadedIdRef.current = loadKey
-        return
+        finishError('Could not read this MP3 file.')
+      } catch (err) {
+        if (cancelled) return
+        byteAttempts += 1
+        if (byteAttempts < 40) {
+          schedule(open, 250)
+          return
+        }
+        finishError(err instanceof Error ? err.message : String(err))
+      } finally {
+        inFlight = false
       }
-      if (attempts < 40) {
-        attempts += 1
-        window.setTimeout(() => {
-          if (!cancelled) void open()
-        }, 250)
-        return
-      }
-      setLoading(false)
-      setError('Could not read this MP3 file.')
-      loadedIdRef.current = loadKey
     }
 
     void open()
     const stop = onMp3Context(() => {
-      if (!cancelled) void open()
+      if (!cancelled && !inFlight && loadedIdRef.current !== currentKey) {
+        void open()
+      }
     })
     return () => {
       cancelled = true
+      clearRetry()
       stop()
+      disposeStream()
+      releaseBlobAudioUrl()
     }
-  }, [loadKey, native, noteId, showAudioBytes])
+  }, [
+    loadKey,
+    native,
+    noteId,
+    loadNonce,
+    showAudioBytes,
+    disposeStream,
+    releaseBlobAudioUrl,
+  ])
+
+  const handleSourceReady = useCallback(() => {
+    setLoading(false)
+  }, [])
+
+  // A stream source that fails before playback starts falls back once to the
+  // byte path; a failure after playback starts stays visible with retry.
+  const handleSourceLoadError = useCallback(() => {
+    const key = loadKeyRef.current
+    if (!key) return
+    if (!streamRef.current) {
+      setLoading(false)
+      loadedIdRef.current = key
+      setError('Could not play this MP3 file.')
+      return
+    }
+    if (fallbackTriedRef.current === key) {
+      disposeStream()
+      releaseBlobAudioUrl()
+      setAudioUrl(null)
+      setLoading(false)
+      loadedIdRef.current = key
+      setError('Could not play this MP3 file.')
+      return
+    }
+    fallbackTriedRef.current = key
+    forceBytesLoadRef.current = key
+    loadedIdRef.current = null
+    disposeStream()
+    releaseBlobAudioUrl()
+    setAudioUrl(null)
+    setArtworkUrl(null)
+    setTrackMetadata(null)
+    setFileSize(0)
+    setLoading(true)
+    setLoadingLabel('Opening MP3')
+    setError(null)
+    setLoadNonce((value) => value + 1)
+  }, [disposeStream, releaseBlobAudioUrl])
+
+  const handlePlaybackError = useCallback((message: string) => {
+    setLoading(false)
+    if (streamRef.current && message === 'Could not play this MP3 file.') {
+      setError('Streaming stopped. Retry to play this MP3 again.')
+      return
+    }
+    setError(message)
+  }, [])
+
+  const handleRetry = useCallback(() => {
+    const key = loadKeyRef.current
+    if (!key) return
+    disposeStream()
+    releaseBlobAudioUrl()
+    loadedIdRef.current = null
+    fallbackTriedRef.current = null
+    forceBytesLoadRef.current = null
+    setAudioUrl(null)
+    setArtworkUrl(null)
+    setTrackMetadata(null)
+    setFileSize(0)
+    setError(null)
+    if (native) {
+      setLoading(true)
+      setLoadingLabel('Opening MP3')
+    }
+    setLoadNonce((value) => value + 1)
+  }, [disposeStream, releaseBlobAudioUrl, native])
 
   const processFile = async (file: File) => {
     if (!pluginContext) {
@@ -261,16 +460,42 @@ export function Mp3DocumentEditor(props: EditorProps) {
       setLoadingLabel('Opening MP3')
       if (created.id === noteRef.current?.id) {
         loadedIdRef.current = `${created.id}:native`
+        fallbackTriedRef.current = null
+        forceBytesLoadRef.current = null
         const storage = await pluginContext.getCapability<NoteStorageCapability>(
           'document-storage',
         )
-        const bytes = await storage?.readBytes?.(created.id)
-        if (bytes && bytes.byteLength > 0) {
-          showAudioBytes(bytes)
-        } else {
-          setError('Could not read this MP3 file.')
+        let stream: NativeFileStream | null = null
+        if (typeof storage?.openNativeStream === 'function') {
+          try {
+            stream = await storage.openNativeStream(created.id)
+          } catch {
+            stream = null
+          }
         }
-        setLoading(false)
+        if (stream?.url) {
+          disposeStream()
+          releaseBlobAudioUrl()
+          streamRef.current = stream
+          setTrackMetadata(null)
+          setArtworkUrl(null)
+          setFileSize(
+            typeof stream.size === 'number' && stream.size >= 0
+              ? stream.size
+              : file.size,
+          )
+          setError(null)
+          setLoading(true)
+          setAudioUrl(stream.url)
+        } else {
+          const bytes = await storage?.readBytes?.(created.id)
+          if (bytes && bytes.byteLength > 0) {
+            showAudioBytes(bytes)
+          } else {
+            setError('Could not read this MP3 file.')
+          }
+          setLoading(false)
+        }
       }
       await pluginContext.executeCommand('document.open', { id: created.id })
     } catch (err) {
@@ -365,28 +590,40 @@ export function Mp3DocumentEditor(props: EditorProps) {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
       >
-        {loading ? (
+        {audioUrl ? (
+          <>
+            <Mp3Player
+              audioUrl={audioUrl}
+              title={title}
+              metadata={trackMetadata}
+              artworkUrl={artworkUrl}
+              fileSize={fileSize}
+              autoplay={settings.autoplay}
+              visualizer={settings.visualizer}
+              visualizerStyle={settings.visualizerStyle}
+              onVisualizerStyleChange={(visualizerStyle) =>
+                updateSettings({ visualizerStyle })
+              }
+              onSourceReady={handleSourceReady}
+              onSourceLoadError={handleSourceLoadError}
+              onPlaybackError={handlePlaybackError}
+            />
+            {loading ? (
+              <div className="rg-mp3-loading-overlay" role="status">
+                <div className="rg-mp3-loader">
+                  <Disc3 className="rg-mp3-loader-icon" aria-hidden="true" />
+                  <span>{loadingLabel}...</span>
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : loading ? (
           <div className="rg-mp3-empty">
             <div className="rg-mp3-loader" role="status">
               <Disc3 className="rg-mp3-loader-icon" aria-hidden="true" />
               <span>{loadingLabel}...</span>
             </div>
           </div>
-        ) : audioUrl ? (
-          <Mp3Player
-            audioUrl={audioUrl}
-            title={title}
-            metadata={trackMetadata}
-            artworkUrl={artworkUrl}
-            fileSize={fileSize}
-            autoplay={settings.autoplay}
-            visualizer={settings.visualizer}
-            visualizerStyle={settings.visualizerStyle}
-            onVisualizerStyleChange={(visualizerStyle) =>
-              updateSettings({ visualizerStyle })
-            }
-            onPlaybackError={setError}
-          />
         ) : (
           <div className="rg-mp3-empty">
             <button
@@ -408,7 +645,16 @@ export function Mp3DocumentEditor(props: EditorProps) {
 
         {error ? (
           <p role="alert" className="rg-mp3-error">
-            {error}
+            <span>{error}</span>
+            {native ? (
+              <button
+                type="button"
+                className="rg-mp3-retry"
+                onClick={handleRetry}
+              >
+                Retry
+              </button>
+            ) : null}
           </p>
         ) : null}
       </div>

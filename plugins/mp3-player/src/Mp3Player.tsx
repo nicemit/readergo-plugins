@@ -44,6 +44,8 @@ export interface Mp3PlayerProps {
   visualizer?: boolean
   visualizerStyle?: VisualizerPreference
   onVisualizerStyleChange?: (style: VisualizerPreference) => void
+  onSourceReady?: () => void
+  onSourceLoadError?: () => void
   onPlaybackError?: (message: string) => void
 }
 
@@ -64,11 +66,14 @@ export function Mp3Player({
   visualizer = true,
   visualizerStyle = 'bars',
   onVisualizerStyleChange,
+  onSourceReady,
+  onSourceLoadError,
   onPlaybackError,
 }: Mp3PlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const playedSourceRef = useRef<string | null>(null)
+  const sourceStartedRef = useRef(false)
   const progressRef = useRef({ currentTime: 0, duration: 0 })
 
   const [isPlaying, setIsPlaying] = useState(false)
@@ -181,6 +186,7 @@ export function Mp3Player({
     setRepeat(false)
     setPlaybackRate(1)
     setVolumeOpen(false)
+    sourceStartedRef.current = false
   }, [audioUrl])
 
   useEffect(() => {
@@ -742,7 +748,9 @@ export function Mp3Player({
         onLoadedMetadata={(event) => {
           const next = event.currentTarget.duration
           setDurationValue(Number.isFinite(next) && next > 0 ? next : 0)
+          onSourceReady?.()
         }}
+        onCanPlay={() => onSourceReady?.()}
         onDurationChange={(event) => {
           const next = event.currentTarget.duration
           setDurationValue(Number.isFinite(next) && next > 0 ? next : 0)
@@ -751,13 +759,21 @@ export function Mp3Player({
           setTimeValue(event.currentTarget.currentTime || 0)
         }}
         onPlay={() => {
+          sourceStartedRef.current = true
           setIsPlaying(true)
           setAutoplayBlocked(false)
+        }}
+        onPlaying={() => {
+          sourceStartedRef.current = true
         }}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
         onError={() => {
           setIsPlaying(false)
+          if (!sourceStartedRef.current && onSourceLoadError) {
+            onSourceLoadError()
+            return
+          }
           onPlaybackError?.('Could not play this MP3 file.')
         }}
       />

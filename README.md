@@ -17,7 +17,7 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 - **TipTap Note Editor** (`readergo.editor.note`): Rich text notes with markdown, tables, and collapsible headings. This is the default note editor; it is not bundled in the host.
 - **Canvas** (`readergo.editor.canvas`): Structured infinite canvas for organizing documents.
 - **EPUB Reader** (`readergo.editor.epub`): Paginated e-reader with two-page desktop spreads, typography, atmospheres, search, bookmarks, and a chapter scrubber.
-- **MP3 Player** (`readergo.editor.mp3`): Minimal responsive `.mp3` music player with album art, ID3 metadata, multiple optional full-canvas visualizer styles (including random, switchable from settings or the player), seek, speed, volume and repeat controls. Autoplay on open and the visualizer are on by default and can be turned off in the plugin settings (Configure extensions) or from the player header.
+- **MP3 Player** (`readergo.editor.mp3`): Minimal responsive `.mp3` music player with album art, ID3 metadata, multiple optional full-canvas visualizer styles (including random, switchable from settings or the player), native streaming, seek, speed, volume and repeat controls. Autoplay on open and the visualizer are on by default and can be turned off in the plugin settings (Configure extensions) or from the player header.
 - **PDF and Comic Reader** (`readergo.editor.paged`): Paged reader for `.pdf` files and `.cbz` comic archives (a zip of page images). Fit width/page, keyboard navigation, and saved place in folder Spaces.
 - **Graph** (`readergo.editor.graph`): Interactive knowledge graph on an infinite canvas.
 - **Mindmap** (`readergo.editor.mindmap`): Tree-structured mind mapping with layouts, color, and SVG export.
