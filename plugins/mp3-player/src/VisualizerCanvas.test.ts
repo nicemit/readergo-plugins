@@ -188,13 +188,10 @@ describe('VisualizerCanvas', () => {
     await act(async () => {
       tick(800)
     })
-    // Guide orbits reveal the focus center and base radius.
-    expect(fakeCtx.arc.mock.calls[0]).toEqual([
-      140,
-      140,
-      124 * 0.86,
-      0,
-      Math.PI * 2,
-    ])
+    // The first ray starts on the ring just above the album art center.
+    const innerRadius = 124 * 0.95
+    expect(fakeCtx.moveTo.mock.calls[0][0]).toBe(140)
+    expect(fakeCtx.moveTo.mock.calls[0][1]).toBeCloseTo(140 - innerRadius, 5)
+    expect(fakeCtx.arc).not.toHaveBeenCalled()
   })
 })

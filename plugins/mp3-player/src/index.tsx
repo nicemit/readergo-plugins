@@ -14,9 +14,9 @@ const PLUGIN_ID = 'readergo.editor.mp3'
 const manifest = {
   id: PLUGIN_ID,
   name: 'MP3 Player',
-  version: '1.3.0',
+  version: '1.4.0',
   description:
-    'Plays .mp3 files in a clean player with album art, ID3 metadata, a radial spectrum visualizer, and custom controls.',
+    'Plays .mp3 files in a minimal responsive player with album art, ID3 metadata, a radial spectrum visualizer, and compact controls.',
   category: 'editor' as const,
   provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
   permissions: [],

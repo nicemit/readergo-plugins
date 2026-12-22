@@ -71,6 +71,9 @@ export function Mp3Player({
   const [muted, setMuted] = useState(false)
   const [repeat, setRepeat] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1)
+  const [volumeOpen, setVolumeOpen] = useState(false)
+  const volumeRef = useRef<HTMLDivElement | null>(null)
+  const lastPointerTypeRef = useRef<'touch' | 'other' | null>(null)
 
   const {
     mode: analyserMode,
@@ -140,6 +143,17 @@ export function Mp3Player({
   }, [artworkUrl])
 
   useEffect(() => {
+    if (!volumeOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!volumeRef.current?.contains(event.target as Node)) {
+        setVolumeOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [volumeOpen])
+
+  useEffect(() => {
     progressRef.current = { currentTime: 0, duration: 0 }
     setCurrentTime(0)
     setDuration(0)
@@ -150,6 +164,7 @@ export function Mp3Player({
     setMuted(false)
     setRepeat(false)
     setPlaybackRate(1)
+    setVolumeOpen(false)
   }, [audioUrl])
 
   useEffect(() => {
@@ -469,9 +484,6 @@ export function Mp3Player({
       <div className="rg-mp3-shell">
         <div className="rg-mp3-card">
           <div className="rg-mp3-visual">
-            <div className="rg-mp3-vinyl-wrap" aria-hidden="true">
-              <div className="rg-mp3-vinyl" />
-            </div>
             <div className="rg-mp3-cover-frame" ref={coverFrameRef}>
               {showArtwork && artworkUrl ? (
                 <img
@@ -511,14 +523,11 @@ export function Mp3Player({
             </div>
 
             {metadataTags.length > 0 ? (
-              <div className="rg-mp3-tags" aria-label="Track metadata">
-                {metadataTags.map((tag) => (
-                  <span className="rg-mp3-tag" key={tag.label}>
-                    <span className="rg-mp3-tag-label">{tag.label}</span>
-                    <span className="rg-mp3-tag-value">{tag.value}</span>
-                  </span>
-                ))}
-              </div>
+              <p className="rg-mp3-tags" aria-label="Track metadata">
+                {metadataTags
+                  .map((tag) => `${tag.label} ${tag.value}`)
+                  .join(' · ')}
+              </p>
             ) : null}
 
             <div className="rg-mp3-progress">
@@ -541,18 +550,30 @@ export function Mp3Player({
             </div>
 
             <div className="rg-mp3-controls">
-              <button
-                type="button"
-                className="rg-mp3-icon-button rg-mp3-skip"
-                aria-label={`Skip back ${SEEK_STEP_SECONDS} seconds`}
-                title={`Back ${SEEK_STEP_SECONDS}s`}
-                onClick={() => skipBy(-SEEK_STEP_SECONDS)}
-              >
-                <RotateCcw aria-hidden="true" />
-                <span className="rg-mp3-skip-label" aria-hidden="true">
-                  {SEEK_STEP_SECONDS}
-                </span>
-              </button>
+              <div className="rg-mp3-control-group">
+                <button
+                  type="button"
+                  className="rg-mp3-icon-button rg-mp3-repeat"
+                  aria-label="Repeat this track"
+                  aria-pressed={repeat}
+                  title={repeat ? 'Repeat one is on' : 'Repeat one'}
+                  onClick={toggleRepeat}
+                >
+                  <Repeat1 aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="rg-mp3-icon-button rg-mp3-skip"
+                  aria-label={`Skip back ${SEEK_STEP_SECONDS} seconds`}
+                  title={`Back ${SEEK_STEP_SECONDS}s`}
+                  onClick={() => skipBy(-SEEK_STEP_SECONDS)}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  <span className="rg-mp3-skip-label" aria-hidden="true">
+                    {SEEK_STEP_SECONDS}
+                  </span>
+                </button>
+              </div>
               <button
                 type="button"
                 className="rg-mp3-play"
@@ -566,29 +587,63 @@ export function Mp3Player({
                   <Play aria-hidden="true" fill="currentColor" />
                 )}
               </button>
-              <button
-                type="button"
-                className="rg-mp3-icon-button rg-mp3-skip"
-                aria-label={`Skip forward ${SEEK_STEP_SECONDS} seconds`}
-                title={`Forward ${SEEK_STEP_SECONDS}s`}
-                onClick={() => skipBy(SEEK_STEP_SECONDS)}
-              >
-                <RotateCw aria-hidden="true" />
-                <span className="rg-mp3-skip-label" aria-hidden="true">
-                  {SEEK_STEP_SECONDS}
-                </span>
-              </button>
+              <div className="rg-mp3-control-group">
+                <button
+                  type="button"
+                  className="rg-mp3-icon-button rg-mp3-skip"
+                  aria-label={`Skip forward ${SEEK_STEP_SECONDS} seconds`}
+                  title={`Forward ${SEEK_STEP_SECONDS}s`}
+                  onClick={() => skipBy(SEEK_STEP_SECONDS)}
+                >
+                  <RotateCw aria-hidden="true" />
+                  <span className="rg-mp3-skip-label" aria-hidden="true">
+                    {SEEK_STEP_SECONDS}
+                  </span>
+                </button>
+                <select
+                  className="rg-mp3-select rg-mp3-speed"
+                  aria-label="Playback speed"
+                  title="Playback speed"
+                  value={playbackRate}
+                  onChange={(event) =>
+                    handlePlaybackRateChange(Number(event.target.value))
+                  }
+                >
+                  {PLAYBACK_RATES.map((rate) => (
+                    <option key={rate} value={rate}>
+                      {rate}×
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="rg-mp3-lower">
-              <div className="rg-mp3-volume">
+              <div
+                className="rg-mp3-volume"
+                ref={volumeRef}
+                data-open={volumeOpen ? 'true' : 'false'}
+              >
                 <button
                   type="button"
                   className="rg-mp3-icon-button rg-mp3-volume-button"
                   aria-label={muted ? 'Unmute' : 'Mute'}
                   aria-pressed={muted}
+                  aria-controls="rg-mp3-volume-slider"
                   title={muted ? 'Unmute' : 'Mute'}
-                  onClick={toggleMute}
+                  onPointerDown={(event) => {
+                    lastPointerTypeRef.current =
+                      event.pointerType === 'touch' ? 'touch' : 'other'
+                  }}
+                  onClick={() => {
+                    const pointerType = lastPointerTypeRef.current
+                    lastPointerTypeRef.current = null
+                    if (pointerType === 'touch' && !volumeOpen) {
+                      setVolumeOpen(true)
+                      return
+                    }
+                    toggleMute()
+                  }}
                 >
                   <VolumeIcon aria-hidden="true" />
                 </button>
@@ -596,6 +651,7 @@ export function Mp3Player({
                   <input
                     type="range"
                     className="rg-mp3-range"
+                    id="rg-mp3-volume-slider"
                     aria-label="Volume"
                     min={0}
                     max={1}
@@ -606,35 +662,6 @@ export function Mp3Player({
                       handleVolumeChange(Number(event.target.value))
                     }
                   />
-                </span>
-              </div>
-              <div className="rg-mp3-lower-actions">
-                <button
-                  type="button"
-                  className="rg-mp3-icon-button rg-mp3-repeat"
-                  aria-label="Repeat this track"
-                  aria-pressed={repeat}
-                  title={repeat ? 'Repeat one is on' : 'Repeat one'}
-                  onClick={toggleRepeat}
-                >
-                  <Repeat1 aria-hidden="true" />
-                </button>
-                <span className="rg-mp3-speed">
-                  <Gauge aria-hidden="true" />
-                  <select
-                    className="rg-mp3-select"
-                    aria-label="Playback speed"
-                    value={playbackRate}
-                    onChange={(event) =>
-                      handlePlaybackRateChange(Number(event.target.value))
-                    }
-                  >
-                    {PLAYBACK_RATES.map((rate) => (
-                      <option key={rate} value={rate}>
-                        {rate}×
-                      </option>
-                    ))}
-                  </select>
                 </span>
               </div>
             </div>
@@ -652,28 +679,21 @@ export function Mp3Player({
           <div className="rg-mp3-strip">
             <span className="rg-mp3-stat">
               <Clock aria-hidden="true" />
-              <span>Duration</span>
-              <strong>{formatDuration(duration)}</strong>
+              {formatDuration(duration)}
             </span>
             <span className="rg-mp3-stat">
               <HardDrive aria-hidden="true" />
-              <span>Size</span>
-              <strong>{formatFileSize(fileSize)}</strong>
+              {formatFileSize(fileSize)}
             </span>
             {bitrateKbps ? (
               <span className="rg-mp3-stat">
                 <Gauge aria-hidden="true" />
-                <span>Average bitrate</span>
-                <strong>~{bitrateKbps} kbps</strong>
+                ~{bitrateKbps} kbps
               </span>
             ) : null}
             <span className="rg-mp3-strip-hint">
               Space play/pause · ←/→ seek 5s · M mute
             </span>
-          </div>
-          <div className="rg-mp3-meta-row">
-            <span>Autoplay on open is {autoplay ? 'on' : 'off'}.</span>
-            <span>Local playback · no upload needed</span>
           </div>
         </div>
       </div>

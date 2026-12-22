@@ -1,7 +1,15 @@
 export const VISUALIZER_BAND_COUNT = 64
 export const VISUALIZER_FFT_SIZE = 1024
-/** Rays drawn on each half of the radial spectrum ring. */
+/** Maximum rays drawn on each half of the radial spectrum ring. */
 export const VISUALIZER_RAYS_PER_SIDE = 32
+
+/** Fewer rays on narrow screens keep the ring clean instead of dense. */
+export function visualizerRayCount(width: number): number {
+  if (!Number.isFinite(width)) return VISUALIZER_RAYS_PER_SIDE
+  if (width < 520) return 18
+  if (width < 900) return 24
+  return VISUALIZER_RAYS_PER_SIDE
+}
 
 export interface HslColor {
   h: number
@@ -221,7 +229,7 @@ function drawCenterGlow(
   intensity: number,
   energy: number,
 ): void {
-  const radius = focus.radius * 2.35
+  const radius = focus.radius * 1.9
   const gradient = ctx.createRadialGradient(
     focus.x,
     focus.y,
@@ -230,9 +238,9 @@ function drawCenterGlow(
     focus.y,
     radius,
   )
-  const baseAlpha = (palette.isDark ? 0.3 : 0.2) * intensity * (0.65 + energy * 0.5)
+  const baseAlpha = (palette.isDark ? 0.22 : 0.15) * intensity * (0.6 + energy * 0.45)
   gradient.addColorStop(0, hslaColor(palette.primary, baseAlpha, palette.isDark ? 8 : 2))
-  gradient.addColorStop(0.52, hslaColor(palette.blend, baseAlpha * 0.45, palette.isDark ? 8 : 2))
+  gradient.addColorStop(0.55, hslaColor(palette.blend, baseAlpha * 0.4, palette.isDark ? 8 : 2))
   gradient.addColorStop(1, hslaColor(palette.accent, 0))
   ctx.fillStyle = gradient
   ctx.fillRect(
@@ -241,21 +249,6 @@ function drawCenterGlow(
     radius * 2,
     radius * 2,
   )
-}
-
-function drawOrbit(
-  ctx: CanvasRenderingContext2D,
-  focus: VisualizerFocus,
-  radiusFactor: number,
-  color: HslColor,
-  alpha: number,
-  lineWidth: number,
-): void {
-  ctx.beginPath()
-  ctx.arc(focus.x, focus.y, focus.radius * radiusFactor, 0, Math.PI * 2)
-  ctx.strokeStyle = hslaColor(color, alpha)
-  ctx.lineWidth = lineWidth
-  ctx.stroke()
 }
 
 /**
@@ -288,28 +281,10 @@ export function drawVisualizerFrame(
   ctx.save()
   drawCenterGlow(ctx, focus, palette, intensity, energy)
 
-  // Quiet guide orbits keep the ring readable without extra clutter.
-  drawOrbit(
-    ctx,
-    focus,
-    0.86,
-    palette.primary,
-    (palette.isDark ? 0.14 : 0.1) * intensity,
-    1,
-  )
-  drawOrbit(
-    ctx,
-    focus,
-    1.42,
-    palette.blend,
-    (palette.isDark ? 0.08 : 0.06) * intensity,
-    1,
-  )
-
-  const rays = VISUALIZER_RAYS_PER_SIDE
+  const rays = visualizerRayCount(width)
   const innerRadius = focus.radius * 0.95
-  const maxRayLength = focus.radius * (0.52 + energy * 0.22)
-  const baseLineWidth = clamp(Math.min(width, height) / 300, 2, 5)
+  const maxRayLength = focus.radius * (0.42 + energy * 0.18)
+  const baseLineWidth = clamp(Math.min(width, height) / 380, 1.5, 3.5)
   const outlinePoints: Array<{ x: number; y: number }> = []
 
   for (const side of [1, -1] as const) {
@@ -327,8 +302,8 @@ export function drawVisualizerFrame(
       const y2 = focus.y + sin * (innerRadius + length)
 
       const alpha =
-        (palette.isDark ? 0.3 : 0.24) * intensity +
-        band * (palette.isDark ? 0.5 : 0.42) * (live ? 1 : 0.55)
+        (palette.isDark ? 0.26 : 0.2) * intensity +
+        band * (palette.isDark ? 0.42 : 0.34) * (live ? 1 : 0.55)
       ctx.beginPath()
       ctx.moveTo(x1, y1)
       ctx.lineTo(x2, y2)
@@ -354,10 +329,10 @@ export function drawVisualizerFrame(
   ctx.closePath()
   ctx.strokeStyle = hslaColor(
     palette.blend,
-    (palette.isDark ? 0.34 : 0.26) * intensity * (playing ? 1 : 0.8),
+    (palette.isDark ? 0.26 : 0.2) * intensity * (playing ? 1 : 0.8),
     palette.isDark ? 12 : 4,
   )
-  ctx.lineWidth = 1.4
+  ctx.lineWidth = 1.25
   ctx.lineJoin = 'round'
   ctx.stroke()
   ctx.restore()
