@@ -41,12 +41,12 @@ describe('Mp3SettingsPanel', () => {
     })
 
     const checkbox = container.querySelector(
-      'input[type="checkbox"][aria-label="Autoplay MP3 files when opened"]',
+      'input[type="checkbox"][aria-label="Autoplay audio files when opened"]',
     ) as HTMLInputElement
     expect(checkbox).toBeTruthy()
     expect(checkbox.checked).toBe(true)
     expect(container.textContent).toContain(
-      'Autoplay is on. Opening an MP3 starts playback automatically.',
+      'Autoplay is on. Opening audio starts playback automatically.',
     )
 
     const visualizer = container.querySelector(
@@ -98,7 +98,7 @@ describe('Mp3SettingsPanel', () => {
       visualizerStyle: 'random',
     })
     expect(container.textContent).toContain(
-      'Autoplay is off. The MP3 player opens paused.',
+      'Autoplay is off. The audio player opens paused.',
     )
 
     await act(async () => {
@@ -130,7 +130,7 @@ describe('Mp3SettingsPanel', () => {
     })
 
     const checkbox = container.querySelector(
-      'input[type="checkbox"][aria-label="Autoplay MP3 files when opened"]',
+      'input[type="checkbox"][aria-label="Autoplay audio files when opened"]',
     ) as HTMLInputElement
     const visualizer = container.querySelector(
       'input[type="checkbox"][aria-label="Show sound visualizer"]',
@@ -142,7 +142,7 @@ describe('Mp3SettingsPanel', () => {
     expect(visualizer.checked).toBe(false)
     expect(style.value).toBe('waves')
     expect(container.textContent).toContain(
-      'Autoplay is off. The MP3 player opens paused.',
+      'Autoplay is off. The audio player opens paused.',
     )
     expect(container.textContent).toContain(
       'Visualizer is off. The player background stays calm.',

@@ -7,16 +7,20 @@ import {
 import { Music } from 'lucide-react'
 import { Mp3DocumentEditor, setMp3PluginContext } from './Mp3DocumentEditor'
 import { Mp3SettingsPanel } from './Mp3SettingsPanel'
-import { emptyMp3Document } from './types'
+import {
+  AUDIO_EXTENSIONS,
+  AUDIO_MIME_TYPES,
+  emptyMp3Document,
+} from './types'
 
 const PLUGIN_ID = 'readergo.editor.mp3'
 
 const manifest = {
   id: PLUGIN_ID,
   name: 'MP3 Player',
-  version: '1.7.0',
+  version: '1.8.0',
   description:
-    'Plays .mp3 files in a minimal responsive player with native streaming, album art, ID3 metadata, full-canvas visualizer styles, and compact controls.',
+    'Plays MP3, M4A, WAV, OGG, OGA, Opus, and FLAC audio files in a minimal responsive player with native streaming, album art, ID3 metadata, full-canvas visualizer styles, and compact controls.',
   category: 'editor' as const,
   provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
   permissions: [],
@@ -38,10 +42,10 @@ export default definePlugin({
 
     await context.registerDocumentType({
       type: 'mp3',
-      label: 'MP3 Audio',
+      label: 'Audio',
       icon: Music,
-      extensions: ['.mp3'],
-      mimeTypes: ['audio/mpeg', 'audio/mp3'],
+      extensions: [...AUDIO_EXTENSIONS],
+      mimeTypes: [...AUDIO_MIME_TYPES],
       editable: false,
       create: () => emptyMp3Document(),
     })
@@ -55,7 +59,7 @@ export default definePlugin({
 
     await context.registerCapability('activity-bar-item', {
       id: 'mp3-import',
-      label: 'Import MP3',
+      label: 'Import Audio',
       noteType: 'mp3',
       icon: Music,
       position: 'top',

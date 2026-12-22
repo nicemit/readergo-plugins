@@ -4,6 +4,7 @@ import manifest from '../manifest.json'
 import Mp3Plugin from './index'
 import { Mp3DocumentEditor, setMp3PluginContext } from './Mp3DocumentEditor'
 import { Mp3SettingsPanel } from './Mp3SettingsPanel'
+import { AUDIO_EXTENSIONS, AUDIO_MIME_TYPES } from './types'
 
 function registrationHarness() {
   const capabilities: Array<{ id: string; provider: any }> = []
@@ -30,7 +31,7 @@ describe('MP3 player plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.mp3',
       name: 'MP3 Player',
-      version: '1.7.0',
+      version: '1.8.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',
@@ -67,9 +68,9 @@ describe('MP3 player plugin registration', () => {
     const documentType = documentTypes[0]
     expect(documentType).toMatchObject({
       type: 'mp3',
-      label: 'MP3 Audio',
-      extensions: ['.mp3'],
-      mimeTypes: ['audio/mpeg', 'audio/mp3'],
+      label: 'Audio',
+      extensions: AUDIO_EXTENSIONS,
+      mimeTypes: AUDIO_MIME_TYPES,
       editable: false,
     })
     expect(typeof documentType.icon).toBe('object')
@@ -91,7 +92,7 @@ describe('MP3 player plugin registration', () => {
     )?.provider
     expect(activityItem).toMatchObject({
       id: 'mp3-import',
-      label: 'Import MP3',
+      label: 'Import Audio',
       noteType: 'mp3',
       position: 'top',
     })

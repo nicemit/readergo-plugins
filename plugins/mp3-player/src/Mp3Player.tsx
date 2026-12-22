@@ -53,7 +53,7 @@ function playErrorMessage(error: unknown): string {
   const name = (error as { name?: string } | null)?.name
   if (name === 'NotAllowedError') return 'autoplay-blocked'
   if (name === 'AbortError') return ''
-  return 'Could not play this MP3 file.'
+  return 'Could not play this audio file.'
 }
 
 export function Mp3Player({
@@ -103,7 +103,7 @@ export function Mp3Player({
     [audioUrl, visualizerStyle],
   )
 
-  const displayTitle = metadata?.title || title || 'MP3 Audio'
+  const displayTitle = metadata?.title || title || 'Audio'
   const artistName = metadata?.artist || 'Unknown artist'
   const albumLine = [
     metadata?.album,
@@ -475,7 +475,7 @@ export function Mp3Player({
       data-visualizer-style={resolvedVisualizerStyle}
       tabIndex={0}
       role="region"
-      aria-label="MP3 player"
+      aria-label="Audio player"
       onPointerDown={() => ensureStarted()}
       onKeyDown={handleKeyDown}
     >
@@ -520,7 +520,7 @@ export function Mp3Player({
                 <div className="rg-mp3-cover-fallback" aria-hidden="true">
                   <span className="rg-mp3-cover-rings" />
                   <Music />
-                  <span className="rg-mp3-cover-caption">MP3 Audio</span>
+                  <span className="rg-mp3-cover-caption">Audio</span>
                 </div>
               )}
             </div>
@@ -533,7 +533,7 @@ export function Mp3Player({
                 Now playing
               </span>
               {sourceLabel ? (
-                <span className="rg-mp3-source" title="Embedded MP3 tags">
+                <span className="rg-mp3-source" title="Embedded audio tags">
                   {sourceLabel}
                 </span>
               ) : null}
@@ -774,7 +774,7 @@ export function Mp3Player({
             onSourceLoadError()
             return
           }
-          onPlaybackError?.('Could not play this MP3 file.')
+          onPlaybackError?.('Could not play this audio file.')
         }}
       />
     </div>
