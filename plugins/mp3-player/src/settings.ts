@@ -1,13 +1,26 @@
+import {
+  isVisualizerStyle,
+  type VisualizerPreference,
+} from './visualizer'
+
 export const MP3_SETTINGS_STORAGE_KEY = 'readergo:mp3-player:settings'
+
+export type Mp3VisualizerPreference = VisualizerPreference
 
 export type Mp3PlayerSettings = {
   autoplay: boolean
   visualizer: boolean
+  visualizerStyle: Mp3VisualizerPreference
 }
 
 export const DEFAULT_MP3_SETTINGS: Mp3PlayerSettings = {
   autoplay: true,
   visualizer: true,
+  visualizerStyle: 'bars',
+}
+
+function isVisualizerPreference(value: unknown): value is Mp3VisualizerPreference {
+  return value === 'random' || isVisualizerStyle(value)
 }
 
 const listeners = new Set<() => void>()
@@ -18,6 +31,7 @@ export function parseMp3Settings(raw: string | null | undefined): Mp3PlayerSetti
     const parsed = JSON.parse(raw) as {
       autoplay?: unknown
       visualizer?: unknown
+      visualizerStyle?: unknown
     } | null
     if (!parsed || typeof parsed !== 'object') {
       return { ...DEFAULT_MP3_SETTINGS }
@@ -31,6 +45,9 @@ export function parseMp3Settings(raw: string | null | undefined): Mp3PlayerSetti
         typeof parsed.visualizer === 'boolean'
           ? parsed.visualizer
           : DEFAULT_MP3_SETTINGS.visualizer,
+      visualizerStyle: isVisualizerPreference(parsed.visualizerStyle)
+        ? parsed.visualizerStyle
+        : DEFAULT_MP3_SETTINGS.visualizerStyle,
     }
   } catch {
     return { ...DEFAULT_MP3_SETTINGS }
@@ -56,6 +73,9 @@ export function saveMp3Settings(settings: Mp3PlayerSettings): void {
         JSON.stringify({
           autoplay: settings.autoplay !== false,
           visualizer: settings.visualizer !== false,
+          visualizerStyle: isVisualizerPreference(settings.visualizerStyle)
+            ? settings.visualizerStyle
+            : DEFAULT_MP3_SETTINGS.visualizerStyle,
         }),
       )
     } catch {
@@ -71,6 +91,12 @@ export function setMp3Autoplay(autoplay: boolean): void {
 
 export function setMp3Visualizer(visualizer: boolean): void {
   saveMp3Settings({ ...loadMp3Settings(), visualizer })
+}
+
+export function setMp3VisualizerStyle(
+  visualizerStyle: Mp3VisualizerPreference,
+): void {
+  saveMp3Settings({ ...loadMp3Settings(), visualizerStyle })
 }
 
 export function subscribeMp3Settings(listener: () => void): () => void {

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Clock,
   Gauge,
@@ -23,6 +23,11 @@ import {
 } from './metadata'
 import { useAudioAnalyser } from './useAudioAnalyser'
 import { VisualizerCanvas } from './VisualizerCanvas'
+import {
+  resolveVisualizerStyle,
+  type VisualizerPreference,
+  type VisualizerStyle,
+} from './visualizer'
 
 const SEEK_STEP_SECONDS = 10
 const KEYBOARD_SEEK_SECONDS = 5
@@ -36,6 +41,7 @@ export interface Mp3PlayerProps {
   fileSize: number
   autoplay: boolean
   visualizer?: boolean
+  visualizerStyle?: VisualizerPreference
   onPlaybackError?: (message: string) => void
 }
 
@@ -54,10 +60,10 @@ export function Mp3Player({
   fileSize,
   autoplay,
   visualizer = true,
+  visualizerStyle = 'bars',
   onPlaybackError,
 }: Mp3PlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const coverFrameRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const playedSourceRef = useRef<string | null>(null)
   const progressRef = useRef({ currentTime: 0, duration: 0 })
@@ -81,6 +87,13 @@ export function Mp3Player({
     contextRef,
     ensureStarted,
   } = useAudioAnalyser(audioRef, isPlaying, visualizer)
+
+  // "Random" picks one concrete style per opened track and keeps it stable
+  // across progress and volume re-renders.
+  const resolvedVisualizerStyle = useMemo<VisualizerStyle>(
+    () => resolveVisualizerStyle(visualizerStyle),
+    [audioUrl, visualizerStyle],
+  )
 
   const displayTitle = metadata?.title || title || 'MP3 Audio'
   const artistName = metadata?.artist || 'Unknown artist'
@@ -450,6 +463,7 @@ export function Mp3Player({
       data-playing={isPlaying ? 'true' : 'false'}
       data-visualizer={visualizer ? 'on' : 'off'}
       data-visualizer-mode={analyserMode}
+      data-visualizer-style={resolvedVisualizerStyle}
       tabIndex={0}
       role="region"
       aria-label="MP3 player"
@@ -464,7 +478,7 @@ export function Mp3Player({
           isPlaying={isPlaying}
           muted={muted}
           volume={volume}
-          focusRef={coverFrameRef}
+          style={resolvedVisualizerStyle}
         />
       ) : (
         <>
@@ -484,7 +498,7 @@ export function Mp3Player({
       <div className="rg-mp3-shell">
         <div className="rg-mp3-card">
           <div className="rg-mp3-visual">
-            <div className="rg-mp3-cover-frame" ref={coverFrameRef}>
+            <div className="rg-mp3-cover-frame">
               {showArtwork && artworkUrl ? (
                 <img
                   className="rg-mp3-cover"

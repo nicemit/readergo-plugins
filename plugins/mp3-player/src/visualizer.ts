@@ -1,14 +1,40 @@
 export const VISUALIZER_BAND_COUNT = 64
 export const VISUALIZER_FFT_SIZE = 1024
-/** Maximum rays drawn on each half of the radial spectrum ring. */
-export const VISUALIZER_RAYS_PER_SIDE = 32
 
-/** Fewer rays on narrow screens keep the ring clean instead of dense. */
-export function visualizerRayCount(width: number): number {
-  if (!Number.isFinite(width)) return VISUALIZER_RAYS_PER_SIDE
-  if (width < 520) return 18
-  if (width < 900) return 24
-  return VISUALIZER_RAYS_PER_SIDE
+export const VISUALIZER_STYLES = ['bars', 'waves', 'aurora', 'particles'] as const
+export type VisualizerStyle = (typeof VISUALIZER_STYLES)[number]
+export type VisualizerPreference = VisualizerStyle | 'random'
+
+export const VISUALIZER_STYLE_OPTIONS: ReadonlyArray<{
+  value: VisualizerPreference
+  label: string
+}> = [
+  { value: 'bars', label: 'Spectrum bars' },
+  { value: 'waves', label: 'Flowing waves' },
+  { value: 'aurora', label: 'Aurora ribbons' },
+  { value: 'particles', label: 'Floating particles' },
+  { value: 'random', label: 'Random per track' },
+]
+
+export function isVisualizerStyle(value: unknown): value is VisualizerStyle {
+  return (
+    typeof value === 'string' &&
+    (VISUALIZER_STYLES as readonly string[]).includes(value)
+  )
+}
+
+export function resolveVisualizerStyle(
+  preference: VisualizerPreference | undefined,
+  random: () => number = Math.random,
+): VisualizerStyle {
+  if (isVisualizerStyle(preference)) return preference
+  if (preference === 'random') {
+    const index = Math.floor(random() * VISUALIZER_STYLES.length)
+    return VISUALIZER_STYLES[
+      Math.max(0, Math.min(VISUALIZER_STYLES.length - 1, index))
+    ]
+  }
+  return 'bars'
 }
 
 export interface HslColor {
@@ -25,17 +51,11 @@ export interface VisualizerPalette {
   isDark: boolean
 }
 
-/** Center and base radius of the radial spectrum, in canvas pixels. */
-export interface VisualizerFocus {
-  x: number
-  y: number
-  radius: number
-}
-
 export interface VisualizerFrameInput {
   bands: Float32Array
   palette: VisualizerPalette
-  focus: VisualizerFocus
+  /** Which full-background artwork style to draw. */
+  style: VisualizerStyle
   /** Seconds. Keep fixed when reduced motion is preferred. */
   time: number
   /** True while audio is audibly playing and live analysis is available. */
@@ -55,6 +75,10 @@ function clamp(value: number, min: number, max: number): number {
 
 function clamp01(value: number): number {
   return clamp(value, 0, 1)
+}
+
+function fract(value: number): number {
+  return value - Math.floor(value)
 }
 
 export function parseHslVariable(raw: string | null | undefined): HslColor | null {
@@ -215,47 +239,285 @@ function averageRange(bands: Float32Array, start: number, end: number): number {
 }
 
 function bandColor(palette: VisualizerPalette, t: number): HslColor {
-  // Bass (t near 1) leans accent, treble (t near 0) leans primary.
-  if (t < 0.5) {
-    return mixHsl(palette.primary, palette.blend, t * 2)
-  }
+  if (t < 0.5) return mixHsl(palette.primary, palette.blend, t * 2)
   return mixHsl(palette.blend, palette.accent, (t - 0.5) * 2)
 }
 
-function drawCenterGlow(
+const WAVE_LAYERS = [
+  {
+    base: 0.24,
+    thickness: 0.13,
+    amp: 0.085,
+    freq: 0.92,
+    speed: 0.11,
+    phase: 0.3,
+    bandShift: 0.02,
+    bandSpan: 0.85,
+  },
+  {
+    base: 0.46,
+    thickness: 0.15,
+    amp: 0.1,
+    freq: 1.18,
+    speed: -0.09,
+    phase: 2.1,
+    bandShift: 0.18,
+    bandSpan: 0.8,
+  },
+  {
+    base: 0.68,
+    thickness: 0.12,
+    amp: 0.08,
+    freq: 1.42,
+    speed: 0.13,
+    phase: 4.2,
+    bandShift: 0.32,
+    bandSpan: 0.75,
+  },
+] as const
+
+function drawBars(
   ctx: CanvasRenderingContext2D,
-  focus: VisualizerFocus,
-  palette: VisualizerPalette,
-  intensity: number,
+  width: number,
+  height: number,
+  input: VisualizerFrameInput,
   energy: number,
+  intensity: number,
 ): void {
-  const radius = focus.radius * 1.9
-  const gradient = ctx.createRadialGradient(
-    focus.x,
-    focus.y,
-    focus.radius * 0.1,
-    focus.x,
-    focus.y,
-    radius,
+  const { bands, palette, live } = input
+  const count = width < 520 ? 32 : width < 900 ? 46 : 62
+  const step = width / count
+  const barWidth = clamp(step * 0.42, 1.2, 4.5)
+  const maxLength = height * (0.2 + energy * 0.12)
+  for (let i = 0; i < count; i += 1) {
+    const t = count > 1 ? i / (count - 1) : 0
+    const band = sampleBand(bands, t * (bands.length - 1))
+    const x = (i + 0.5) * step
+    const length = maxLength * (0.32 + band * (live ? 1.05 : 0.75))
+    const alpha =
+      (palette.isDark ? 0.24 : 0.18) * intensity +
+      band * (palette.isDark ? 0.44 : 0.34) * (live ? 1 : 0.55)
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, length)
+    ctx.strokeStyle = hslaColor(
+      bandColor(palette, 1 - t),
+      alpha,
+      palette.isDark ? 10 : 4,
+    )
+    ctx.lineWidth = barWidth + band * barWidth
+    ctx.lineCap = 'round'
+    ctx.stroke()
+  }
+}
+
+function drawWaves(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  input: VisualizerFrameInput,
+  energy: number,
+  intensity: number,
+): void {
+  const { bands, palette, live, time } = input
+  const lines = width < 520 ? 3 : 4
+  const points = width < 520 ? 36 : 64
+  const gradient = ctx.createLinearGradient(0, 0, width, 0)
+  const baseAlpha = (palette.isDark ? 0.36 : 0.27) * intensity
+  gradient.addColorStop(
+    0,
+    hslaColor(palette.primary, baseAlpha, palette.isDark ? 10 : 4),
   )
-  const baseAlpha = (palette.isDark ? 0.22 : 0.15) * intensity * (0.6 + energy * 0.45)
-  gradient.addColorStop(0, hslaColor(palette.primary, baseAlpha, palette.isDark ? 8 : 2))
-  gradient.addColorStop(0.55, hslaColor(palette.blend, baseAlpha * 0.4, palette.isDark ? 8 : 2))
-  gradient.addColorStop(1, hslaColor(palette.accent, 0))
-  ctx.fillStyle = gradient
-  ctx.fillRect(
-    focus.x - radius,
-    focus.y - radius,
-    radius * 2,
-    radius * 2,
+  gradient.addColorStop(
+    0.5,
+    hslaColor(palette.blend, baseAlpha, palette.isDark ? 10 : 4),
   )
+  gradient.addColorStop(
+    1,
+    hslaColor(palette.accent, baseAlpha, palette.isDark ? 10 : 4),
+  )
+
+  for (let line = 0; line < lines; line += 1) {
+    const lane = lines > 1 ? line / (lines - 1) : 0.5
+    const baseline = height * (0.2 + lane * 0.58)
+    const amplitude =
+      height *
+      (0.032 + energy * 0.016) *
+      (line === 0 || line === lines - 1 ? 0.72 : 1)
+    const speed = (0.18 + line * 0.05) * (line % 2 === 0 ? 1 : -1)
+    const phase = line * 1.6
+
+    ctx.beginPath()
+    for (let i = 0; i <= points; i += 1) {
+      const u = i / points
+      const band = sampleBand(bands, u * (bands.length - 1))
+      const y =
+        baseline +
+        Math.sin(
+          u * Math.PI * 2 * (1.05 + line * 0.16) + time * speed + phase,
+        ) *
+          amplitude *
+          (0.55 + energy * 0.5) +
+        Math.cos(u * Math.PI * 2 * 1.7 - time * speed * 0.7 + phase) *
+          amplitude *
+          0.32 +
+        (band - 0.5) * amplitude * (live ? 2.1 : 1.1)
+      const x = u * width
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.strokeStyle = gradient
+    ctx.globalAlpha = line === 0 || line === lines - 1 ? 0.7 : 1
+    ctx.lineWidth = 1.4 + (line === 1 || line === 2 ? energy * 0.9 : 0)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+}
+
+function drawAurora(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  input: VisualizerFrameInput,
+  energy: number,
+  intensity: number,
+): void {
+  const { bands, palette, live, time } = input
+  const points = width < 520 ? 40 : 72
+
+  const colors = [palette.primary, palette.blend, palette.accent]
+
+  for (let layer = 0; layer < WAVE_LAYERS.length; layer += 1) {
+    const spec = WAVE_LAYERS[layer]
+    const color = colors[layer % colors.length]
+    const xs: number[] = []
+    const tops: number[] = []
+    const bottoms: number[] = []
+
+    for (let i = 0; i <= points; i += 1) {
+      const u = i / points
+      const band = sampleBand(
+        bands,
+        (spec.bandShift + u * spec.bandSpan) * (bands.length - 1),
+      )
+      const wave =
+        Math.sin(u * Math.PI * 2 * spec.freq + time * spec.speed + spec.phase) *
+          spec.amp *
+          height *
+          (0.62 + energy * 0.45) +
+        Math.sin(
+          u * Math.PI * 4.2 * spec.freq -
+            time * spec.speed * 1.3 +
+            spec.phase * 1.6,
+        ) *
+          spec.amp *
+          height *
+          0.22
+      const top =
+        spec.base * height +
+        wave -
+        band * height * spec.amp * (live ? 1.15 : 0.65)
+      const thickness =
+        height * spec.thickness * (0.55 + band * (live ? 0.95 : 0.45))
+      xs.push(u * width)
+      tops.push(top)
+      bottoms.push(top + thickness)
+    }
+
+    ctx.beginPath()
+    ctx.moveTo(xs[0], tops[0])
+    for (let i = 1; i < xs.length; i += 1) ctx.lineTo(xs[i], tops[i])
+    for (let i = xs.length - 1; i >= 0; i -= 1) {
+      ctx.lineTo(xs[i], bottoms[i])
+    }
+    ctx.closePath()
+
+    const minY = Math.min(...tops)
+    const maxY = Math.max(...bottoms)
+    const fill = ctx.createLinearGradient(0, minY, 0, maxY)
+    const alpha = (palette.isDark ? 0.24 : 0.17) * intensity
+    fill.addColorStop(0, hslaColor(color, alpha, palette.isDark ? 10 : 4))
+    fill.addColorStop(0.55, hslaColor(color, alpha * 0.58, palette.isDark ? 10 : 4))
+    fill.addColorStop(1, hslaColor(color, alpha * 0.08, palette.isDark ? 10 : 4))
+    ctx.fillStyle = fill
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.moveTo(xs[0], tops[0])
+    for (let i = 1; i < xs.length; i += 1) ctx.lineTo(xs[i], tops[i])
+    const crest = ctx.createLinearGradient(0, 0, width, 0)
+    const crestAlpha = (palette.isDark ? 0.34 : 0.24) * intensity
+    crest.addColorStop(
+      0,
+      hslaColor(palette.primary, crestAlpha * 0.5, palette.isDark ? 10 : 4),
+    )
+    crest.addColorStop(
+      0.5,
+      hslaColor(palette.blend, crestAlpha, palette.isDark ? 10 : 4),
+    )
+    crest.addColorStop(
+      1,
+      hslaColor(palette.accent, crestAlpha * 0.6, palette.isDark ? 10 : 4),
+    )
+    ctx.strokeStyle = crest
+    ctx.lineWidth = 1.25
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+  }
+}
+
+function drawParticles(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  input: VisualizerFrameInput,
+  energy: number,
+  intensity: number,
+): void {
+  const { bands, palette, live, time } = input
+  const count = width < 520 ? 28 : 48
+  const colors = [palette.primary, palette.blend, palette.accent]
+  const scale = width < 520 ? 0.86 : 1
+
+  for (let i = 0; i < count; i += 1) {
+    const fx = fract(Math.sin(i * 12.9898 + 4.07) * 24634.6345)
+    const fy = fract(Math.sin(i * 78.233 + 1.21) * 43758.5453)
+    const band = sampleBand(bands, fx * (bands.length - 1))
+    const driftX =
+      Math.sin(time * (0.07 + (i % 5) * 0.014) + i * 1.2) * width * 0.018
+    const driftY =
+      Math.cos(time * (0.06 + (i % 7) * 0.011) + i * 1.7) * height * 0.02 +
+      (band - 0.5) * height * 0.045
+    const x = fx * width + driftX
+    const y = fy * height + driftY
+    const baseRadius = (1.1 + (i % 5) * 0.7) * scale
+    const radius = baseRadius * (0.7 + band * (live ? 1.5 : 0.85))
+    const color = colors[i % colors.length]
+    const baseAlpha = (palette.isDark ? 0.26 : 0.2) * intensity
+    const alpha = clamp01(
+      baseAlpha + band * (palette.isDark ? 0.55 : 0.42) * (live ? 1 : 0.5),
+    )
+
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(1.4, radius * 3.2), 0, Math.PI * 2)
+    ctx.fillStyle = hslaColor(color, alpha * 0.18, palette.isDark ? 12 : 4)
+    ctx.fill()
+
+    ctx.beginPath()
+    ctx.arc(x, y, Math.max(0.7, radius), 0, Math.PI * 2)
+    ctx.fillStyle = hslaColor(color, alpha, palette.isDark ? 18 : 6)
+    ctx.fill()
+  }
 }
 
 /**
- * Paint the full-background radial spectrum artwork in CSS pixel coordinates.
- * A symmetric ring of frequency rays circles the album art: bass sits at the
- * bottom, treble at the top, mirrored left/right. The caller clears the
- * canvas and scales for device pixel ratio.
+ * Paint the full-background visualizer artwork in CSS pixel coordinates.
+ * No style depends on a fixed center: each composition spreads across the
+ * whole player canvas and adapts to its size. The caller clears the canvas
+ * and scales for device pixel ratio.
  */
 export function drawVisualizerFrame(
   ctx: CanvasRenderingContext2D,
@@ -264,76 +526,23 @@ export function drawVisualizerFrame(
   input: VisualizerFrameInput,
 ): void {
   if (!ctx || width <= 0 || height <= 0) return
-  const { bands, palette, focus: rawFocus, live, playing } = input
-  const focus: VisualizerFocus = {
-    x: clamp(rawFocus.x, -width * 0.25, width * 1.25),
-    y: clamp(rawFocus.y, -height * 0.25, height * 1.25),
-    radius: clamp(rawFocus.radius, 40, Math.min(width, height) * 0.55),
-  }
+  const { bands, style } = input
   const energy = clamp01(
     averageRange(bands, 0, 0.22) * 0.45 +
       averageRange(bands, 0.22, 0.62) * 0.35 +
       averageRange(bands, 0.62, 1) * 0.2,
   )
-  const average = averageRange(bands, 0, 1)
-  const intensity = (live ? 0.9 : 0.6) + energy * 0.45 + 0.05
+  const intensity = (input.live ? 0.9 : 0.6) + energy * 0.45 + 0.05
 
   ctx.save()
-  drawCenterGlow(ctx, focus, palette, intensity, energy)
-
-  const rays = visualizerRayCount(width)
-  const innerRadius = focus.radius * 0.95
-  const maxRayLength = focus.radius * (0.42 + energy * 0.18)
-  const baseLineWidth = clamp(Math.min(width, height) / 380, 1.5, 3.5)
-  const outlinePoints: Array<{ x: number; y: number }> = []
-
-  for (const side of [1, -1] as const) {
-    for (let i = 0; i < rays; i += 1) {
-      const t = i / (rays - 1)
-      // t = 0 at the top (treble), t = 1 at the bottom (bass).
-      const band = sampleBand(bands, (1 - t) * (bands.length - 1))
-      const angle = -Math.PI / 2 + side * t * Math.PI
-      const length = maxRayLength * (0.16 + band * (live ? 1.25 : 0.8))
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const x1 = focus.x + cos * innerRadius
-      const y1 = focus.y + sin * innerRadius
-      const x2 = focus.x + cos * (innerRadius + length)
-      const y2 = focus.y + sin * (innerRadius + length)
-
-      const alpha =
-        (palette.isDark ? 0.26 : 0.2) * intensity +
-        band * (palette.isDark ? 0.42 : 0.34) * (live ? 1 : 0.55)
-      ctx.beginPath()
-      ctx.moveTo(x1, y1)
-      ctx.lineTo(x2, y2)
-      ctx.strokeStyle = hslaColor(
-        bandColor(palette, t),
-        alpha,
-        palette.isDark ? 10 : 4,
-      )
-      ctx.lineWidth = baseLineWidth + band * baseLineWidth * 1.1
-      ctx.lineCap = 'round'
-      ctx.stroke()
-
-      outlinePoints.push({ x: x2, y: y2 })
-    }
+  if (style === 'waves') {
+    drawWaves(ctx, width, height, input, energy, intensity)
+  } else if (style === 'aurora') {
+    drawAurora(ctx, width, height, input, energy, intensity)
+  } else if (style === 'particles') {
+    drawParticles(ctx, width, height, input, energy, intensity)
+  } else {
+    drawBars(ctx, width, height, input, energy, intensity)
   }
-
-  // A single soft outline ties the rays into one clean spectral orb.
-  ctx.beginPath()
-  ctx.moveTo(outlinePoints[0].x, outlinePoints[0].y)
-  for (let i = 1; i < outlinePoints.length; i += 1) {
-    ctx.lineTo(outlinePoints[i].x, outlinePoints[i].y)
-  }
-  ctx.closePath()
-  ctx.strokeStyle = hslaColor(
-    palette.blend,
-    (palette.isDark ? 0.26 : 0.2) * intensity * (playing ? 1 : 0.8),
-    palette.isDark ? 12 : 4,
-  )
-  ctx.lineWidth = 1.25
-  ctx.lineJoin = 'round'
-  ctx.stroke()
   ctx.restore()
 }

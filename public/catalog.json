@@ -552,17 +552,17 @@
     {
       "id": "readergo.editor.mp3",
       "name": "MP3 Player",
-      "description": "Plays .mp3 files in a minimal responsive player with album art, ID3 metadata, a radial spectrum visualizer, and compact controls.",
+      "description": "Plays .mp3 files in a minimal responsive player with album art, ID3 metadata, multiple sound visualizer styles including random, and compact controls.",
       "category": "editor",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "extension-slot"
       ],
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "7b2ea6063f241d7e",
-      "hash": "7b2ea6063f241d7e"
+      "bundleHash": "f5328cac38e99ba8",
+      "hash": "f5328cac38e99ba8"
     },
     {
       "id": "readergo.theme.newsprint",

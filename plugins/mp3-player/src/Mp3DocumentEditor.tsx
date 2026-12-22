@@ -381,6 +381,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
             fileSize={fileSize}
             autoplay={settings.autoplay}
             visualizer={settings.visualizer}
+            visualizerStyle={settings.visualizerStyle}
             onPlaybackError={setError}
           />
         ) : (

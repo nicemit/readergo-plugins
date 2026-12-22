@@ -509,6 +509,7 @@ describe('Mp3DocumentEditor', () => {
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
       autoplay: false,
       visualizer: true,
+      visualizerStyle: 'bars',
     })
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(
@@ -547,6 +548,7 @@ describe('Mp3DocumentEditor', () => {
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
       autoplay: true,
       visualizer: false,
+      visualizerStyle: 'bars',
     })
 
     await act(async () => {
@@ -558,7 +560,49 @@ describe('Mp3DocumentEditor', () => {
     expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
       autoplay: true,
       visualizer: true,
+      visualizerStyle: 'bars',
     })
+  })
+
+  it('uses the saved visualizer style and resolves random per track', async () => {
+    window.localStorage.setItem(
+      MP3_SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        autoplay: true,
+        visualizer: true,
+        visualizerStyle: 'bars',
+      }),
+    )
+    await renderEditor(nativeNote)
+    expect(
+      container
+        .querySelector('.rg-mp3-player')
+        ?.getAttribute('data-visualizer-style'),
+    ).toBe('bars')
+
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(container)
+    window.localStorage.setItem(
+      MP3_SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        autoplay: true,
+        visualizer: true,
+        visualizerStyle: 'random',
+      }),
+    )
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6)
+    try {
+      await renderEditor(nativeNote)
+      expect(
+        container
+          .querySelector('.rg-mp3-player')
+          ?.getAttribute('data-visualizer-style'),
+      ).toBe('aurora')
+    } finally {
+      random.mockRestore()
+    }
   })
 
   it('opens with the visualizer hidden when it is off in plugin settings', async () => {
