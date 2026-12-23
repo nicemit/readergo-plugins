@@ -22,7 +22,7 @@ const PLUGIN_ID = 'readergo.editor.video'
 const manifest = {
   id: PLUGIN_ID,
   name: 'Video Player',
-  version: '1.0.0',
+  version: '1.0.1',
   description:
     'Plays MP4, M4V, WebM, OGV, MOV, and MKV videos with native streaming, a cinema-style player, seek preview, speed, volume, loop, Picture-in-Picture, fullscreen, captions, frame capture, and ambient glow.',
   category: 'editor' as const,

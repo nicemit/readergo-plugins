@@ -35,6 +35,7 @@ import { VIDEO_PLAYER_CSS } from './styles'
 
 const NATIVE_FILE_SOURCE = 'native-file'
 const TITLE_FALLBACK = 'Video'
+const MAX_STREAM_FALLBACK_BYTES = 128 * 1024 * 1024
 
 type CurrentNote = NonNullable<EditorProps['currentNote']> & {
   metadata?: Record<string, unknown>
@@ -439,20 +440,25 @@ export function VideoDocumentEditor(props: EditorProps) {
   }, [])
 
   // A stream source that fails before playback starts falls back once to the
-  // byte path; a failure after playback starts stays visible with retry.
+  // byte path when the file is small enough to buffer; a failure after
+  // playback starts stays visible with retry.
   const handleSourceLoadError = useCallback(() => {
     const key = loadKeyRef.current
     if (!key) return
-    if (!streamRef.current) {
-      setLoading(false)
-      loadedIdRef.current = key
-      setError('Could not play this video file.')
-      return
-    }
-    if (fallbackTriedRef.current === key) {
+    const stream = streamRef.current
+    const streamSize =
+      typeof stream?.size === 'number' && stream.size > 0 ? stream.size : 0
+    if (
+      !stream ||
+      fallbackTriedRef.current === key ||
+      streamSize > MAX_STREAM_FALLBACK_BYTES
+    ) {
       disposeStream()
       releaseBlobUrl()
       setVideoUrl(null)
+      setHeaderFormat(null)
+      setFileSize(0)
+      setMimeType('')
       setSourceMode(null)
       setLoading(false)
       loadedIdRef.current = key

@@ -774,7 +774,7 @@ describe('VideoPlayer', () => {
     expect(seek.style.getPropertyValue('--rg-vp-buffered')).toBe('40%')
 
     await act(async () => {
-      video.dispatchEvent(new Event('play'))
+      video.dispatchEvent(new Event('playing'))
     })
     expect(onSourceLoadError).toHaveBeenCalledTimes(1)
     await act(async () => {
@@ -856,6 +856,25 @@ describe('VideoPlayer', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('reports unsupported video codecs when canplay has no video dimensions', async () => {
+    const onSourceReady = vi.fn()
+    const onPlaybackError = vi.fn()
+    await renderPlayer({
+      autoplay: false,
+      onSourceReady,
+      onPlaybackError,
+    })
+    const video = getVideo()
+    installMediaProps(video)
+    await act(async () => {
+      video.dispatchEvent(new Event('canplay'))
+    })
+    expect(onSourceReady).toHaveBeenCalledTimes(1)
+    expect(onPlaybackError).toHaveBeenCalledWith(
+      "This browser cannot play this video's codec or format.",
+    )
   })
 
   it('shows an error when fullscreen is rejected', async () => {
