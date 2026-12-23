@@ -61,10 +61,21 @@ export interface VideoPlayerProps {
   onPlaybackError?: (message: string) => void
 }
 
+const CODEC_ERROR_MESSAGE =
+  "This browser cannot play this video's codec or format."
+
 function playErrorMessage(error: unknown): string {
   const name = (error as { name?: string } | null)?.name
   if (name === 'NotAllowedError') return 'autoplay-blocked'
   if (name === 'AbortError') return ''
+  if (name === 'NotSupportedError') return CODEC_ERROR_MESSAGE
+  return 'Could not play this video.'
+}
+
+function mediaErrorMessage(video: HTMLVideoElement): string {
+  const code = video.error?.code
+  if (code === 4) return CODEC_ERROR_MESSAGE
+  if (code === 3) return 'This video could not be decoded by this browser.'
   return 'Could not play this video.'
 }
 
@@ -899,7 +910,13 @@ export function VideoPlayer({
           onClick={handleVideoClick}
           onDoubleClick={handleDoubleClick}
           onLoadedMetadata={handleLoadedMetadata}
-          onCanPlay={() => onSourceReady?.()}
+          onCanPlay={(event) => {
+            const video = event.currentTarget
+            onSourceReady?.()
+            if (video.videoWidth === 0 || video.videoHeight === 0) {
+              onPlaybackError?.(CODEC_ERROR_MESSAGE)
+            }
+          }}
           onDurationChange={(event) =>
             setDurationValue(event.currentTarget.duration)
           }
@@ -912,7 +929,6 @@ export function VideoPlayer({
           onSeeked={syncBuffered}
           onSeeking={syncBuffered}
           onPlay={() => {
-            sourceStartedRef.current = true
             setIsPlaying(true)
             setAutoplayBlocked(false)
           }}
@@ -925,13 +941,13 @@ export function VideoPlayer({
             setIsPlaying(false)
             setControlsVisible(true)
           }}
-          onError={() => {
+          onError={(event) => {
             setIsPlaying(false)
             if (!sourceStartedRef.current && onSourceLoadError) {
               onSourceLoadError()
               return
             }
-            onPlaybackError?.('Could not play this video.')
+            onPlaybackError?.(mediaErrorMessage(event.currentTarget))
           }}
         />
 

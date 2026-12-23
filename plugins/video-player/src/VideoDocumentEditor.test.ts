@@ -405,7 +405,7 @@ describe('VideoDocumentEditor', () => {
     await renderEditor(nativeNote, { streamFactory })
     const video = getVideo()
     await act(async () => {
-      video.dispatchEvent(new Event('play'))
+      video.dispatchEvent(new Event('playing'))
       video.dispatchEvent(new Event('error'))
     })
     await flush(2)
@@ -422,6 +422,32 @@ describe('VideoDocumentEditor', () => {
     expect(getVideo().getAttribute('src')).toBe('/__readergo-media/token-2')
     expect(container.querySelector('.rg-vp-loading-overlay')).toBeTruthy()
     expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('does not buffer very large streams when streaming fails before playback', async () => {
+    const dispose = vi.fn()
+    const fake = await renderEditor(nativeNote, {
+      bytes: MP4_BYTES,
+      streamFactory: async () => ({
+        url: '/__readergo-media/huge-movie',
+        mimeType: 'video/x-matroska',
+        size: 2 * 1024 * 1024 * 1024,
+        supportsRange: true,
+        dispose,
+      }),
+    })
+    const video = getVideo()
+    await act(async () => {
+      video.dispatchEvent(new Event('play'))
+      video.dispatchEvent(new Event('error'))
+    })
+    await flush(2)
+    expect(fake.readBytes).not.toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not play this video file.',
+    )
+    expect(buttonByText('Retry')).toBeTruthy()
   })
 
   it('shows a notice when autoplay is blocked and clears it when Play is pressed', async () => {
