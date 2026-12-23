@@ -1022,6 +1022,21 @@
       "runtimeBundleHash": "b54d1d3e7105bf44"
     },
     {
+      "id": "readergo.editor.video",
+      "name": "Video Player",
+      "description": "Plays MP4, M4V, WebM, OGV, MOV, and MKV videos with native streaming, a cinema-style player, seek preview, speed, volume, loop, Picture-in-Picture, fullscreen, captions, frame capture, and ambient glow.",
+      "category": "editor",
+      "version": "1.0.0",
+      "provides": [
+        "editor-provider",
+        "activity-bar-item",
+        "extension-slot"
+      ],
+      "bundleUrl": "video-player.bundle.json",
+      "bundleHash": "9df1b5703d27eed1",
+      "hash": "9df1b5703d27eed1"
+    },
+    {
       "id": "readergo.web-search.duckduckgo",
       "name": "Web Search (DuckDuckGo)",
       "description": "Free DuckDuckGo web search for agents. No API key.",
