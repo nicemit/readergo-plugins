@@ -541,13 +541,13 @@
       "name": "MCP Server",
       "description": "Settings for the Local Runtime MCP server - enable external agents (OpenCode, Cursor) to control ReaderGo.",
       "category": "feature",
-      "version": "0.1.5",
+      "version": "0.2.0",
       "provides": [
         "extension-slot"
       ],
       "bundleUrl": "mcp-server-settings.bundle.json",
-      "bundleHash": "e4174f387b7a7b66",
-      "hash": "e4174f387b7a7b66"
+      "bundleHash": "da7d99978ddee4c7",
+      "hash": "da7d99978ddee4c7"
     },
     {
       "id": "readergo.editor.mindmap",

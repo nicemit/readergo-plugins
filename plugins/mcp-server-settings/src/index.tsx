@@ -7,7 +7,7 @@ import type { Plugin, PluginContext, PluginManifest } from '@readergo/plugin-sdk
 import { SETTINGS_SLOT_RUNTIME } from '@readergo/plugin-sdk';
 
 const PLUGIN_ID = 'readergo.feature.mcp-server';
-const PLUGIN_VERSION = '0.1.5';
+const PLUGIN_VERSION = '0.2.0';
 
 let pluginContext: PluginContext | null = null;
 
@@ -241,6 +241,7 @@ function McpServerSettingsPanel() {
 
   const clients = status?.clients ?? [];
   const connections = status?.connections ?? [];
+  const connectedClientCount = new Set(connections.map((c) => c.clientId)).size;
 
   return (
     <div className="p-5 rounded-xl border border-border/60 bg-card/60 space-y-4">
@@ -279,7 +280,8 @@ function McpServerSettingsPanel() {
         </span>
         <span className="text-xs text-muted-foreground">Tools: {status?.toolCount ?? 0}</span>
         <span className="text-xs text-muted-foreground">
-          Connected agents: {connections.length}
+          Connected: {connectedClientCount} {connectedClientCount === 1 ? 'agent' : 'agents'} ·{' '}
+          {connections.length} {connections.length === 1 ? 'session' : 'sessions'}
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
@@ -408,6 +410,9 @@ function McpServerSettingsPanel() {
             const token = revealedTokens[client.id];
             const snippet = token ? snippetFor(client, token) : null;
             const editing = editingClientId === client.id;
+            const clientSessions = connections.filter(
+              (conn) => conn.clientId === client.id,
+            );
             return (
               <li
                 key={client.id}
@@ -454,7 +459,8 @@ function McpServerSettingsPanel() {
                       <span className="text-xs font-medium truncate">{client.name}</span>
                       {client.connectedSessions > 0 ? (
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                          {client.connectedSessions} connected
+                          1 client · {client.connectedSessions}{' '}
+                          {client.connectedSessions === 1 ? 'session' : 'sessions'}
                         </span>
                       ) : (
                         <span className="text-[10px] text-muted-foreground">not connected</span>
@@ -573,6 +579,49 @@ function McpServerSettingsPanel() {
                     </pre>
                   </div>
                 ) : null}
+                {clientSessions.length > 0 ? (
+                  <div className="pt-1.5 border-t border-border/40 space-y-1">
+                    <p className="text-[10px] font-medium text-muted-foreground">
+                      Live sessions ({clientSessions.length})
+                    </p>
+                    <ul className="space-y-1 text-[10px] text-muted-foreground">
+                      {clientSessions.map((conn) => {
+                        const reported = conn.clientInfo?.name
+                          ? `${conn.clientInfo.name}${
+                              conn.clientInfo.version ? ` ${conn.clientInfo.version}` : ''
+                            }`
+                          : conn.userAgent;
+                        return (
+                          <li
+                            key={conn.sessionId}
+                            title={conn.sessionId}
+                            className="flex flex-wrap gap-x-1.5 gap-y-0.5"
+                          >
+                            <span className="font-mono">
+                              session {conn.sessionId.slice(0, 8)}…
+                            </span>
+                            {reported ? <span>· {reported}</span> : null}
+                            {conn.protocolVersion ? (
+                              <span>· MCP {conn.protocolVersion}</span>
+                            ) : null}
+                            <span>
+                              · connected {new Date(conn.connectedAt).toLocaleTimeString()}
+                            </span>
+                            <span>
+                              · last active {new Date(conn.lastActiveAt).toLocaleTimeString()}
+                            </span>
+                            {conn.openResponses > 0 ? (
+                              <span>
+                                · {conn.openResponses} open{' '}
+                                {conn.openResponses === 1 ? 'stream' : 'streams'}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
               </li>
             );
           })}
@@ -580,9 +629,14 @@ function McpServerSettingsPanel() {
       </div>
 
       <div className="space-y-1">
-        <p className="text-xs font-medium">Connected clients ({connections.length})</p>
+        <p className="text-xs font-medium">
+          Connected sessions ({connections.length}) · {connectedClientCount}{' '}
+          {connectedClientCount === 1 ? 'agent' : 'agents'}
+        </p>
         <p className="text-[11px] text-muted-foreground">
-          Live MCP sessions on this endpoint. Refreshes automatically while the server is running.
+          Live MCP sessions on this endpoint. Each session shows what the client reported during
+          initialize, its protocol version, and activity timestamps. Refreshes automatically while
+          the server is running.
         </p>
         {connections.length === 0 ? (
           <p className="text-[11px] text-muted-foreground">
