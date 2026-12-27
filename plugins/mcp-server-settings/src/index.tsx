@@ -7,6 +7,7 @@ import type { Plugin, PluginContext, PluginManifest } from '@readergo/plugin-sdk
 import { SETTINGS_SLOT_RUNTIME } from '@readergo/plugin-sdk';
 
 const PLUGIN_ID = 'readergo.feature.mcp-server';
+const PLUGIN_VERSION = '0.1.5';
 
 let pluginContext: PluginContext | null = null;
 
@@ -30,6 +31,27 @@ const SCOPE_OPTIONS: Array<{ id: string; label: string }> = [
   { id: 'spaces:switch', label: 'Switch spaces' },
 ];
 
+interface McpClientView {
+  id: string;
+  name: string;
+  tokenPreview: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  connectedSessions: number;
+}
+
+interface McpConnectionView {
+  sessionId: string;
+  clientId: string;
+  clientName: string;
+  clientInfo: { name?: string; version?: string } | null;
+  protocolVersion: string | null;
+  userAgent: string | null;
+  connectedAt: string;
+  lastActiveAt: string;
+  openResponses: number;
+}
+
 interface McpStatus {
   running: boolean;
   host: string;
@@ -43,6 +65,19 @@ interface McpStatus {
   grants: { scopes: string[]; toolAllowlist?: string[] };
   toolCount: number;
   browserBridgeConnected: boolean;
+  clients?: McpClientView[];
+  connections?: McpConnectionView[];
+}
+
+interface McpClientSecretResult {
+  client: McpClientView;
+  accessToken: string;
+  status: McpStatus;
+}
+
+interface McpServerActivity {
+  clients: McpClientView[];
+  connections: McpConnectionView[];
 }
 
 function mcpClientId(env: McpStatus['env'] | undefined): string {
@@ -50,6 +85,15 @@ function mcpClientId(env: McpStatus['env'] | undefined): string {
   if (env === 'production') return 'readergo-main';
   if (env === 'development') return 'readergo-dev';
   return 'readergo';
+}
+
+function slugifyClientName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24);
+  return slug || 'agent';
 }
 
 interface McpListedTool {
@@ -65,9 +109,12 @@ function McpServerSettingsPanel() {
   const [scopes, setScopes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [revealedToken, setRevealedToken] = useState<string | null>(null);
+  const [revealedTokens, setRevealedTokens] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [grantsSaved, setGrantsSaved] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
 
   const requireStatus = async (commandId: string, payload?: unknown): Promise<McpStatus> => {
     const raw = await getCtx().executeCommand(commandId, payload);
@@ -79,21 +126,42 @@ function McpServerSettingsPanel() {
     return raw as McpStatus;
   };
 
-  const refresh = async () => {
+  const refresh = async (
+    opts: { syncScopes?: boolean; syncTools?: boolean } = {},
+  ) => {
     setError(null);
     try {
       const next = await requireStatus('mcp.server.status');
       setStatus(next);
-      if (next.grants?.scopes) setScopes([...next.grants.scopes]);
-      const listed = await getCtx().executeCommand('mcp.server.listTools');
-      setTools(Array.isArray(listed) ? (listed as McpListedTool[]) : []);
+      if (opts.syncScopes && next.grants?.scopes) setScopes([...next.grants.scopes]);
+      if (opts.syncTools) {
+        const listed = await getCtx().executeCommand('mcp.server.listTools');
+        setTools(Array.isArray(listed) ? (listed as McpListedTool[]) : []);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
   };
 
   useEffect(() => {
-    void refresh();
+    void refresh({ syncScopes: true, syncTools: true });
+    const timer = window.setInterval(() => {
+      void (async () => {
+        try {
+          const raw = await getCtx().executeCommand('mcp.server.getConnections');
+          const activity = raw as McpServerActivity | null;
+          if (!activity || !Array.isArray(activity.clients)) return;
+          setStatus((prev) =>
+            prev
+              ? { ...prev, clients: activity.clients, connections: activity.connections }
+              : prev,
+          );
+        } catch {
+          // Leave the last snapshot in place if the runtime is briefly unreachable.
+        }
+      })();
+    }, 4000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const run = async (fn: () => Promise<unknown>) => {
@@ -101,7 +169,7 @@ function McpServerSettingsPanel() {
     setError(null);
     try {
       await fn();
-      await refresh();
+      await refresh({ syncTools: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -119,33 +187,60 @@ function McpServerSettingsPanel() {
     }
   };
 
-  const captureToken = (next: McpStatus) => {
-    if (!next.accessToken) {
-      throw new Error(
-        'No accessToken in response. Update/reinstall MCP Server plugin and hard-refresh ReaderGo.',
-      );
+  const captureLegacyStartToken = (next: McpStatus) => {
+    if (!next.accessToken) return;
+    const firstId = next.clients?.[0]?.id;
+    if (firstId) {
+      setRevealedTokens((prev) => ({ ...prev, [firstId]: next.accessToken! }));
     }
-    setRevealedToken(next.accessToken);
   };
 
-  const openCodeSnippet =
-    status?.endpoint && revealedToken
-      ? JSON.stringify(
-          {
-            mcp: {
-              [mcpClientId(status.env)]: {
-                type: 'remote',
-                url: status.endpoint,
-                headers: {
-                  Authorization: `Bearer ${revealedToken}`,
-                },
-              },
+  const revealClientToken = async (clientId: string) => {
+    const raw = await getCtx().executeCommand('mcp.server.revealClientSecret', {
+      id: clientId,
+    });
+    const result = raw as McpClientSecretResult | null;
+    if (!result || typeof result.accessToken !== 'string') {
+      throw new Error('mcp.server.revealClientSecret returned no token');
+    }
+    setRevealedTokens((prev) => ({ ...prev, [clientId]: result.accessToken }));
+  };
+
+  const rotateClientToken = async (clientId: string) => {
+    const raw = await getCtx().executeCommand('mcp.server.rotateClientSecret', {
+      id: clientId,
+    });
+    const result = raw as McpClientSecretResult | null;
+    if (!result || typeof result.accessToken !== 'string') {
+      throw new Error('mcp.server.rotateClientSecret returned no token');
+    }
+    setRevealedTokens((prev) => ({ ...prev, [clientId]: result.accessToken }));
+  };
+
+  const snippetFor = (client: McpClientView, token: string): string | null => {
+    if (!status?.endpoint) return null;
+    const base = mcpClientId(status.env);
+    const clients = status.clients ?? [];
+    const key = clients.length <= 1 ? base : `${base}-${slugifyClientName(client.name)}`;
+    return JSON.stringify(
+      {
+        mcp: {
+          [key]: {
+            type: 'remote',
+            url: status.endpoint,
+            headers: {
+              Authorization: `Bearer ${token}`,
             },
           },
-          null,
-          2,
-        )
-      : null;
+        },
+      },
+      null,
+      2,
+    );
+  };
+
+  const clients = status?.clients ?? [];
+  const connections = status?.connections ?? [];
 
   return (
     <div className="p-5 rounded-xl border border-border/60 bg-card/60 space-y-4">
@@ -154,8 +249,8 @@ function McpServerSettingsPanel() {
         <p className="text-xs text-muted-foreground leading-relaxed mt-1">
           Let OpenCode, Cursor, or other MCP clients control this workspace through the standard
           MCP protocol. Each ReaderGo profile (local / development / production) has its own
-          runtime port, MCP port, token, and grants so they can run together on one machine. Keep
-          ReaderGo open in a tab for document write tools.
+          runtime port, MCP port, clients, and grants so they can run together on one machine.
+          Keep ReaderGo open in a tab for document write tools.
         </p>
       </div>
 
@@ -183,6 +278,9 @@ function McpServerSettingsPanel() {
           Bridge: {status?.browserBridgeConnected ? 'connected' : 'no browser tab'}
         </span>
         <span className="text-xs text-muted-foreground">Tools: {status?.toolCount ?? 0}</span>
+        <span className="text-xs text-muted-foreground">
+          Connected agents: {connections.length}
+        </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
         Defaults: local MCP 28799, development 28798, production 28797 (always runtime + 10). Use a
@@ -196,7 +294,8 @@ function McpServerSettingsPanel() {
           className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground disabled:opacity-50"
           onClick={() =>
             void run(async () => {
-              captureToken(await requireStatus('mcp.server.start'));
+              const next = await requireStatus('mcp.server.start');
+              captureLegacyStartToken(next);
             })
           }
         >
@@ -209,7 +308,7 @@ function McpServerSettingsPanel() {
           onClick={() =>
             void run(async () => {
               await getCtx().executeCommand('mcp.server.stop');
-              setRevealedToken(null);
+              setRevealedTokens({});
             })
           }
         >
@@ -217,111 +316,314 @@ function McpServerSettingsPanel() {
         </button>
         <button
           type="button"
-          disabled={busy || !status?.hasToken}
-          className="text-xs px-3 py-1.5 rounded-md border border-border disabled:opacity-50"
-          onClick={() =>
-            void run(async () => {
-              try {
-                captureToken(await requireStatus('mcp.server.revealSecret'));
-              } catch {
-                // Older app builds may lack revealSecret - rotate still returns accessToken.
-                captureToken(await requireStatus('mcp.server.rotateSecret'));
-              }
-            })
-          }
-        >
-          Show token
-        </button>
-        <button
-          type="button"
           disabled={busy}
           className="text-xs px-3 py-1.5 rounded-md border border-border disabled:opacity-50"
-          onClick={() =>
-            void run(async () => {
-              captureToken(await requireStatus('mcp.server.rotateSecret'));
-            })
-          }
-        >
-          Rotate token
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          className="text-xs px-3 py-1.5 rounded-md border border-border disabled:opacity-50"
-          onClick={() => void refresh()}
+          onClick={() => void refresh({ syncTools: true })}
         >
           Refresh
         </button>
       </div>
 
       {status?.endpoint ? (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <code className="text-[11px] font-mono break-all flex-1 px-2 py-1 rounded bg-muted">
-              {status.endpoint}
-            </code>
-            <button
-              type="button"
-              className="text-xs px-2 py-1 rounded border border-border"
-              onClick={() => void copyText('url', status.endpoint!)}
-            >
-              {copied === 'url' ? 'Copied' : 'Copy URL'}
-            </button>
-          </div>
-          <div className="space-y-1">
-            <p className="text-[11px] text-muted-foreground">
-              Access token {revealedToken ? '' : `(masked ${status.tokenPreview || '…'})`}
-            </p>
-            {revealedToken ? (
-              <div className="flex items-center gap-2">
-                <code className="text-[11px] font-mono break-all flex-1 px-2 py-1 rounded bg-muted">
-                  {revealedToken}
-                </code>
-                <button
-                  type="button"
-                  className="text-xs px-2 py-1 rounded border border-border"
-                  onClick={() => void copyText('token', revealedToken)}
-                >
-                  {copied === 'token' ? 'Copied' : 'Copy token'}
-                </button>
-              </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Click <span className="font-medium text-foreground">Show token</span> to reveal and
-                copy it for OpenCode.
-              </p>
-            )}
-          </div>
+        <div className="flex items-center gap-2">
+          <code className="text-[11px] font-mono break-all flex-1 px-2 py-1 rounded bg-muted">
+            {status.endpoint}
+          </code>
+          <button
+            type="button"
+            className="text-xs px-2 py-1 rounded border border-border"
+            onClick={() => void copyText('url', status.endpoint!)}
+          >
+            {copied === 'url' ? 'Copied' : 'Copy URL'}
+          </button>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Start the server to get a localhost URL and token.
+          Start the server to get a localhost URL and per-agent tokens.
         </p>
       )}
 
-      {openCodeSnippet ? (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium">OpenCode / remote MCP snippet</p>
-            <button
-              type="button"
-              className="text-xs px-2 py-1 rounded border border-border"
-              onClick={() => void copyText('snippet', openCodeSnippet)}
-            >
-              {copied === 'snippet' ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-          <pre className="text-[10px] font-mono overflow-x-auto p-2 rounded bg-muted max-h-40">
-            {openCodeSnippet}
-          </pre>
+      <div className="space-y-2">
+        <p className="text-xs font-medium">Agent clients ({clients.length})</p>
+        <p className="text-[11px] text-muted-foreground">
+          Each client has its own bearer token and custom name. Give each agent (OpenCode, Cursor,
+          etc.) its own client so you can see who is connected and revoke one without breaking the
+          others. Permissions below apply to every client.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="text"
+            value={newClientName}
+            disabled={busy}
+            placeholder="New client name (e.g. OpenCode)"
+            onChange={(e) => setNewClientName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              const name = newClientName.trim();
+              if (!name || busy) return;
+              void run(async () => {
+                const raw = await getCtx().executeCommand('mcp.server.createClient', {
+                  name,
+                });
+                const result = raw as McpClientSecretResult | null;
+                if (!result?.client?.id || typeof result.accessToken !== 'string') {
+                  throw new Error('mcp.server.createClient returned no token');
+                }
+                setRevealedTokens((prev) => ({
+                  ...prev,
+                  [result.client.id]: result.accessToken,
+                }));
+                setNewClientName('');
+              });
+            }}
+            className="text-xs px-2 py-1.5 rounded-md border border-border bg-background flex-1 min-w-[180px]"
+          />
+          <button
+            type="button"
+            disabled={busy || !newClientName.trim()}
+            className="text-xs px-3 py-1.5 rounded-md bg-primary text-primary-foreground disabled:opacity-50"
+            onClick={() =>
+              void run(async () => {
+                const raw = await getCtx().executeCommand('mcp.server.createClient', {
+                  name: newClientName.trim(),
+                });
+                const result = raw as McpClientSecretResult | null;
+                if (!result?.client?.id || typeof result.accessToken !== 'string') {
+                  throw new Error('mcp.server.createClient returned no token');
+                }
+                setRevealedTokens((prev) => ({
+                  ...prev,
+                  [result.client.id]: result.accessToken,
+                }));
+                setNewClientName('');
+              })
+            }
+          >
+            Add client
+          </button>
         </div>
-      ) : null}
+        <ul className="space-y-2">
+          {clients.map((client) => {
+            const token = revealedTokens[client.id];
+            const snippet = token ? snippetFor(client, token) : null;
+            const editing = editingClientId === client.id;
+            return (
+              <li
+                key={client.id}
+                className="p-3 rounded-lg border border-border/60 bg-background/40 space-y-2"
+              >
+                <div className="flex flex-wrap items-center gap-2 justify-between">
+                  {editing ? (
+                    <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
+                      <input
+                        type="text"
+                        value={editName}
+                        autoFocus
+                        disabled={busy}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="text-xs px-2 py-1 rounded border border-border bg-background flex-1"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy || !editName.trim()}
+                        className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                        onClick={() =>
+                          void run(async () => {
+                            await getCtx().executeCommand('mcp.server.renameClient', {
+                              id: client.id,
+                              name: editName.trim(),
+                            });
+                            setEditingClientId(null);
+                          })
+                        }
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                        onClick={() => setEditingClientId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-medium truncate">{client.name}</span>
+                      {client.connectedSessions > 0 ? (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                          {client.connectedSessions} connected
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-muted-foreground">not connected</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy || editing}
+                      className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                      onClick={() => {
+                        setEditingClientId(client.id);
+                        setEditName(client.name);
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || editing}
+                      className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                      onClick={() =>
+                        void run(async () => {
+                          if (token) {
+                            setRevealedTokens((prev) => {
+                              const next = { ...prev };
+                              delete next[client.id];
+                              return next;
+                            });
+                            return;
+                          }
+                          await revealClientToken(client.id);
+                        })
+                      }
+                    >
+                      {token ? 'Hide token' : 'Show token'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || editing}
+                      className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                      onClick={() =>
+                        void run(async () => {
+                          await rotateClientToken(client.id);
+                        })
+                      }
+                    >
+                      Rotate token
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || editing || clients.length <= 1}
+                      className="text-xs px-2 py-1 rounded border border-border disabled:opacity-50"
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            `Delete client "${client.name}"? Its token stops working immediately.`,
+                          )
+                        ) {
+                          return;
+                        }
+                        void run(async () => {
+                          await getCtx().executeCommand('mcp.server.deleteClient', {
+                            id: client.id,
+                          });
+                          setRevealedTokens((prev) => {
+                            const next = { ...prev };
+                            delete next[client.id];
+                            return next;
+                          });
+                          if (editingClientId === client.id) setEditingClientId(null);
+                        });
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[11px] text-muted-foreground">
+                    Token {token ? '' : `(masked ${client.tokenPreview || '…'})`}
+                    {client.lastUsedAt
+                      ? ` · last used ${new Date(client.lastUsedAt).toLocaleString()}`
+                      : ''}
+                  </p>
+                  {token ? (
+                    <div className="flex items-center gap-2">
+                      <code className="text-[11px] font-mono break-all flex-1 px-2 py-1 rounded bg-muted">
+                        {token}
+                      </code>
+                      <button
+                        type="button"
+                        className="text-xs px-2 py-1 rounded border border-border"
+                        onClick={() => void copyText(`token:${client.id}`, token)}
+                      >
+                        {copied === `token:${client.id}` ? 'Copied' : 'Copy token'}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                {snippet ? (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11px] font-medium">OpenCode / remote MCP snippet</p>
+                      <button
+                        type="button"
+                        className="text-xs px-2 py-1 rounded border border-border"
+                        onClick={() => void copyText(`snippet:${client.id}`, snippet)}
+                      >
+                        {copied === `snippet:${client.id}` ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <pre className="text-[10px] font-mono overflow-x-auto p-2 rounded bg-muted max-h-40">
+                      {snippet}
+                    </pre>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-xs font-medium">Connected clients ({connections.length})</p>
+        <p className="text-[11px] text-muted-foreground">
+          Live MCP sessions on this endpoint. Refreshes automatically while the server is running.
+        </p>
+        {connections.length === 0 ? (
+          <p className="text-[11px] text-muted-foreground">
+            {status?.running
+              ? 'No agents connected yet.'
+              : 'Start the server, then connect an agent.'}
+          </p>
+        ) : (
+          <ul className="max-h-48 overflow-y-auto text-[11px] space-y-1">
+            {connections.map((conn) => {
+              const reported = conn.clientInfo?.name
+                ? `${conn.clientInfo.name}${conn.clientInfo.version ? ` ${conn.clientInfo.version}` : ''}`
+                : conn.userAgent || null;
+              return (
+                <li key={conn.sessionId} className="border-b border-border/40 pb-1">
+                  <div>
+                    <span className="font-medium">{conn.clientName}</span>
+                    {reported ? (
+                      <span className="text-muted-foreground"> · reports {reported}</span>
+                    ) : null}
+                  </div>
+                  <div className="text-muted-foreground">
+                    session {conn.sessionId.slice(0, 8)}… · connected{' '}
+                    {new Date(conn.connectedAt).toLocaleTimeString()} · last active{' '}
+                    {new Date(conn.lastActiveAt).toLocaleTimeString()}
+                    {conn.protocolVersion ? ` · MCP ${conn.protocolVersion}` : ''}
+                    {conn.openResponses > 0 ? ` · ${conn.openResponses} open` : ''}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
       <div className="space-y-2">
         <p className="text-xs font-medium">Permissions (grants)</p>
         <p className="text-[11px] text-muted-foreground">
-          Scopes gate the live tool list below. Saving pushes an MCP tools/list_changed to connected
-          clients (session SSE). Space list/switch need those scopes and a connected browser tab.
+          Scopes gate the live tool list below and apply to every connected client. Saving pushes an
+          MCP tools/list_changed to connected clients (session SSE). Space list/switch need those
+          scopes and a connected browser tab.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {SCOPE_OPTIONS.map((opt) => {
@@ -396,7 +698,7 @@ const manifest: PluginManifest = {
   id: PLUGIN_ID,
   name: 'MCP Server',
   description: 'MCP server settings for external agents',
-  version: '0.1.4',
+  version: PLUGIN_VERSION,
   category: 'feature',
   provides: ['extension-slot'],
   requires: [],
