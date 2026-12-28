@@ -281,6 +281,21 @@
       "hash": "1f8033ab895b5b3c"
     },
     {
+      "id": "readergo.features.documents-list",
+      "name": "Documents List",
+      "description": "Flat, filterable document library view for the left explorer. Group by type or folder, sort, and open documents quickly.",
+      "category": "feature",
+      "version": "0.1.0",
+      "provides": [
+        "left-explorer"
+      ],
+      "createdAt": "2026-12-28T21:07:32+05:30",
+      "updatedAt": "2026-12-28T21:07:32+05:30",
+      "bundleUrl": "documents-list.bundle.json",
+      "bundleHash": "a4ee783285eb8db8",
+      "hash": "a4ee783285eb8db8"
+    },
+    {
       "id": "readergo.theme.eink",
       "name": "E-Ink Reading Suite",
       "description": "Comprehensive high-contrast monochromatic e-paper themes, print typography, and anti-ghosting performance optimizations for E-Ink tablets and distraction-free reading.",
@@ -364,15 +379,15 @@
       "name": "Explorer",
       "description": "Folder tree for the documents workspace. Other plugins can register a replacement left explorer.",
       "category": "feature",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "provides": [
         "left-explorer"
       ],
       "createdAt": "2026-11-05T19:20:49+05:30",
-      "updatedAt": "2026-11-28T09:12:46+05:30",
+      "updatedAt": "2026-12-28T21:07:32+05:30",
       "bundleUrl": "explorer.bundle.json",
-      "bundleHash": "bb6338f6c3362fad",
-      "hash": "bb6338f6c3362fad"
+      "bundleHash": "f1a53b6e5fea5f78",
+      "hash": "f1a53b6e5fea5f78"
     },
     {
       "id": "readergo.filesystem",
@@ -606,7 +621,7 @@
         "extension-slot"
       ],
       "createdAt": "2026-12-05T20:56:51+05:30",
-      "updatedAt": "2026-12-28T08:18:49+05:30",
+      "updatedAt": "2026-12-28T20:52:04+05:30",
       "bundleUrl": "mcp-server-settings.bundle.json",
       "bundleHash": "0658d48746303182",
       "hash": "0658d48746303182"
