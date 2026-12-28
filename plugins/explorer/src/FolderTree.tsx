@@ -26,6 +26,20 @@ import { resolveNoteListTitle, getDocumentTypeIcon } from '@/lib/notes/noteListD
 
 export type SortOption = 'updated-desc' | 'updated-asc' | 'created-desc' | 'created-asc' | 'title-asc' | 'title-desc';
 export type ViewMode = 'folder' | 'timeline';
+
+const EXPANDED_STORAGE_KEY = 'readergo.explorer.expandedFolders'
+
+function loadExpandedFolders(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(EXPANDED_STORAGE_KEY)
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return new Set()
+    return new Set(parsed.filter((id): id is string => typeof id === 'string'))
+  } catch {
+    return new Set()
+  }
+}
 import { NoteContextMenu } from './NoteContextMenu'
 import { FolderContextMenu } from './FolderContextMenu'
 import { DeleteFolderDialog } from './DeleteFolderDialog'
@@ -474,7 +488,10 @@ function FolderNode({
           )}
 
           {!isEditing && (
-            <span className="mr-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+            <span
+              className="mr-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground"
+              title="Documents in this folder and subfolders"
+            >
               {directNoteCount}
             </span>
           )}
@@ -581,7 +598,7 @@ export function FolderTree({
   onDeleteFolder: onDeleteFolderProp,
   onOpenSearch,
 }: FolderTreeProps) {
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set())
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => loadExpandedFolders())
   const [isLoading, setIsLoading] = useState(false) // No loading state needed since folders come from parent
   const [showCreateFolder, setShowCreateFolder] = useState(false)
   const [newFolderName, setNewFolderName] = useState('')
@@ -597,6 +614,38 @@ export function FolderTree({
 
   const getDisplayName = useDisplayName()
   const hasPinService = usePluginCapabilities('pin-note-service').length > 0
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        EXPANDED_STORAGE_KEY,
+        JSON.stringify(Array.from(expandedFolders)),
+      )
+    } catch {
+      // Persistence is best-effort.
+    }
+  }, [expandedFolders])
+
+  // Keep the active document's folder path visible when selection changes
+  // from search, tabs, chat, or an agent tool.
+  useEffect(() => {
+    if (!selectedNoteId) return
+    const selected = notes.find((note) => note.id === selectedNoteId)
+    const folderId = selected?.folderId
+    if (!folderId) return
+    setExpandedFolders((prev) => {
+      const byId = new Map(folders.map((folder) => [folder.id, folder]))
+      const next = new Set(prev)
+      let current: string | null | undefined = folderId
+      while (current) {
+        next.add(current)
+        const parentId = byId.get(current)?.parentId
+        current = typeof parentId === 'string' && parentId ? parentId : null
+      }
+      if (next.size === prev.size) return prev
+      return next
+    })
+  }, [selectedNoteId, notes, folders])
 
   // Sync pinned notes via plugin commands and events
   useEffect(() => {
@@ -792,13 +841,36 @@ export function FolderTree({
 
   const folderTree = buildFolderTree(folders)
   const noteCountByFolderId = useMemo(() => {
-    const counts = new Map<string, number>()
+    const direct = new Map<string, number>()
+    const childrenByParent = new Map<string, string[]>()
+    for (const folder of folders) {
+      if (folder.parentId) {
+        const list = childrenByParent.get(folder.parentId) ?? []
+        list.push(folder.id)
+        childrenByParent.set(folder.parentId, list)
+      }
+    }
     for (const note of sortedNotes) {
       if (!note.folderId) continue
-      counts.set(note.folderId, (counts.get(note.folderId) ?? 0) + 1)
+      direct.set(note.folderId, (direct.get(note.folderId) ?? 0) + 1)
     }
-    return counts
-  }, [sortedNotes])
+    const totals = new Map<string, number>()
+    const visiting = new Set<string>()
+    const countFolder = (folderId: string): number => {
+      if (totals.has(folderId)) return totals.get(folderId) ?? 0
+      if (visiting.has(folderId)) return 0
+      visiting.add(folderId)
+      let total = direct.get(folderId) ?? 0
+      for (const childId of childrenByParent.get(folderId) ?? []) {
+        total += countFolder(childId)
+      }
+      visiting.delete(folderId)
+      totals.set(folderId, total)
+      return total
+    }
+    for (const folder of folders) countFolder(folder.id)
+    return totals
+  }, [folders, sortedNotes])
 
   if (isLoading) {
     return (
@@ -1001,8 +1073,20 @@ export function FolderTree({
           {/* Folder Tree */}
           <div className="mt-2 mb-4">
             {folderTree.length > 0 && (
-              <div className="px-3 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">
-                Folders
+              <div className="px-3 py-1.5 mb-1 flex items-center justify-between gap-2">
+                <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                  Folders
+                </div>
+                {expandedFolders.size > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandedFolders(new Set())}
+                    className="text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+                    title="Collapse all folders"
+                  >
+                    Collapse all
+                  </button>
+                )}
               </div>
             )}
             <div className="space-y-0.5">
