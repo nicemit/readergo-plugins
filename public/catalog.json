@@ -976,23 +976,6 @@
       "hash": "17aa1e622281e658"
     },
     {
-      "id": "readergo.sftp-space",
-      "name": "SFTP Space",
-      "description": "Store notes on an SFTP server (host, user, remote folder).",
-      "category": "storage",
-      "version": "0.1.0",
-      "provides": [
-        "filesystem.sftp"
-      ],
-      "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-10-23T09:22:20+05:30",
-      "bundleUrl": "sftp-space.bundle.json",
-      "bundleHash": "8b9eb0a8ed3bcc06",
-      "hash": "8b9eb0a8ed3bcc06",
-      "runtimeBundleUrl": "sftp-space.runtime.json",
-      "runtimeBundleHash": "4f46db13f8b795d6"
-    },
-    {
       "id": "readergo.editor.simple",
       "name": "Simple Text Editor",
       "description": "A simple textarea-based editor for verification",

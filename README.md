@@ -63,7 +63,6 @@ Work happens on the `dev` branch. A push to `dev` is what every ReaderGo `dev` /
 - **Chat Store (SQLite)** (`readergo.chat-store.sqlite`)
 
 ### Storage and Filesystem
-- **SFTP Space** (`readergo.sftp-space`): Browser UI plus a Local Runtime bundle for SSH/SFTP folders.
 - **Filesystem (Runtime)** (`readergo.filesystem`): Host filesystem directory bridge.
 
 ### Developer Examples
