@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { buildThemePreviewSvg } from "./theme-preview-svg.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,6 +29,25 @@ function isThemeManifest(manifest) {
   const category = String(manifest.category || "").toLowerCase();
   const provides = Array.isArray(manifest.provides) ? manifest.provides : [];
   return category === "theme" || provides.includes("theme-provider");
+}
+
+/** First and last git commit dates for a plugin folder (for New / Updated badges). */
+function pluginGitDates(dirRel) {
+  try {
+    const out = execFileSync("git", ["log", "--format=%cI", "--", dirRel], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    const lines = out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (lines.length === 0) return {};
+    return {
+      createdAt: lines[lines.length - 1],
+      updatedAt: lines[0],
+    };
+  } catch {
+    return {};
+  }
 }
 
 for (const entry of entries) {
@@ -66,6 +86,11 @@ for (const entry of entries) {
   if (typeof manifest.screenshot === "string" && manifest.screenshot.trim()) {
     row.screenshot = manifest.screenshot.trim();
   }
+  const dates = pluginGitDates(path.relative(root, pluginDir));
+  const createdAt = manifest.createdAt || dates.createdAt;
+  const updatedAt = manifest.updatedAt || dates.updatedAt;
+  if (createdAt) row.createdAt = createdAt;
+  if (updatedAt) row.updatedAt = updatedAt;
 
   let wrote = false;
 

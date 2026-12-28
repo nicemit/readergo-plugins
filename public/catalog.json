@@ -28,6 +28,8 @@
         "muted": "198 26% 13%",
         "type": "dark"
       },
+      "createdAt": "2026-11-06T16:45:39+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-abyss-teal.bundle.json",
       "bundleHash": "44f05bd28e19fd3d",
       "hash": "44f05bd28e19fd3d",
@@ -61,6 +63,8 @@
         "muted": "0 0% 13%",
         "type": "dark"
       },
+      "createdAt": "2026-10-24T11:43:52+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "theme-amber-terminal.bundle.json",
       "bundleHash": "d24f3b9ae7c64f13",
       "hash": "d24f3b9ae7c64f13",
@@ -94,6 +98,8 @@
         "muted": "260 20% 12%",
         "type": "dark"
       },
+      "createdAt": "2026-11-06T16:45:39+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-arcade-neon.bundle.json",
       "bundleHash": "8a351040e86611da",
       "hash": "8a351040e86611da",
@@ -109,6 +115,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-12-07T22:12:54+05:30",
+      "updatedAt": "2026-12-07T22:12:54+05:30",
       "bundleUrl": "atc.bundle.json",
       "bundleHash": "8dbdf70fe6e3c8d9",
       "hash": "8dbdf70fe6e3c8d9"
@@ -123,6 +131,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "canvas.bundle.json",
       "bundleHash": "49dd4b27412153e8",
       "hash": "49dd4b27412153e8"
@@ -155,6 +165,8 @@
         "muted": "240 21% 18%",
         "type": "dark"
       },
+      "createdAt": "2026-10-30T22:07:59+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-catppuccin.bundle.json",
       "bundleHash": "ac6630ba70099ddd",
       "hash": "ac6630ba70099ddd",
@@ -172,6 +184,8 @@
         "activity-bar-item",
         "extension-slot"
       ],
+      "createdAt": "2026-12-02T15:20:45+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "chat.bundle.json",
       "bundleHash": "4eef51d116d7ac5c",
       "hash": "4eef51d116d7ac5c"
@@ -185,6 +199,8 @@
       "provides": [
         "chat-store.sqlite"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-28T10:24:17+05:30",
       "runtimeBundleUrl": "chat-store-sqlite.runtime.json",
       "runtimeBundleHash": "e424a4a067494ba0"
     },
@@ -198,6 +214,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-11-25T14:37:01+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "chess.bundle.json",
       "bundleHash": "f87b4cdfca5a1bac",
       "hash": "f87b4cdfca5a1bac"
@@ -212,6 +230,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-11-07T14:31:32+05:30",
+      "updatedAt": "2026-12-02T15:20:45+05:30",
       "bundleUrl": "concept-learn.bundle.json",
       "bundleHash": "7a5568f19f98b914",
       "hash": "7a5568f19f98b914"
@@ -226,6 +246,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-11-11T19:04:52+05:30",
+      "updatedAt": "2026-11-11T22:55:01+05:30",
       "bundleUrl": "dashboard.bundle.json",
       "bundleHash": "122a2ba7345c6f4d",
       "hash": "122a2ba7345c6f4d"
@@ -237,6 +259,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "demo-external.bundle.json",
       "bundleHash": "28905ef9da75f06f",
       "hash": "28905ef9da75f06f"
@@ -250,6 +274,8 @@
       "provides": [
         "sidebar-panel"
       ],
+      "createdAt": "2026-10-30T22:07:57+05:30",
+      "updatedAt": "2026-11-06T18:26:13+05:30",
       "bundleUrl": "outline.bundle.json",
       "bundleHash": "1f8033ab895b5b3c",
       "hash": "1f8033ab895b5b3c"
@@ -282,6 +308,8 @@
         "muted": "0 0% 93%",
         "type": "light"
       },
+      "createdAt": "2026-10-29T13:32:05+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-eink.bundle.json",
       "bundleHash": "9d81ebcf86671c4c",
       "hash": "9d81ebcf86671c4c",
@@ -296,6 +324,8 @@
       "provides": [
         "embeddings.local"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "runtimeBundleUrl": "embeddings-local.runtime.json",
       "runtimeBundleHash": "d5a9fe197cbd5d7d"
     },
@@ -308,6 +338,8 @@
       "provides": [
         "embeddings.openrouter"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-02T19:56:19+05:30",
       "runtimeBundleUrl": "embeddings-openrouter.runtime.json",
       "runtimeBundleHash": "388e3d46542d885d"
     },
@@ -321,6 +353,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "epub.bundle.json",
       "bundleHash": "83de2c244f83cc17",
       "hash": "83de2c244f83cc17"
@@ -334,6 +368,8 @@
       "provides": [
         "left-explorer"
       ],
+      "createdAt": "2026-11-05T19:20:49+05:30",
+      "updatedAt": "2026-11-28T09:12:46+05:30",
       "bundleUrl": "explorer.bundle.json",
       "bundleHash": "bb6338f6c3362fad",
       "hash": "bb6338f6c3362fad"
@@ -347,6 +383,8 @@
       "provides": [
         "filesystem-ui"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "filesystem.bundle.json",
       "bundleHash": "125b62fb4f142ce3",
       "hash": "125b62fb4f142ce3"
@@ -360,6 +398,8 @@
       "provides": [
         "activity-bar-item"
       ],
+      "createdAt": "2026-11-01T10:58:28+05:30",
+      "updatedAt": "2026-11-01T10:58:28+05:30",
       "bundleUrl": "focus-mode.bundle.json",
       "bundleHash": "0ea8c4f5a1dd865c",
       "hash": "0ea8c4f5a1dd865c"
@@ -392,6 +432,8 @@
         "muted": "140 12% 15%",
         "type": "dark"
       },
+      "createdAt": "2026-11-06T16:45:39+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-forest-moss.bundle.json",
       "bundleHash": "393f8e9bbae2deee",
       "hash": "393f8e9bbae2deee",
@@ -408,6 +450,8 @@
         "activity-bar-item",
         "sidebar-panel"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "graph.bundle.json",
       "bundleHash": "b86399e970ae59ac",
       "hash": "b86399e970ae59ac"
@@ -440,6 +484,8 @@
         "muted": "20 5% 20%",
         "type": "dark"
       },
+      "createdAt": "2026-10-30T22:07:59+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-gruvbox.bundle.json",
       "bundleHash": "6cba3b87d260c6d4",
       "hash": "6cba3b87d260c6d4",
@@ -452,6 +498,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "hello-world.bundle.json",
       "bundleHash": "9afc0259e4565ee4",
       "hash": "9afc0259e4565ee4"
@@ -467,6 +515,8 @@
         "activity-bar-item",
         "extension-slot"
       ],
+      "createdAt": "2026-10-30T22:08:05+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "architecture-guide.bundle.json",
       "bundleHash": "e034458dcdab6adc",
       "hash": "e034458dcdab6adc"
@@ -481,6 +531,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-12-22T19:33:46+05:30",
+      "updatedAt": "2026-12-22T20:19:50+05:30",
       "bundleUrl": "image-viewer.bundle.json",
       "bundleHash": "c0cd08e5cfb2ec8e",
       "hash": "c0cd08e5cfb2ec8e"
@@ -494,6 +546,8 @@
       "provides": [
         "extension-slot"
       ],
+      "createdAt": "2026-12-12T23:24:33+05:30",
+      "updatedAt": "2026-12-28T10:24:17+05:30",
       "bundleUrl": "jev.bundle.json",
       "bundleHash": "5b27bc1008597efc",
       "hash": "5b27bc1008597efc",
@@ -509,6 +563,8 @@
       "provides": [
         "agent-sdk.langchain"
       ],
+      "createdAt": "2026-11-30T13:23:02+05:30",
+      "updatedAt": "2026-12-14T22:22:06+05:30",
       "runtimeBundleUrl": "langchain.runtime.json",
       "runtimeBundleHash": "2ce47674053a63aa"
     },
@@ -521,6 +577,8 @@
       "provides": [
         "sidebar-panel"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "link-clipper.bundle.json",
       "bundleHash": "dfe3250379bf2888",
       "hash": "dfe3250379bf2888"
@@ -532,6 +590,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "local-backup.bundle.json",
       "bundleHash": "b58b39770995020c",
       "hash": "b58b39770995020c"
@@ -545,6 +605,8 @@
       "provides": [
         "extension-slot"
       ],
+      "createdAt": "2026-12-05T20:56:51+05:30",
+      "updatedAt": "2026-12-28T08:18:49+05:30",
       "bundleUrl": "mcp-server-settings.bundle.json",
       "bundleHash": "9a456f6f830413e6",
       "hash": "9a456f6f830413e6"
@@ -559,6 +621,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "mindmap.bundle.json",
       "bundleHash": "f7d339ddb7cb4314",
       "hash": "f7d339ddb7cb4314"
@@ -574,6 +638,8 @@
         "activity-bar-item",
         "extension-slot"
       ],
+      "createdAt": "2026-12-21T23:24:32+05:30",
+      "updatedAt": "2026-12-22T18:15:52+05:30",
       "bundleUrl": "mp3-player.bundle.json",
       "bundleHash": "789f418c5f7c66d3",
       "hash": "789f418c5f7c66d3"
@@ -606,6 +672,8 @@
         "muted": "40 6% 93%",
         "type": "light"
       },
+      "createdAt": "2026-11-06T16:45:39+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-newsprint.bundle.json",
       "bundleHash": "f769ea36802fbf40",
       "hash": "f769ea36802fbf40",
@@ -620,6 +688,8 @@
       "provides": [
         "sidebar-panel"
       ],
+      "createdAt": "2026-12-16T18:47:38+05:30",
+      "updatedAt": "2026-12-16T18:47:38+05:30",
       "bundleUrl": "nodeforge-dashboard.bundle.json",
       "bundleHash": "764dceb3d7889e2c",
       "hash": "764dceb3d7889e2c"
@@ -652,6 +722,8 @@
         "muted": "222 16% 19%",
         "type": "dark"
       },
+      "createdAt": "2026-10-24T11:43:52+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "theme-nord.bundle.json",
       "bundleHash": "cd4bcc043dad4e9a",
       "hash": "cd4bcc043dad4e9a",
@@ -667,6 +739,8 @@
         "insight-provider",
         "center-pane"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "ollama.bundle.json",
       "bundleHash": "751d94ea9d3a3c68",
       "hash": "751d94ea9d3a3c68"
@@ -681,6 +755,8 @@
         "llm-chat.openrouter",
         "decisions.openrouter"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-14T22:22:06+05:30",
       "runtimeBundleUrl": "openrouter.runtime.json",
       "runtimeBundleHash": "46e6a1dd74128811"
     },
@@ -694,6 +770,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-30T22:07:54+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "paged-reader.bundle.json",
       "bundleHash": "abcea35483c762fd",
       "hash": "abcea35483c762fd"
@@ -707,6 +785,8 @@
       "provides": [
         "agent-sdk.pi"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-14T23:08:06+05:30",
       "runtimeBundleUrl": "pi.runtime.json",
       "runtimeBundleHash": "e8ea73d5244bdc16"
     },
@@ -720,6 +800,8 @@
         "extension-slot",
         "pin-note-service"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "pin-notes.bundle.json",
       "bundleHash": "2296c47b05c705b9",
       "hash": "2296c47b05c705b9"
@@ -733,6 +815,8 @@
       "provides": [
         "sidebar-panel"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "dev-tools.bundle.json",
       "bundleHash": "0a15156abe0ed690",
       "hash": "0a15156abe0ed690"
@@ -746,6 +830,8 @@
       "provides": [
         "sidebar-panel"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T11:41:16+05:30",
       "bundleUrl": "pollinations.bundle.json",
       "bundleHash": "ec8a7b58a9d1879e",
       "hash": "ec8a7b58a9d1879e"
@@ -759,6 +845,8 @@
       "provides": [
         "center-pane-overlay"
       ],
+      "createdAt": "2026-11-06T00:11:53+05:30",
+      "updatedAt": "2026-11-06T11:49:02+05:30",
       "bundleUrl": "readible.bundle.json",
       "bundleHash": "905d6066295327ed",
       "hash": "905d6066295327ed"
@@ -770,6 +858,8 @@
       "category": "feature",
       "version": "0.1.4",
       "provides": [],
+      "createdAt": "2026-12-02T19:56:19+05:30",
+      "updatedAt": "2026-12-28T10:24:17+05:30",
       "bundleUrl": "related-notes.bundle.json",
       "bundleHash": "e16f37cb68fd2479",
       "hash": "e16f37cb68fd2479",
@@ -804,6 +894,8 @@
         "muted": "247 15% 18%",
         "type": "dark"
       },
+      "createdAt": "2026-10-30T22:07:59+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-rose-pine.bundle.json",
       "bundleHash": "f7c4f3bf24f2ec34",
       "hash": "f7c4f3bf24f2ec34",
@@ -837,6 +929,8 @@
         "muted": "220 10% 95%",
         "type": "light"
       },
+      "createdAt": "2026-11-06T16:45:39+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-sakura-ink.bundle.json",
       "bundleHash": "a4efa02542cea8ac",
       "hash": "a4efa02542cea8ac",
@@ -849,6 +943,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "selection-actions.bundle.json",
       "bundleHash": "b50bf111fbe78a80",
       "hash": "b50bf111fbe78a80"
@@ -860,6 +956,8 @@
       "category": "feature",
       "version": "0.1.0",
       "provides": [],
+      "createdAt": "2026-12-02T19:56:19+05:30",
+      "updatedAt": "2026-12-02T19:56:19+05:30",
       "bundleUrl": "settings-example.bundle.json",
       "bundleHash": "24dc6c34787e36b0",
       "hash": "24dc6c34787e36b0"
@@ -871,6 +969,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "settings-panel.bundle.json",
       "bundleHash": "17aa1e622281e658",
       "hash": "17aa1e622281e658"
@@ -884,6 +984,8 @@
       "provides": [
         "filesystem.sftp"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "sftp-space.bundle.json",
       "bundleHash": "8b9eb0a8ed3bcc06",
       "hash": "8b9eb0a8ed3bcc06",
@@ -899,6 +1001,8 @@
       "provides": [
         "editor-provider"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "simple.bundle.json",
       "bundleHash": "1080ee463e3c7560",
       "hash": "1080ee463e3c7560"
@@ -931,6 +1035,8 @@
         "muted": "25 16% 18%",
         "type": "dark"
       },
+      "createdAt": "2026-11-06T15:32:54+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-skeuomorph.bundle.json",
       "bundleHash": "685f2411b860d29e",
       "hash": "685f2411b860d29e",
@@ -964,6 +1070,8 @@
         "muted": "192 40% 16%",
         "type": "dark"
       },
+      "createdAt": "2026-10-30T22:07:59+05:30",
+      "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-solarized.bundle.json",
       "bundleHash": "bf4f329c2181f03c",
       "hash": "bf4f329c2181f03c",
@@ -980,6 +1088,8 @@
         "activity-bar-item",
         "extension-slot"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-12-02T23:49:38+05:30",
       "bundleUrl": "spreadsheet.bundle.json",
       "bundleHash": "8f05ea053defd364",
       "hash": "8f05ea053defd364"
@@ -991,6 +1101,8 @@
       "category": "feature",
       "version": "1.0.0",
       "provides": [],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "sync-style.bundle.json",
       "bundleHash": "28b1f997b0223ed9",
       "hash": "28b1f997b0223ed9"
@@ -1005,6 +1117,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-30T16:29:52+05:30",
+      "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "note.bundle.json",
       "bundleHash": "f50d44efb30b7c33",
       "hash": "f50d44efb30b7c33"
@@ -1018,6 +1132,8 @@
       "provides": [
         "vector-store.lancedb"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-13T20:05:51+05:30",
       "runtimeBundleUrl": "vector-store-lancedb.runtime.json",
       "runtimeBundleHash": "b54d1d3e7105bf44"
     },
@@ -1032,6 +1148,8 @@
         "activity-bar-item",
         "extension-slot"
       ],
+      "createdAt": "2026-12-23T10:11:46+05:30",
+      "updatedAt": "2026-12-23T10:32:19+05:30",
       "bundleUrl": "video-player.bundle.json",
       "bundleHash": "c24651984e597246",
       "hash": "c24651984e597246"
@@ -1045,6 +1163,8 @@
       "provides": [
         "web-search.duckduckgo"
       ],
+      "createdAt": "2026-11-12T14:25:18+05:30",
+      "updatedAt": "2026-11-12T14:25:18+05:30",
       "runtimeBundleUrl": "web-search-duckduckgo.runtime.json",
       "runtimeBundleHash": "2c63e27f3fa28997"
     },
@@ -1058,6 +1178,8 @@
         "editor-provider",
         "activity-bar-item"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "whiteboard.bundle.json",
       "bundleHash": "e2b8df5a4b7271d9",
       "hash": "e2b8df5a4b7271d9"
@@ -1073,6 +1195,8 @@
         "sidebar-panel",
         "zettelkasten-service"
       ],
+      "createdAt": "2026-10-23T09:22:20+05:30",
+      "updatedAt": "2026-11-29T11:55:19+05:30",
       "bundleUrl": "zettelkasten.bundle.json",
       "bundleHash": "e358d88330033f2d",
       "hash": "e358d88330033f2d"
