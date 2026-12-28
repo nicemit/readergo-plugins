@@ -6,7 +6,7 @@ import { PluginContext } from '@readergo/plugin-sdk';
 const manifest = {
     id: 'readergo.features.link-clipper',
     name: 'Link Clipper',
-    version: '1.0.0',
+    version: '1.0.1',
     description: 'Clip links to create new notes with parsed content',
     provides: ['sidebar-panel'],
     requires: [],

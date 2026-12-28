@@ -62,7 +62,7 @@ export const AmberThemePlugin: Plugin = {
   manifest: {
     id: 'readergo.theme.amber',
     name: 'Amber CRT Terminal',
-    version: '1.1.0',
+    version: '1.0.0',
     description: 'Vintage 1980s monochrome phosphor amber theme on matte obsidian with authentic VT323 CRT typography.',
     category: 'feature',
     provides: ['theme-provider', 'font-provider'],

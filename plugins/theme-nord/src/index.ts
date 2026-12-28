@@ -60,7 +60,7 @@ export const NordThemePlugin: Plugin = {
   manifest: {
     id: 'readergo.theme.nord',
     name: 'Nord Frost Theme',
-    version: '1.1.0',
+    version: '1.0.0',
     description: 'Arctic, north-bluish clean palette engineered for calm focus with Plus Jakarta Sans typography.',
     category: 'feature',
     provides: ['theme-provider', 'font-provider'],

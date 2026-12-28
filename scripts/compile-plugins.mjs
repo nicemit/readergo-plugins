@@ -135,12 +135,38 @@ async function compileRuntime(entryPath, outfile) {
   });
 }
 
-async function assertRuntimeManifestVersion(outfile, manifest) {
+function extractEmbeddedManifestVersion(code) {
+  const manifestRe = /\bmanifest\b[^\n]*?\{/g;
+  let match;
+  while ((match = manifestRe.exec(code))) {
+    const chunk = code.slice(match.index, match.index + 4000);
+    const versionMatch = chunk.match(
+      /\bversion\s*:\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z_$][\w$]*))/,
+    );
+    if (!versionMatch) continue;
+    const literal = versionMatch[1] || versionMatch[2];
+    if (literal) return literal;
+    const identifier = versionMatch[3];
+    const escaped = identifier.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const constantMatch = code.match(
+      new RegExp(`\\b(?:var|const|let)\\s+${escaped}\\s*=\\s*["']([^"']+)["']`),
+    );
+    return constantMatch ? constantMatch[1] : `unresolved:${identifier}`;
+  }
+  return null;
+}
+
+async function assertEmbeddedManifestVersion(outfile, manifest) {
   const code = await fs.readFile(outfile, "utf8");
-  const match = code.match(/manifest\s*:\s*\{[\s\S]*?\bversion\s*:\s*["']([^"']+)["']/);
-  if (match && manifest.version && match[1] !== manifest.version) {
+  const embedded = extractEmbeddedManifestVersion(code);
+  if (!embedded) {
     throw new Error(
-      `${outfile} embeds runtime manifest version ${match[1]}, but manifest.json is ${manifest.version}. Bump the runtime plugin manifest version to match.`,
+      `${outfile} does not embed a manifest version; keep the embedded manifest check in compile-plugins.mjs working.`,
+    );
+  }
+  if (manifest.version && embedded !== manifest.version) {
+    throw new Error(
+      `${outfile} embeds manifest version ${embedded}, but manifest.json is ${manifest.version}. Keep the plugin source manifest version in sync with manifest.json.`,
     );
   }
 }
@@ -153,13 +179,14 @@ async function compileManifest(manifestPath) {
     const entryPath = path.resolve(pluginDir, manifest.compile.ui);
     const outfile = path.join(pluginDir, "dist/ui.js");
     await compileUi(entryPath, outfile);
+    await assertEmbeddedManifestVersion(outfile, manifest);
     manifest.main = "dist/ui.js";
   }
   if (manifest.compile.runtime) {
     const entryPath = path.resolve(pluginDir, manifest.compile.runtime);
     const outfile = path.join(pluginDir, "dist/runtime.mjs");
     await compileRuntime(entryPath, outfile);
-    await assertRuntimeManifestVersion(outfile, manifest);
+    await assertEmbeddedManifestVersion(outfile, manifest);
     manifest.components = { ...(manifest.components || {}), runtime: "./dist/runtime.mjs" };
   }
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
