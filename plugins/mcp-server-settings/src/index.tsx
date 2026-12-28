@@ -27,8 +27,11 @@ const SCOPE_OPTIONS: Array<{ id: string; label: string }> = [
   { id: 'tags:write', label: 'Write tags' },
   { id: 'agents:read', label: 'Agent status' },
   { id: 'web_search', label: 'Web search' },
-  { id: 'spaces:read', label: 'List spaces' },
+  { id: 'spaces:read', label: 'List spaces and read space config' },
+  { id: 'spaces:write', label: 'Update space names / config' },
   { id: 'spaces:switch', label: 'Switch spaces' },
+  { id: 'spaces:create', label: 'Create spaces' },
+  { id: 'spaces:delete', label: 'Remove space entries' },
 ];
 
 interface McpClientView {
