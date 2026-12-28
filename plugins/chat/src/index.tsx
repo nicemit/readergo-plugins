@@ -44,7 +44,7 @@ const manifest: PluginManifest = {
   name: 'Chat',
   description:
     'Default AI chat panel, activity bar entry, and mobile toggle. Replaceable by any chat-ui plugin.',
-  version: '0.1.0',
+  version: '0.1.7',
   category: 'ai',
   provides: [
     CHAT_UI_CAPABILITY_ID,
