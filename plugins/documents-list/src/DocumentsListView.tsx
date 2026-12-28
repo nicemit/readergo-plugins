@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import {
   ArrowUpDown,
   BookOpen,
+  Check,
+  ChevronDown,
   Copy,
   Edit2,
   Eye,
@@ -34,6 +36,25 @@ type SortOption = 'updated-desc' | 'updated-asc' | 'created-desc' | 'title-asc' 
 type GroupOption = 'type' | 'folder' | 'none'
 
 const PREFS_KEY = 'readergo.documents-list.preferences'
+
+const GROUP_OPTIONS: Array<{
+  id: GroupOption
+  label: string
+  description: string
+  icon: typeof FileText
+}> = [
+  { id: 'type', label: 'Type', description: 'Group by document type', icon: FileText },
+  { id: 'folder', label: 'Folder', description: 'Group by folder path', icon: Folder },
+  { id: 'none', label: 'Flat', description: 'One continuous list', icon: List },
+]
+
+const SORT_OPTIONS: Array<{ id: SortOption; label: string; description: string }> = [
+  { id: 'updated-desc', label: 'Newest first', description: 'Recently updated documents first' },
+  { id: 'updated-asc', label: 'Oldest first', description: 'Least recently updated first' },
+  { id: 'created-desc', label: 'Recently created', description: 'Newest documents first' },
+  { id: 'title-asc', label: 'Title A-Z', description: 'Alphabetical by title' },
+  { id: 'title-desc', label: 'Title Z-A', description: 'Reverse alphabetical by title' },
+]
 
 const TYPE_ICONS: Record<string, typeof FileText> = {
   note: FileText,
@@ -200,7 +221,9 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
     top: number
     left: number
   } | null>(null)
+  const [openControl, setOpenControl] = useState<'group' | 'sort' | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const controlsRef = useRef<HTMLDivElement>(null)
   const activeSpaceId = props.workspace?.activeSpace?.id ?? null
 
   useEffect(() => {
@@ -229,6 +252,23 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
       window.removeEventListener('scroll', closeOnViewport, true)
     }
   }, [menu])
+
+  useEffect(() => {
+    if (!openControl) return
+    const closeOnPointer = (event: PointerEvent) => {
+      if (controlsRef.current?.contains(event.target as Node)) return
+      setOpenControl(null)
+    }
+    const closeOnKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenControl(null)
+    }
+    document.addEventListener('pointerdown', closeOnPointer)
+    document.addEventListener('keydown', closeOnKey)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnPointer)
+      document.removeEventListener('keydown', closeOnKey)
+    }
+  }, [openControl])
 
   const folderById = useMemo(
     () => new Map(folders.map((folder) => [folder.id, folder])),
@@ -382,26 +422,26 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
     return (
       <div
         key={note.id}
-        className={`group flex items-start gap-1 rounded-xl border p-1 transition-all ${
+        className={`group flex items-center gap-0.5 rounded-xl pr-1 transition-colors ${
           isSelected
-            ? 'border-primary/45 bg-primary/10'
-            : 'border-transparent hover:border-border/60 hover:bg-muted/40'
+            ? 'bg-primary/10 ring-1 ring-inset ring-primary/25'
+            : 'hover:bg-muted/45'
         }`}
       >
         <button
           type="button"
           onClick={() => props.onNavigateToNote?.(note.id)}
-          className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 py-2 text-left"
           title={typeof note.content === 'string' && note.content.trim() ? note.content.trim().slice(0, 160) : title}
         >
           <span
-            className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
               isSelected
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border/40 bg-muted/60 text-muted-foreground'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted/60 text-muted-foreground group-hover:bg-background group-hover:text-foreground'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" aria-hidden />
+            <Icon className="h-4 w-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span
@@ -412,7 +452,7 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
             >
               {title}
             </span>
-            <span className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
               <span className="min-w-0 truncate">{metaPrimary}</span>
               <span aria-hidden="true">•</span>
               <span className="shrink-0">{relativeTime(note.updatedAt)}</span>
@@ -424,7 +464,7 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
           onClick={(event) => openMenu(event, note)}
           title="Document options"
           aria-label={`Options for ${title}`}
-          className="mr-0.5 mt-1 rounded-md p-1 text-muted-foreground opacity-60 transition hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+          className="rounded-lg p-1.5 text-muted-foreground opacity-50 transition hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
         >
           <MoreHorizontal className="h-3.5 w-3.5" />
         </button>
@@ -432,12 +472,18 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
     )
   }
 
+  const currentGroup =
+    GROUP_OPTIONS.find((option) => option.id === prefs.groupBy) ?? GROUP_OPTIONS[0]
+  const currentSort =
+    SORT_OPTIONS.find((option) => option.id === prefs.sortBy) ?? SORT_OPTIONS[0]
+  const GroupIcon = currentGroup.icon
+
   return (
     <div className="min-h-full p-1.5" data-rg-no-select="true">
-      <div className="sticky top-0 z-20 -mx-1.5 mb-2 space-y-2 border-b border-border/30 bg-card/95 px-2.5 pb-2 pt-1 backdrop-blur">
+      <div className="sticky top-0 z-20 -mx-1.5 mb-1.5 space-y-2 border-b border-border/40 bg-card/95 px-2 pb-2 pt-2 backdrop-blur-md">
         <div className="flex items-center gap-1.5">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border/60 bg-background/70 px-2.5 transition focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15">
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <input
               type="text"
               value={query}
@@ -445,16 +491,16 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setQuery('')
               }}
-              placeholder="Filter documents..."
+              placeholder="Search documents..."
               aria-label="Filter documents"
-              className="h-8 w-full rounded-lg border border-border/60 bg-background/80 pl-8 pr-7 text-xs text-foreground outline-none transition placeholder:text-muted-foreground focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
+              className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-xs text-foreground outline-none placeholder:text-muted-foreground/80"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear filter"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                className="rounded p-0.5 text-muted-foreground transition hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -466,7 +512,7 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
               onClick={() => props.onCreateNote?.()}
               title="New document"
               aria-label="New document"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background/80 text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background/70 text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -480,14 +526,14 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
-            className={`flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition ${
+            className={`flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition ${
               typeFilter === 'all'
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border/60 bg-background/70 text-muted-foreground hover:text-foreground'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
             All
-            <span className="opacity-70">{queryFiltered.length}</span>
+            <span className="text-[10px] opacity-70">{queryFiltered.length}</span>
           </button>
           {availableTypes.map((type) => {
             const active = typeFilter === type
@@ -496,63 +542,156 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
                 key={type}
                 type="button"
                 onClick={() => setTypeFilter(type)}
-                className={`flex h-6 shrink-0 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition ${
+                className={`flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition ${
                   active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border/60 bg-background/70 text-muted-foreground hover:text-foreground'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
                 {typeLabel(type)}
-                <span className="opacity-70">{typeCounts.get(type) ?? 0}</span>
+                <span className="text-[10px] opacity-70">
+                  {typeCounts.get(type) ?? 0}
+                </span>
               </button>
             )
           })}
         </div>
 
-        <div className="space-y-1.5 text-[10px] text-muted-foreground">
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate">
-              {filtered.length === notes.length
-                ? `${notes.length} document${notes.length === 1 ? '' : 's'}`
-                : `${filtered.length} of ${notes.length}`}
-            </span>
-            <ArrowUpDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <label className="min-w-0">
-              <span className="sr-only">Group documents</span>
-              <select
-                aria-label="Group documents"
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-[10px] font-medium text-muted-foreground">
+            {filtered.length === notes.length
+              ? `${notes.length} doc${notes.length === 1 ? '' : 's'}`
+              : `${filtered.length} of ${notes.length}`}
+          </span>
+          <div ref={controlsRef} className="flex shrink-0 items-center gap-1">
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={openControl === 'group'}
                 title="Group documents"
-                value={prefs.groupBy}
-                onChange={(event) =>
-                  updatePrefs({ groupBy: event.target.value as GroupOption })
+                onClick={() =>
+                  setOpenControl((prev) => (prev === 'group' ? null : 'group'))
                 }
-                className="h-7 w-full min-w-0 rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
+                className="flex h-7 items-center gap-1.5 rounded-lg border border-border/50 bg-background/60 px-2 text-[10px] font-medium text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
               >
-                <option value="type">Group: Type</option>
-                <option value="folder">Group: Folder</option>
-                <option value="none">Group: Flat</option>
-              </select>
-            </label>
-            <label className="min-w-0">
-              <span className="sr-only">Sort documents and groups</span>
-              <select
-                aria-label="Sort documents and groups"
-                title="Sort documents and group order"
-                value={prefs.sortBy}
-                onChange={(event) =>
-                  updatePrefs({ sortBy: event.target.value as SortOption })
+                <GroupIcon className="h-3 w-3" />
+                <span>{currentGroup.label}</span>
+                <ChevronDown
+                  className={`h-3 w-3 opacity-60 transition-transform ${
+                    openControl === 'group' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {openControl === 'group' && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-full z-40 mt-1 w-48 rounded-xl border border-border/60 bg-card p-1 text-popover-foreground shadow-2xl"
+                >
+                  {GROUP_OPTIONS.map((option) => {
+                    const Icon = option.icon
+                    const active = prefs.groupBy === option.id
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          updatePrefs({ groupBy: option.id })
+                          setOpenControl(null)
+                        }}
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
+                          active
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-foreground hover:bg-muted/50'
+                        }`}
+                      >
+                        <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[11px] font-medium">
+                            {option.label}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {option.description}
+                          </span>
+                        </span>
+                        {active ? (
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        ) : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={openControl === 'sort'}
+                title="Sort documents and groups"
+                onClick={() =>
+                  setOpenControl((prev) => (prev === 'sort' ? null : 'sort'))
                 }
-                className="h-7 w-full min-w-0 rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
+                className="flex h-7 items-center gap-1.5 rounded-lg border border-border/50 bg-background/60 px-2 text-[10px] font-medium text-muted-foreground transition hover:bg-muted/50 hover:text-foreground"
               >
-                <option value="updated-desc">Sort: Newest</option>
-                <option value="updated-asc">Sort: Oldest</option>
-                <option value="created-desc">Sort: Created</option>
-                <option value="title-asc">Sort: Title A-Z</option>
-                <option value="title-desc">Sort: Title Z-A</option>
-              </select>
-            </label>
+                <ArrowUpDown className="h-3 w-3" />
+                <span>
+                  {currentSort.id === 'updated-desc'
+                    ? 'Newest'
+                    : currentSort.id === 'updated-asc'
+                      ? 'Oldest'
+                      : currentSort.id === 'created-desc'
+                        ? 'Created'
+                        : currentSort.id === 'title-asc'
+                          ? 'A-Z'
+                          : 'Z-A'}
+                </span>
+                <ChevronDown
+                  className={`h-3 w-3 opacity-60 transition-transform ${
+                    openControl === 'sort' ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {openControl === 'sort' && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-40 mt-1 w-52 rounded-xl border border-border/60 bg-card p-1 text-popover-foreground shadow-2xl"
+                >
+                  {SORT_OPTIONS.map((option) => {
+                    const active = prefs.sortBy === option.id
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          updatePrefs({ sortBy: option.id })
+                          setOpenControl(null)
+                        }}
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
+                          active
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-foreground hover:bg-muted/50'
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[11px] font-medium">
+                            {option.label}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {option.description}
+                          </span>
+                        </span>
+                        {active ? (
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        ) : null}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -599,12 +738,12 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
             return (
               <section key={section.key} aria-label={section.label || 'Documents'}>
                 {section.label && (
-                  <div className="mb-1 flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <div className="mb-1 flex items-center gap-1.5 px-2 pb-1 pt-1.5 text-[11px] font-semibold text-muted-foreground">
                     {SectionIcon ? (
-                      <SectionIcon className="h-3 w-3 shrink-0" />
+                      <SectionIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
                     ) : null}
                     <span className="truncate">{section.label}</span>
-                    <span className="ml-auto rounded-full bg-muted px-1.5 py-0.5 text-[9px]">
+                    <span className="ml-auto min-w-5 rounded-md bg-muted/50 px-1.5 py-0.5 text-right text-[10px] font-medium tabular-nums">
                       {section.notes.length}
                     </span>
                   </div>

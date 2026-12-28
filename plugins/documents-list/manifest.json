@@ -1,7 +1,7 @@
 {
   "id": "readergo.features.documents-list",
   "name": "Documents List",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "sdkVersion": "0.1.0",
   "description": "Flat, filterable document library view for the left explorer. Group by type or folder, sort, and open documents quickly.",
   "category": "feature",

@@ -5,7 +5,7 @@ import { DocumentsListView } from './DocumentsListView'
 const manifest: PluginManifest = {
   id: 'readergo.features.documents-list',
   name: 'Documents List',
-  version: '0.1.1',
+  version: '0.1.2',
   description: 'Flat, filterable document library view for the left explorer.',
   category: 'feature',
   provides: ['left-explorer'],
