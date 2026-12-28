@@ -28,7 +28,7 @@ const plugin: RuntimePlugin = {
   manifest: {
     id: PLUGIN_ID,
     name: 'Related Notes',
-    version: '0.1.1',
+    version: '0.1.4',
     sdkVersion: '0.1.0',
     description:
       'Runtime agent that searches the notes vector index for related documents',

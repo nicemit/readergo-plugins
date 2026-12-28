@@ -9,7 +9,7 @@ import {
 const manifest = {
   id: PLUGIN_ID,
   name: 'Related Notes',
-  version: '0.1.3',
+  version: '0.1.4',
   description:
     'Find related notes from the Local Runtime vector index for the open document or a selection, then open the hits in that document chat.',
   category: 'feature' as const,

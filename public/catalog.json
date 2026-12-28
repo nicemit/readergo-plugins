@@ -181,12 +181,12 @@
       "name": "Chat Store (SQLite)",
       "description": "Stores agent conversations in SQLite under ~/.readergo/<env>/agent.",
       "category": "ai",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "provides": [
         "chat-store.sqlite"
       ],
       "runtimeBundleUrl": "chat-store-sqlite.runtime.json",
-      "runtimeBundleHash": "d58879563095e504"
+      "runtimeBundleHash": "e424a4a067494ba0"
     },
     {
       "id": "readergo.game.chess",
@@ -495,10 +495,10 @@
         "extension-slot"
       ],
       "bundleUrl": "jev.bundle.json",
-      "bundleHash": "e5c5ebab7f4c7944",
-      "hash": "e5c5ebab7f4c7944",
+      "bundleHash": "5b27bc1008597efc",
+      "hash": "5b27bc1008597efc",
       "runtimeBundleUrl": "jev.runtime.json",
-      "runtimeBundleHash": "ae21e88efd3e3519"
+      "runtimeBundleHash": "a8ed73086f62438a"
     },
     {
       "id": "readergo.agent.langchain",
@@ -771,10 +771,10 @@
       "version": "0.1.4",
       "provides": [],
       "bundleUrl": "related-notes.bundle.json",
-      "bundleHash": "22d6fd27f512c4d6",
-      "hash": "22d6fd27f512c4d6",
+      "bundleHash": "e16f37cb68fd2479",
+      "hash": "e16f37cb68fd2479",
       "runtimeBundleUrl": "related-notes.runtime.json",
-      "runtimeBundleHash": "6b14593261b72f45"
+      "runtimeBundleHash": "6ad1888a2120df3a"
     },
     {
       "id": "readergo.theme.rose-pine",
