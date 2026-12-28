@@ -1,13 +1,13 @@
 /**
- * Settings → Runtime panel for the ReaderGo MCP server.
+ * Settings → MCP Server panel.
  * Commands proxy to Local Runtime (mcp.server.*).
  */
 import { useEffect, useState } from 'react';
 import type { Plugin, PluginContext, PluginManifest } from '@readergo/plugin-sdk';
-import { SETTINGS_SLOT_RUNTIME } from '@readergo/plugin-sdk';
+import { SETTINGS_SLOT_MCP } from '@readergo/plugin-sdk';
 
 const PLUGIN_ID = 'readergo.feature.mcp-server';
-const PLUGIN_VERSION = '0.2.0';
+const PLUGIN_VERSION = '0.3.0';
 
 let pluginContext: PluginContext | null = null;
 
@@ -765,7 +765,7 @@ const plugin: Plugin = {
     pluginContext = context;
     await context.registerCapability('extension-slot', {
       id: `${PLUGIN_ID}.runtime`,
-      slotId: SETTINGS_SLOT_RUNTIME,
+      slotId: SETTINGS_SLOT_MCP,
       order: 40,
       component: McpServerSettingsPanel,
       ownerId: PLUGIN_ID,

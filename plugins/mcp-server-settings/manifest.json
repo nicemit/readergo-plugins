@@ -1,7 +1,7 @@
 {
   "id": "readergo.feature.mcp-server",
   "name": "MCP Server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "sdkVersion": "0.1.0",
   "description": "Settings for the Local Runtime MCP server - enable external agents (OpenCode, Cursor) to control ReaderGo.",
   "category": "feature",
