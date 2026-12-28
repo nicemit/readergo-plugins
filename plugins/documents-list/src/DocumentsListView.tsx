@@ -154,6 +154,41 @@ function sortNotes(notes: NoteLike[], sortBy: SortOption): NoteLike[] {
   })
 }
 
+function docTime(note: NoteLike, field: 'updatedAt' | 'createdAt'): number {
+  const time = new Date(note[field]).getTime()
+  return Number.isFinite(time) ? time : 0
+}
+
+/**
+ * Group order follows the same sort choice as rows:
+ * title sorts use the group label; date sorts use the newest/oldest document
+ * in the group. Folder groups keep Unfiled last.
+ */
+function sortSectionList<T extends { label: string; notes: NoteLike[] }>(
+  sections: T[],
+  sortBy: SortOption,
+  keepUnfiledLast: boolean,
+): T[] {
+  return [...sections].sort((a, b) => {
+    if (keepUnfiledLast) {
+      if (a.label === 'Unfiled' && b.label !== 'Unfiled') return 1
+      if (b.label === 'Unfiled' && a.label !== 'Unfiled') return -1
+    }
+    if (sortBy === 'title-asc') return a.label.localeCompare(b.label)
+    if (sortBy === 'title-desc') return b.label.localeCompare(a.label)
+    const timesA = a.notes.map((note) =>
+      docTime(note, sortBy === 'created-desc' ? 'createdAt' : 'updatedAt'),
+    )
+    const timesB = b.notes.map((note) =>
+      docTime(note, sortBy === 'created-desc' ? 'createdAt' : 'updatedAt'),
+    )
+    if (sortBy === 'updated-asc') {
+      return Math.min(...timesA) - Math.min(...timesB)
+    }
+    return Math.max(...timesB) - Math.max(...timesA)
+  })
+}
+
 export function DocumentsListView(props: LeftExplorerRenderProps) {
   const notes = props.notes ?? []
   const folders = props.folders ?? []
@@ -284,16 +319,15 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
         list.push(note)
         groups.set(note.type, list)
       }
-      return Array.from(groups.entries())
-        .map(([type, groupNotes]) => ({
+      return sortSectionList(
+        Array.from(groups.entries()).map(([type, groupNotes]) => ({
           key: type,
           label: typeLabel(type),
           notes: groupNotes,
-        }))
-        .sort(
-          (a, b) =>
-            b.notes.length - a.notes.length || a.label.localeCompare(b.label),
-        )
+        })),
+        prefs.sortBy,
+        false,
+      )
     }
     const groups = new Map<string, NoteLike[]>()
     for (const note of sorted) {
@@ -302,18 +336,16 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
       list.push(note)
       groups.set(path, list)
     }
-    return Array.from(groups.entries())
-      .map(([path, groupNotes]) => ({
+    return sortSectionList(
+      Array.from(groups.entries()).map(([path, groupNotes]) => ({
         key: path,
         label: path,
         notes: groupNotes,
-      }))
-      .sort((a, b) => {
-        if (a.label === 'Unfiled') return 1
-        if (b.label === 'Unfiled') return -1
-        return a.label.localeCompare(b.label)
-      })
-  }, [sorted, prefs.groupBy, folderPathFor])
+      })),
+      prefs.sortBy,
+      true,
+    )
+  }, [sorted, prefs.groupBy, prefs.sortBy, folderPathFor])
 
   const updatePrefs = (patch: Partial<{ sortBy: SortOption; groupBy: GroupOption }>) => {
     setPrefs((prev) => {
@@ -401,8 +433,8 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
   }
 
   return (
-    <div className="p-1.5" data-rg-no-select="true">
-      <div className="mb-2 space-y-2 px-1 pt-1">
+    <div className="min-h-full p-1.5" data-rg-no-select="true">
+      <div className="sticky top-0 z-20 -mx-1.5 mb-2 space-y-2 border-b border-border/30 bg-card/95 px-2.5 pb-2 pt-1 backdrop-blur">
         <div className="flex items-center gap-1.5">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -477,40 +509,50 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">
-            {filtered.length === notes.length
-              ? `${notes.length} document${notes.length === 1 ? '' : 's'}`
-              : `${filtered.length} of ${notes.length}`}
-          </span>
-          <div className="flex items-center gap-1">
-            <ArrowUpDown className="h-3 w-3 opacity-70" aria-hidden="true" />
-            <select
-              aria-label="Group documents"
-              value={prefs.groupBy}
-              onChange={(event) =>
-                updatePrefs({ groupBy: event.target.value as GroupOption })
-              }
-              className="h-7 max-w-[82px] rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
-            >
-              <option value="type">By type</option>
-              <option value="folder">By folder</option>
-              <option value="none">Flat</option>
-            </select>
-            <select
-              aria-label="Sort documents"
-              value={prefs.sortBy}
-              onChange={(event) =>
-                updatePrefs({ sortBy: event.target.value as SortOption })
-              }
-              className="h-7 max-w-[96px] rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
-            >
-              <option value="updated-desc">Newest</option>
-              <option value="updated-asc">Oldest</option>
-              <option value="created-desc">Created</option>
-              <option value="title-asc">Title A-Z</option>
-              <option value="title-desc">Title Z-A</option>
-            </select>
+        <div className="space-y-1.5 text-[10px] text-muted-foreground">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate">
+              {filtered.length === notes.length
+                ? `${notes.length} document${notes.length === 1 ? '' : 's'}`
+                : `${filtered.length} of ${notes.length}`}
+            </span>
+            <ArrowUpDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <label className="min-w-0">
+              <span className="sr-only">Group documents</span>
+              <select
+                aria-label="Group documents"
+                title="Group documents"
+                value={prefs.groupBy}
+                onChange={(event) =>
+                  updatePrefs({ groupBy: event.target.value as GroupOption })
+                }
+                className="h-7 w-full min-w-0 rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
+              >
+                <option value="type">Group: Type</option>
+                <option value="folder">Group: Folder</option>
+                <option value="none">Group: Flat</option>
+              </select>
+            </label>
+            <label className="min-w-0">
+              <span className="sr-only">Sort documents and groups</span>
+              <select
+                aria-label="Sort documents and groups"
+                title="Sort documents and group order"
+                value={prefs.sortBy}
+                onChange={(event) =>
+                  updatePrefs({ sortBy: event.target.value as SortOption })
+                }
+                className="h-7 w-full min-w-0 rounded-lg border border-border/60 bg-background/80 px-1.5 text-[10px] text-foreground outline-none focus:border-primary/50"
+              >
+                <option value="updated-desc">Sort: Newest</option>
+                <option value="updated-asc">Sort: Oldest</option>
+                <option value="created-desc">Sort: Created</option>
+                <option value="title-asc">Sort: Title A-Z</option>
+                <option value="title-desc">Sort: Title Z-A</option>
+              </select>
+            </label>
           </div>
         </div>
       </div>
@@ -557,7 +599,7 @@ export function DocumentsListView(props: LeftExplorerRenderProps) {
             return (
               <section key={section.key} aria-label={section.label || 'Documents'}>
                 {section.label && (
-                  <div className="sticky top-0 z-10 mb-1 flex items-center gap-1.5 bg-card/95 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground backdrop-blur">
+                  <div className="mb-1 flex items-center gap-1.5 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                     {SectionIcon ? (
                       <SectionIcon className="h-3 w-3 shrink-0" />
                     ) : null}

@@ -285,15 +285,15 @@
       "name": "Documents List",
       "description": "Flat, filterable document library view for the left explorer. Group by type or folder, sort, and open documents quickly.",
       "category": "feature",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "provides": [
         "left-explorer"
       ],
-      "createdAt": "2026-12-28T21:07:32+05:30",
-      "updatedAt": "2026-12-28T21:07:32+05:30",
+      "createdAt": "2026-12-28T21:07:34+05:30",
+      "updatedAt": "2026-12-28T21:21:48+05:30",
       "bundleUrl": "documents-list.bundle.json",
-      "bundleHash": "a4ee783285eb8db8",
-      "hash": "a4ee783285eb8db8"
+      "bundleHash": "4fe0c83c5d475753",
+      "hash": "4fe0c83c5d475753"
     },
     {
       "id": "readergo.theme.eink",
@@ -384,7 +384,7 @@
         "left-explorer"
       ],
       "createdAt": "2026-11-05T19:20:49+05:30",
-      "updatedAt": "2026-12-28T21:07:32+05:30",
+      "updatedAt": "2026-12-28T21:07:34+05:30",
       "bundleUrl": "explorer.bundle.json",
       "bundleHash": "f1a53b6e5fea5f78",
       "hash": "f1a53b6e5fea5f78"
