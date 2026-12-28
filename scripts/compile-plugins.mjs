@@ -135,6 +135,16 @@ async function compileRuntime(entryPath, outfile) {
   });
 }
 
+async function assertRuntimeManifestVersion(outfile, manifest) {
+  const code = await fs.readFile(outfile, "utf8");
+  const match = code.match(/manifest\s*:\s*\{[\s\S]*?\bversion\s*:\s*["']([^"']+)["']/);
+  if (match && manifest.version && match[1] !== manifest.version) {
+    throw new Error(
+      `${outfile} embeds runtime manifest version ${match[1]}, but manifest.json is ${manifest.version}. Bump the runtime plugin manifest version to match.`,
+    );
+  }
+}
+
 async function compileManifest(manifestPath) {
   const pluginDir = path.dirname(manifestPath);
   const manifest = JSON.parse(await fs.readFile(manifestPath, "utf8"));
@@ -149,6 +159,7 @@ async function compileManifest(manifestPath) {
     const entryPath = path.resolve(pluginDir, manifest.compile.runtime);
     const outfile = path.join(pluginDir, "dist/runtime.mjs");
     await compileRuntime(entryPath, outfile);
+    await assertRuntimeManifestVersion(outfile, manifest);
     manifest.components = { ...(manifest.components || {}), runtime: "./dist/runtime.mjs" };
   }
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
