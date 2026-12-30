@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { X, Link2, Loader2, CheckCircle, AlertCircle } from 'lucide-react'
+import { executeCommand } from '@/lib/platform/actions'
 
 interface ImportArticleDialogProps {
   isOpen: boolean
@@ -26,21 +27,32 @@ export function ImportArticleDialog({ isOpen, onClose, onImport }: ImportArticle
     setSuccess(false)
 
     try {
-      console.log('🔗 Importing article from:', url)
+      const data = await executeCommand<{
+        title?: string
+        content?: string
+        htmlContent?: string
+        metadata?: Record<string, unknown>
+      }>('readergo.link-clipper.scrape', { url: url.trim() })
 
-      const { urlContentClient } = await import("@/platform/capabilityClient");
-      const data = await urlContentClient.fetch(url) as any;
-
-      if (!data) {
-        throw new Error('Failed to fetch article');
+      if (!data || !data.content) {
+        throw new Error(
+          'Link Clipper is not available. Enable Link Clipper in Plugins and start Local Runtime.',
+        )
       }
 
-      console.log('✅ Article imported:', data.title)
+      let editorHtml = data.htmlContent || ''
+      try {
+        const normalized = await executeCommand<string>('readergo.note.normalizeForEditor', {
+          content: data.content,
+        })
+        if (typeof normalized === 'string' && normalized.trim()) editorHtml = normalized
+      } catch {
+        // Cleaned runtime HTML is a fine fallback.
+      }
 
-      // Import the article with HTML content in metadata
-      onImport(data.title, data.content, {
-        ...data.metadata,
-        htmlContent: data.htmlContent
+      onImport(data.title || 'Imported Article', data.content, {
+        ...(data.metadata || {}),
+        htmlContent: editorHtml,
       })
 
       setSuccess(true)

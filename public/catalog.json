@@ -290,7 +290,7 @@
         "left-explorer"
       ],
       "createdAt": "2026-12-28T21:07:34+05:30",
-      "updatedAt": "2026-12-28T21:28:56+05:30",
+      "updatedAt": "2026-12-28T21:28:58+05:30",
       "bundleUrl": "documents-list.bundle.json",
       "bundleHash": "3b5712a9f614bccb",
       "hash": "3b5712a9f614bccb"
@@ -586,17 +586,19 @@
     {
       "id": "readergo.features.link-clipper",
       "name": "Link Clipper",
-      "description": "Clip links to create new notes with parsed content",
+      "description": "Clip public web links into clean notes with article extraction from Local Runtime.",
       "category": "feature",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "provides": [
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "link-clipper.bundle.json",
-      "bundleHash": "dfe3250379bf2888",
-      "hash": "dfe3250379bf2888"
+      "bundleHash": "f51cbebfc28dcf1a",
+      "hash": "f51cbebfc28dcf1a",
+      "runtimeBundleUrl": "link-clipper.runtime.json",
+      "runtimeBundleHash": "033729ddf568f73c"
     },
     {
       "id": "readergo.plugin.readergolocalbackup",
@@ -1110,7 +1112,7 @@
       "name": "TipTap Note Editor",
       "description": "Rich text note editor (TipTap) with markdown support, tables, and collapsible headings",
       "category": "editor",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "provides": [
         "editor-provider",
         "activity-bar-item"
@@ -1118,8 +1120,8 @@
       "createdAt": "2026-10-30T16:29:52+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "note.bundle.json",
-      "bundleHash": "f50d44efb30b7c33",
-      "hash": "f50d44efb30b7c33"
+      "bundleHash": "d3f8bb2e785a602e",
+      "hash": "d3f8bb2e785a602e"
     },
     {
       "id": "readergo.vector-store.lancedb",
