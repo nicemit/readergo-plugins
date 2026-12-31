@@ -31,8 +31,8 @@
       "createdAt": "2026-11-06T16:45:39+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-abyss-teal.bundle.json",
-      "bundleHash": "44f05bd28e19fd3d",
-      "hash": "44f05bd28e19fd3d",
+      "bundleHash": "4c4a7e0412795725",
+      "hash": "4c4a7e0412795725",
       "screenshot": "screenshots/theme-abyss-teal.svg"
     },
     {
@@ -66,8 +66,8 @@
       "createdAt": "2026-10-24T11:43:52+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "theme-amber-terminal.bundle.json",
-      "bundleHash": "d24f3b9ae7c64f13",
-      "hash": "d24f3b9ae7c64f13",
+      "bundleHash": "6de28899f38a8e3d",
+      "hash": "6de28899f38a8e3d",
       "screenshot": "screenshots/theme-amber-terminal.svg"
     },
     {
@@ -101,8 +101,8 @@
       "createdAt": "2026-11-06T16:45:39+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-arcade-neon.bundle.json",
-      "bundleHash": "8a351040e86611da",
-      "hash": "8a351040e86611da",
+      "bundleHash": "3508600c358751cb",
+      "hash": "3508600c358751cb",
       "screenshot": "screenshots/theme-arcade-neon.svg"
     },
     {
@@ -118,8 +118,8 @@
       "createdAt": "2026-12-07T22:12:54+05:30",
       "updatedAt": "2026-12-07T22:12:54+05:30",
       "bundleUrl": "atc.bundle.json",
-      "bundleHash": "8dbdf70fe6e3c8d9",
-      "hash": "8dbdf70fe6e3c8d9"
+      "bundleHash": "11fccfb6fb77122e",
+      "hash": "11fccfb6fb77122e"
     },
     {
       "id": "readergo.editor.canvas",
@@ -134,8 +134,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "canvas.bundle.json",
-      "bundleHash": "49dd4b27412153e8",
-      "hash": "49dd4b27412153e8"
+      "bundleHash": "8b479ce19aca03ce",
+      "hash": "8b479ce19aca03ce"
     },
     {
       "id": "readergo.theme.catppuccin",
@@ -168,8 +168,8 @@
       "createdAt": "2026-10-30T22:07:59+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-catppuccin.bundle.json",
-      "bundleHash": "ac6630ba70099ddd",
-      "hash": "ac6630ba70099ddd",
+      "bundleHash": "3a9d38c75f91ac58",
+      "hash": "3a9d38c75f91ac58",
       "screenshot": "screenshots/theme-catppuccin.svg"
     },
     {
@@ -187,8 +187,8 @@
       "createdAt": "2026-12-02T15:20:45+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "chat.bundle.json",
-      "bundleHash": "4eef51d116d7ac5c",
-      "hash": "4eef51d116d7ac5c"
+      "bundleHash": "fd9e202a22c65fa3",
+      "hash": "fd9e202a22c65fa3"
     },
     {
       "id": "readergo.chat-store.sqlite",
@@ -217,8 +217,8 @@
       "createdAt": "2026-11-25T14:37:01+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "chess.bundle.json",
-      "bundleHash": "f87b4cdfca5a1bac",
-      "hash": "f87b4cdfca5a1bac"
+      "bundleHash": "9771eac247de1142",
+      "hash": "9771eac247de1142"
     },
     {
       "id": "readergo.features.concept-learn",
@@ -233,8 +233,8 @@
       "createdAt": "2026-11-07T14:31:32+05:30",
       "updatedAt": "2026-12-02T15:20:45+05:30",
       "bundleUrl": "concept-learn.bundle.json",
-      "bundleHash": "7a5568f19f98b914",
-      "hash": "7a5568f19f98b914"
+      "bundleHash": "6663ccd9ba96405a",
+      "hash": "6663ccd9ba96405a"
     },
     {
       "id": "readergo.features.dashboard",
@@ -249,8 +249,8 @@
       "createdAt": "2026-11-11T19:04:52+05:30",
       "updatedAt": "2026-11-11T22:55:01+05:30",
       "bundleUrl": "dashboard.bundle.json",
-      "bundleHash": "122a2ba7345c6f4d",
-      "hash": "122a2ba7345c6f4d"
+      "bundleHash": "6390222e8db2f064",
+      "hash": "6390222e8db2f064"
     },
     {
       "id": "demo.external.plugin",
@@ -277,8 +277,8 @@
       "createdAt": "2026-10-30T22:07:57+05:30",
       "updatedAt": "2026-11-06T18:26:13+05:30",
       "bundleUrl": "outline.bundle.json",
-      "bundleHash": "1f8033ab895b5b3c",
-      "hash": "1f8033ab895b5b3c"
+      "bundleHash": "0a41c83e25209282",
+      "hash": "0a41c83e25209282"
     },
     {
       "id": "readergo.features.documents-list",
@@ -292,8 +292,8 @@
       "createdAt": "2026-12-28T21:07:34+05:30",
       "updatedAt": "2026-12-28T21:28:58+05:30",
       "bundleUrl": "documents-list.bundle.json",
-      "bundleHash": "3b5712a9f614bccb",
-      "hash": "3b5712a9f614bccb"
+      "bundleHash": "fe47a75ec0e4239f",
+      "hash": "fe47a75ec0e4239f"
     },
     {
       "id": "readergo.theme.eink",
@@ -326,8 +326,8 @@
       "createdAt": "2026-10-29T13:32:05+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-eink.bundle.json",
-      "bundleHash": "9d81ebcf86671c4c",
-      "hash": "9d81ebcf86671c4c",
+      "bundleHash": "0f24ca8b6ff7415b",
+      "hash": "0f24ca8b6ff7415b",
       "screenshot": "screenshots/theme-eink.svg"
     },
     {
@@ -371,8 +371,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "epub.bundle.json",
-      "bundleHash": "83de2c244f83cc17",
-      "hash": "83de2c244f83cc17"
+      "bundleHash": "6f2862b4dc13d002",
+      "hash": "6f2862b4dc13d002"
     },
     {
       "id": "readergo.features.explorer",
@@ -386,8 +386,8 @@
       "createdAt": "2026-11-05T19:20:49+05:30",
       "updatedAt": "2026-12-28T21:07:34+05:30",
       "bundleUrl": "explorer.bundle.json",
-      "bundleHash": "f1a53b6e5fea5f78",
-      "hash": "f1a53b6e5fea5f78"
+      "bundleHash": "fd9cd8b4efdefd8b",
+      "hash": "fd9cd8b4efdefd8b"
     },
     {
       "id": "readergo.filesystem",
@@ -416,8 +416,8 @@
       "createdAt": "2026-11-01T10:58:28+05:30",
       "updatedAt": "2026-11-01T10:58:28+05:30",
       "bundleUrl": "focus-mode.bundle.json",
-      "bundleHash": "0ea8c4f5a1dd865c",
-      "hash": "0ea8c4f5a1dd865c"
+      "bundleHash": "3c9d780f6237e6d4",
+      "hash": "3c9d780f6237e6d4"
     },
     {
       "id": "readergo.theme.forest-moss",
@@ -450,8 +450,8 @@
       "createdAt": "2026-11-06T16:45:39+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-forest-moss.bundle.json",
-      "bundleHash": "393f8e9bbae2deee",
-      "hash": "393f8e9bbae2deee",
+      "bundleHash": "674cef989d048c78",
+      "hash": "674cef989d048c78",
       "screenshot": "screenshots/theme-forest-moss.svg"
     },
     {
@@ -468,8 +468,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "graph.bundle.json",
-      "bundleHash": "b86399e970ae59ac",
-      "hash": "b86399e970ae59ac"
+      "bundleHash": "037b9ad7a4d06f13",
+      "hash": "037b9ad7a4d06f13"
     },
     {
       "id": "readergo.theme.gruvbox",
@@ -502,8 +502,8 @@
       "createdAt": "2026-10-30T22:07:59+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-gruvbox.bundle.json",
-      "bundleHash": "6cba3b87d260c6d4",
-      "hash": "6cba3b87d260c6d4",
+      "bundleHash": "6168c87ea8d3ccd0",
+      "hash": "6168c87ea8d3ccd0",
       "screenshot": "screenshots/theme-gruvbox.svg"
     },
     {
@@ -516,8 +516,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "hello-world.bundle.json",
-      "bundleHash": "9afc0259e4565ee4",
-      "hash": "9afc0259e4565ee4"
+      "bundleHash": "e3bcdef8ecdb7b61",
+      "hash": "e3bcdef8ecdb7b61"
     },
     {
       "id": "readergo.features.architecture",
@@ -533,8 +533,8 @@
       "createdAt": "2026-10-30T22:08:05+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "architecture-guide.bundle.json",
-      "bundleHash": "e034458dcdab6adc",
-      "hash": "e034458dcdab6adc"
+      "bundleHash": "162a1f155634a6b8",
+      "hash": "162a1f155634a6b8"
     },
     {
       "id": "readergo.editor.image",
@@ -549,8 +549,8 @@
       "createdAt": "2026-12-22T19:33:46+05:30",
       "updatedAt": "2026-12-22T20:19:50+05:30",
       "bundleUrl": "image-viewer.bundle.json",
-      "bundleHash": "c0cd08e5cfb2ec8e",
-      "hash": "c0cd08e5cfb2ec8e"
+      "bundleHash": "0e84b48888e34e08",
+      "hash": "0e84b48888e34e08"
     },
     {
       "id": "readergo.feature.jev",
@@ -564,8 +564,8 @@
       "createdAt": "2026-12-12T23:24:33+05:30",
       "updatedAt": "2026-12-28T10:24:17+05:30",
       "bundleUrl": "jev.bundle.json",
-      "bundleHash": "5b27bc1008597efc",
-      "hash": "5b27bc1008597efc",
+      "bundleHash": "2ec3e522d099230b",
+      "hash": "2ec3e522d099230b",
       "runtimeBundleUrl": "jev.runtime.json",
       "runtimeBundleHash": "a8ed73086f62438a"
     },
@@ -593,10 +593,10 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-12-28T10:28:05+05:30",
+      "updatedAt": "2026-12-31T00:06:39+05:30",
       "bundleUrl": "link-clipper.bundle.json",
-      "bundleHash": "f51cbebfc28dcf1a",
-      "hash": "f51cbebfc28dcf1a",
+      "bundleHash": "d050f37044685026",
+      "hash": "d050f37044685026",
       "runtimeBundleUrl": "link-clipper.runtime.json",
       "runtimeBundleHash": "033729ddf568f73c"
     },
@@ -610,8 +610,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "local-backup.bundle.json",
-      "bundleHash": "b58b39770995020c",
-      "hash": "b58b39770995020c"
+      "bundleHash": "a4ce3015f19326fa",
+      "hash": "a4ce3015f19326fa"
     },
     {
       "id": "readergo.feature.mcp-server",
@@ -625,8 +625,8 @@
       "createdAt": "2026-12-05T20:56:51+05:30",
       "updatedAt": "2026-12-28T20:52:04+05:30",
       "bundleUrl": "mcp-server-settings.bundle.json",
-      "bundleHash": "0658d48746303182",
-      "hash": "0658d48746303182"
+      "bundleHash": "67a41e128a56c3cf",
+      "hash": "67a41e128a56c3cf"
     },
     {
       "id": "readergo.editor.mindmap",
@@ -641,8 +641,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "mindmap.bundle.json",
-      "bundleHash": "f7d339ddb7cb4314",
-      "hash": "f7d339ddb7cb4314"
+      "bundleHash": "445b6a568073bfce",
+      "hash": "445b6a568073bfce"
     },
     {
       "id": "readergo.editor.mp3",
@@ -658,8 +658,8 @@
       "createdAt": "2026-12-21T23:24:32+05:30",
       "updatedAt": "2026-12-22T18:15:52+05:30",
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "789f418c5f7c66d3",
-      "hash": "789f418c5f7c66d3"
+      "bundleHash": "aea0513ea5f2f091",
+      "hash": "aea0513ea5f2f091"
     },
     {
       "id": "readergo.theme.newsprint",
@@ -692,8 +692,8 @@
       "createdAt": "2026-11-06T16:45:39+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-newsprint.bundle.json",
-      "bundleHash": "f769ea36802fbf40",
-      "hash": "f769ea36802fbf40",
+      "bundleHash": "91f53bf87bc36212",
+      "hash": "91f53bf87bc36212",
       "screenshot": "screenshots/theme-newsprint.svg"
     },
     {
@@ -708,8 +708,8 @@
       "createdAt": "2026-12-16T18:47:38+05:30",
       "updatedAt": "2026-12-16T18:47:38+05:30",
       "bundleUrl": "nodeforge-dashboard.bundle.json",
-      "bundleHash": "764dceb3d7889e2c",
-      "hash": "764dceb3d7889e2c"
+      "bundleHash": "2cb0c8c2301d0886",
+      "hash": "2cb0c8c2301d0886"
     },
     {
       "id": "readergo.theme.nord",
@@ -742,8 +742,8 @@
       "createdAt": "2026-10-24T11:43:52+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "theme-nord.bundle.json",
-      "bundleHash": "cd4bcc043dad4e9a",
-      "hash": "cd4bcc043dad4e9a",
+      "bundleHash": "97fd05fa70fc61ac",
+      "hash": "97fd05fa70fc61ac",
       "screenshot": "screenshots/theme-nord.svg"
     },
     {
@@ -759,8 +759,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "ollama.bundle.json",
-      "bundleHash": "751d94ea9d3a3c68",
-      "hash": "751d94ea9d3a3c68"
+      "bundleHash": "b662e0bd494698fc",
+      "hash": "b662e0bd494698fc"
     },
     {
       "id": "readergo.llm.openrouter",
@@ -790,8 +790,8 @@
       "createdAt": "2026-10-30T22:07:54+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "paged-reader.bundle.json",
-      "bundleHash": "abcea35483c762fd",
-      "hash": "abcea35483c762fd"
+      "bundleHash": "1e10f3ad1469394b",
+      "hash": "1e10f3ad1469394b"
     },
     {
       "id": "readergo.agent.pi",
@@ -820,8 +820,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "pin-notes.bundle.json",
-      "bundleHash": "2296c47b05c705b9",
-      "hash": "2296c47b05c705b9"
+      "bundleHash": "fee765d957d0c9d9",
+      "hash": "fee765d957d0c9d9"
     },
     {
       "id": "readergo.plugin.readergodevtools",
@@ -835,8 +835,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "dev-tools.bundle.json",
-      "bundleHash": "0a15156abe0ed690",
-      "hash": "0a15156abe0ed690"
+      "bundleHash": "7f46c1c28ce61af5",
+      "hash": "7f46c1c28ce61af5"
     },
     {
       "id": "readergo.features.pollinations",
@@ -850,8 +850,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T11:41:16+05:30",
       "bundleUrl": "pollinations.bundle.json",
-      "bundleHash": "ec8a7b58a9d1879e",
-      "hash": "ec8a7b58a9d1879e"
+      "bundleHash": "db1cdbf9a447b636",
+      "hash": "db1cdbf9a447b636"
     },
     {
       "id": "readergo.features.readible",
@@ -865,8 +865,8 @@
       "createdAt": "2026-11-06T00:11:53+05:30",
       "updatedAt": "2026-11-06T11:49:02+05:30",
       "bundleUrl": "readible.bundle.json",
-      "bundleHash": "905d6066295327ed",
-      "hash": "905d6066295327ed"
+      "bundleHash": "394b2ab0a52d50fa",
+      "hash": "394b2ab0a52d50fa"
     },
     {
       "id": "readergo.feature.related-notes",
@@ -878,8 +878,8 @@
       "createdAt": "2026-12-02T19:56:19+05:30",
       "updatedAt": "2026-12-28T10:24:17+05:30",
       "bundleUrl": "related-notes.bundle.json",
-      "bundleHash": "e16f37cb68fd2479",
-      "hash": "e16f37cb68fd2479",
+      "bundleHash": "ad323fd9b4a303f8",
+      "hash": "ad323fd9b4a303f8",
       "runtimeBundleUrl": "related-notes.runtime.json",
       "runtimeBundleHash": "6ad1888a2120df3a"
     },
@@ -914,8 +914,8 @@
       "createdAt": "2026-10-30T22:07:59+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-rose-pine.bundle.json",
-      "bundleHash": "f7c4f3bf24f2ec34",
-      "hash": "f7c4f3bf24f2ec34",
+      "bundleHash": "8a0c15c9eb73cbbc",
+      "hash": "8a0c15c9eb73cbbc",
       "screenshot": "screenshots/theme-rose-pine.svg"
     },
     {
@@ -949,8 +949,8 @@
       "createdAt": "2026-11-06T16:45:39+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-sakura-ink.bundle.json",
-      "bundleHash": "a4efa02542cea8ac",
-      "hash": "a4efa02542cea8ac",
+      "bundleHash": "b78eff2ee27a417a",
+      "hash": "b78eff2ee27a417a",
       "screenshot": "screenshots/theme-sakura-ink.svg"
     },
     {
@@ -963,8 +963,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "selection-actions.bundle.json",
-      "bundleHash": "b50bf111fbe78a80",
-      "hash": "b50bf111fbe78a80"
+      "bundleHash": "1a7c8d1a613808b2",
+      "hash": "1a7c8d1a613808b2"
     },
     {
       "id": "readergo.feature.settings-example",
@@ -976,8 +976,8 @@
       "createdAt": "2026-12-02T19:56:19+05:30",
       "updatedAt": "2026-12-02T19:56:19+05:30",
       "bundleUrl": "settings-example.bundle.json",
-      "bundleHash": "24dc6c34787e36b0",
-      "hash": "24dc6c34787e36b0"
+      "bundleHash": "c542d9d416eddc25",
+      "hash": "c542d9d416eddc25"
     },
     {
       "id": "readergo.examples.settings-panel",
@@ -989,8 +989,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "settings-panel.bundle.json",
-      "bundleHash": "17aa1e622281e658",
-      "hash": "17aa1e622281e658"
+      "bundleHash": "e8073eebfd87825a",
+      "hash": "e8073eebfd87825a"
     },
     {
       "id": "readergo.editor.simple",
@@ -1004,8 +1004,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "simple.bundle.json",
-      "bundleHash": "1080ee463e3c7560",
-      "hash": "1080ee463e3c7560"
+      "bundleHash": "6ac7d493fa416f71",
+      "hash": "6ac7d493fa416f71"
     },
     {
       "id": "readergo.theme.skeuomorph",
@@ -1038,8 +1038,8 @@
       "createdAt": "2026-11-06T15:32:54+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-skeuomorph.bundle.json",
-      "bundleHash": "685f2411b860d29e",
-      "hash": "685f2411b860d29e",
+      "bundleHash": "375723adde5d8f77",
+      "hash": "375723adde5d8f77",
       "screenshot": "screenshots/theme-skeuomorph.svg"
     },
     {
@@ -1073,8 +1073,8 @@
       "createdAt": "2026-10-30T22:07:59+05:30",
       "updatedAt": "2026-11-16T11:17:00+05:30",
       "bundleUrl": "theme-solarized.bundle.json",
-      "bundleHash": "bf4f329c2181f03c",
-      "hash": "bf4f329c2181f03c",
+      "bundleHash": "c0f941aec5281f00",
+      "hash": "c0f941aec5281f00",
       "screenshot": "screenshots/theme-solarized.svg"
     },
     {
@@ -1091,8 +1091,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-12-02T23:49:38+05:30",
       "bundleUrl": "spreadsheet.bundle.json",
-      "bundleHash": "8f05ea053defd364",
-      "hash": "8f05ea053defd364"
+      "bundleHash": "fbdc906d782c41a0",
+      "hash": "fbdc906d782c41a0"
     },
     {
       "id": "readergo.examples.sync-style",
@@ -1104,8 +1104,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T09:22:20+05:30",
       "bundleUrl": "sync-style.bundle.json",
-      "bundleHash": "28b1f997b0223ed9",
-      "hash": "28b1f997b0223ed9"
+      "bundleHash": "df3920824bbfab0e",
+      "hash": "df3920824bbfab0e"
     },
     {
       "id": "readergo.editor.note",
@@ -1118,10 +1118,10 @@
         "activity-bar-item"
       ],
       "createdAt": "2026-10-30T16:29:52+05:30",
-      "updatedAt": "2026-12-28T10:28:05+05:30",
+      "updatedAt": "2026-12-31T00:06:39+05:30",
       "bundleUrl": "note.bundle.json",
-      "bundleHash": "d3f8bb2e785a602e",
-      "hash": "d3f8bb2e785a602e"
+      "bundleHash": "8bdd086b47addce4",
+      "hash": "8bdd086b47addce4"
     },
     {
       "id": "readergo.vector-store.lancedb",
@@ -1151,8 +1151,8 @@
       "createdAt": "2026-12-23T10:11:46+05:30",
       "updatedAt": "2026-12-23T10:32:19+05:30",
       "bundleUrl": "video-player.bundle.json",
-      "bundleHash": "c24651984e597246",
-      "hash": "c24651984e597246"
+      "bundleHash": "c04fcace4f11947d",
+      "hash": "c04fcace4f11947d"
     },
     {
       "id": "readergo.web-search.duckduckgo",
@@ -1181,8 +1181,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "whiteboard.bundle.json",
-      "bundleHash": "e2b8df5a4b7271d9",
-      "hash": "e2b8df5a4b7271d9"
+      "bundleHash": "1b20086496a08d24",
+      "hash": "1b20086496a08d24"
     },
     {
       "id": "readergo.features.zettelkasten",
@@ -1198,8 +1198,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-29T11:55:19+05:30",
       "bundleUrl": "zettelkasten.bundle.json",
-      "bundleHash": "e358d88330033f2d",
-      "hash": "e358d88330033f2d"
+      "bundleHash": "74fccd2f0e695913",
+      "hash": "74fccd2f0e695913"
     }
   ]
 }
