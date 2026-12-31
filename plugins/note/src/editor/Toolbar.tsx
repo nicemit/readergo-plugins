@@ -95,8 +95,14 @@ export const Toolbar = React.memo(function Toolbar({
         return null
     }
 
+    // `overflow-x-auto` also makes the vertical axis scrollable, so any child that
+    // pokes below the row (badges, focus rings) would add a vertical scrollbar.
+    // The row never scrolls vertically on purpose.
     return (
-        <ToolbarRoot className="w-full flex-wrap sm:flex-nowrap px-2 py-2 overflow-x-auto bg-white/50 dark:bg-slate-900/30 backdrop-blur-sm border-b border-gray-200/50 dark:border-white/10">
+        <ToolbarRoot
+            className="w-full flex-wrap sm:flex-nowrap px-2 py-2 overflow-x-auto bg-white/50 dark:bg-slate-900/30 backdrop-blur-sm border-b border-gray-200/50 dark:border-white/10"
+            style={{ overflowY: 'hidden' }}
+        >
             {/* History */}
             <ToolbarGroup>
                 <Button
@@ -282,10 +288,24 @@ export const Toolbar = React.memo(function Toolbar({
                     size="small"
                     variant="ghost"
                 >
-                    <div className="relative">
+                    {/*
+                      The badge used to be `absolute -bottom-1 -right-1 text-[8px]`.
+                      Host Tailwind never scans remote plugin bundles, so those
+                      utilities do not exist in the app CSS: the badge lost its
+                      offsets and font size, fell back to its static position
+                      (below the icon) and pushed the toolbar into a vertical
+                      scroll. Keep it in flow, inside the button, sized inline.
+                    */}
+                    <span className="flex items-center justify-center">
                         <Code className="w-4 h-4" />
-                        <span className="absolute -bottom-1 -right-1 text-[8px] font-bold">B</span>
-                    </div>
+                        <span
+                            aria-hidden="true"
+                            className="font-bold"
+                            style={{ fontSize: '8px', lineHeight: 1, marginLeft: '1px' }}
+                        >
+                            B
+                        </span>
+                    </span>
                 </Button>
                 <Button
                     onClick={() => runCommand('readergo.editor.horizontalRule')}

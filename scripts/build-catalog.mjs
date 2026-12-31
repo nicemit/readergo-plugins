@@ -99,7 +99,20 @@ for (const entry of entries) {
     try {
       const entryCode = await fs.readFile(entryPath, "utf8");
       const bundleName = `${entry.name}.bundle.json`;
-      const bundleData = JSON.stringify({ manifest, entryCode }, null, 2);
+
+      // The host never scans plugin bundles for Tailwind class names, so the
+      // plugin ships the utility CSS it needs (scripts/build-plugin-css.mjs) as
+      // the `ui.css` asset. The host injects it on install and on hydration.
+      const assets = {};
+      try {
+        assets["ui.css"] = await fs.readFile(path.join(pluginDir, "dist/ui.css"), "utf8");
+      } catch {
+        // No compiled CSS for this plugin. Its UI then relies on host CSS only.
+      }
+
+      const bundle = { manifest, entryCode };
+      if (Object.keys(assets).length > 0) bundle.assets = assets;
+      const bundleData = JSON.stringify(bundle, null, 2);
       await fs.writeFile(
         path.join(catalogDir, bundleName),
         bundleData,

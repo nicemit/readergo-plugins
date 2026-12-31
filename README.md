@@ -90,6 +90,17 @@ npm run build
 
 This compiles every plugin with `esbuild`, writes self-contained `public/*.bundle.json` (browser UI) and `public/*.runtime.json` (Local Runtime) packages, and regenerates `public/catalog.json`.
 
+### Plugin UI styles
+
+The host app builds its CSS with Tailwind, and Tailwind only emits rules for class names it finds in the host source. Catalog plugins ship as remote bundles, so the host never scans them. A class name that only your plugin uses therefore has no rule in the app CSS.
+
+`npm run build` compiles the utility CSS for every plugin UI into `plugins/<name>/dist/ui.css` (`scripts/build-plugin-css.mjs`) and ships it inside the bundle as the `ui.css` asset. The host injects that stylesheet when it installs or hydrates the plugin, and removes it on uninstall.
+
+- Only the utilities layer is emitted. Preflight and base rules stay with the host, so plugin CSS cannot restyle host markup.
+- The build fails when a plugin's CSS contains a selector that is not a class, attribute, or pseudo-class selector.
+- The theme comes from `scripts/tailwind-plugin-preset.mjs`, which must match the host theme in `../readergo/tailwind.config.js`. `npm run check:theme` compares the two and fails on drift when the host repo sits next to this one. It skips in CI, where the host is absent.
+- Tailwind resolves class names by scanning source text. A class name built at run time (`bg-${color}-500`) is invisible to the scan. Write the full class name in the source.
+
 ### Run a local catalog server
 
 ```bash

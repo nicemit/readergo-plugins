@@ -84,7 +84,7 @@ export const MobileToolbar = React.memo(function MobileToolbar({
   return (
     <div
       data-no-swipe="true"
-      className="rg-mobile-toolbar lg:hidden fixed left-0 right-0 z-40 flex items-center gap-0.5 px-2 border-t border-border/60 bg-popover/95 backdrop-blur-md overflow-x-auto scrollbar-thin"
+      className="rg-mobile-toolbar lg:hidden fixed left-0 right-0 z-40 flex items-center gap-0.5 px-2 border-t border-border/60 bg-popover/95 backdrop-blur-md overflow-x-auto overflow-y-hidden scrollbar-thin"
       onTouchStart={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
       onTouchEnd={(e) => e.stopPropagation()}
