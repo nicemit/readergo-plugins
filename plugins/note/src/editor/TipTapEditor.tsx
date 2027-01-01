@@ -687,7 +687,7 @@ function TipTapEditorContent({
                     e.currentTarget.blur()
                   }
                 }}
-                className="w-full text-4xl sm:text-5xl font-extrabold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none focus:outline-none max-w-none whitespace-pre-wrap break-words resize-none px-4 sm:px-6 py-4 sm:py-5 -mx-4 sm:-mx-6"
+                className="rg-note-title w-full font-extrabold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none focus:outline-none max-w-none whitespace-pre-wrap break-words resize-none px-4 sm:px-6 py-4 sm:py-5 -mx-4 sm:-mx-6"
                 placeholder={getDisplayName('untitledNote', 'ui')}
                 style={{
                   fontFamily: 'inherit',
