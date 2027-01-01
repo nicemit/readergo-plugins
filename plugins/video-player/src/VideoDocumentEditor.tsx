@@ -16,6 +16,7 @@ import {
   Pause,
   Play,
   Radio,
+  SlidersHorizontal,
   Upload,
 } from 'lucide-react'
 import { useVideoSettings } from './useVideoSettings'
@@ -32,6 +33,11 @@ import {
   type VideoFormat,
 } from './types'
 import { VIDEO_PLAYER_CSS } from './styles'
+import {
+  publishVideoPlayback,
+  type VideoPlaybackSnapshot,
+} from './playbackStore'
+import { VIDEO_PANEL_ID } from './VideoRightPanel'
 
 const NATIVE_FILE_SOURCE = 'native-file'
 const TITLE_FALLBACK = 'Video'
@@ -439,6 +445,20 @@ export function VideoDocumentEditor(props: EditorProps) {
     setLoading(false)
   }, [])
 
+  const handlePlaybackStateChange = useCallback(
+    (snapshot: VideoPlaybackSnapshot | null) => {
+      publishVideoPlayback(snapshot)
+    },
+    [],
+  )
+
+  const openPanel = useCallback(() => {
+    if (!pluginContext) return
+    void pluginContext.executeCommand('readergo.workbench.openRightPanel', {
+      panelId: VIDEO_PANEL_ID,
+    })
+  }, [])
+
   // A stream source that fails before playback starts falls back once to the
   // byte path when the file is small enough to buffer; a failure after
   // playback starts stays visible with retry.
@@ -744,6 +764,16 @@ export function VideoDocumentEditor(props: EditorProps) {
           </button>
           <button
             type="button"
+            className="rg-vp-header-button"
+            onClick={openPanel}
+            title="Open video details and playback options"
+            aria-label="Open video panel"
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>Details</span>
+          </button>
+          <button
+            type="button"
             className="rg-vp-icon-btn"
             aria-label="Open video file"
             title="Open video file"
@@ -784,6 +814,7 @@ export function VideoDocumentEditor(props: EditorProps) {
               onSourceReady={handleSourceReady}
               onSourceLoadError={handleSourceLoadError}
               onPlaybackError={handlePlaybackError}
+              onPlaybackStateChange={handlePlaybackStateChange}
             />
             {loading ? (
               <div className="rg-vp-loading-overlay" role="status">

@@ -62,12 +62,12 @@ import {
 import { applyAspectToCrop } from './cropMath'
 import { CropOverlay } from './CropOverlay'
 import {
-  AdjustPanel,
-  CropPanel,
-  ExportPanel,
-  InfoPanel,
-  ResizePanel,
-} from './ToolPanels'
+  IMAGE_PANEL_ID,
+  clearImagePanelState,
+  publishImagePanelState,
+  type ImagePanelState,
+  type ImageToolId,
+} from './panelStore'
 import {
   IMAGE_FILE_ACCEPT,
   baseFileName,
@@ -100,7 +100,7 @@ const FIT_PADDING = 28
 const STAGE_FALLBACK_WIDTH = 800
 const STAGE_FALLBACK_HEIGHT = 600
 
-type ToolId = 'crop' | 'adjust' | 'resize' | 'export' | 'info'
+type ToolId = ImageToolId
 
 type CurrentNote = NonNullable<EditorProps['currentNote']> & {
   metadata?: Record<string, unknown>
@@ -702,6 +702,11 @@ export function ImageDocumentEditor(props: EditorProps) {
         setCropAspect(null)
       }
       setActiveTool(tool)
+      if (pluginContext) {
+        void pluginContext.executeCommand('readergo.workbench.openRightPanel', {
+          panelId: IMAGE_PANEL_ID,
+        })
+      }
       if (tool === 'crop') {
         setCropAspect(null)
         setCropDraft(
@@ -1589,6 +1594,158 @@ export function ImageDocumentEditor(props: EditorProps) {
     title,
   ])
 
+  // Publish the editor snapshot for the right-pane Image Edit panel.
+  useEffect(() => {
+    if (!noteId) {
+      clearImagePanelState()
+      return
+    }
+    const hasGeometryEdits =
+      editState.rotation !== 0 ||
+      editState.flipH ||
+      editState.flipV ||
+      editState.crop !== null ||
+      editState.resize !== null
+    const nextState: ImagePanelState = {
+      documentId: noteId,
+      activeTool,
+      setActiveTool,
+      openTool,
+      readOnly,
+      ready: Boolean(previewPlan && source),
+      title,
+      format: displayFormat,
+      mimeType,
+      fileSize,
+      dimensions,
+      adjustPanel: {
+        adjustments: editState.adjustments,
+        disabled: readOnly,
+        hasGeometryEdits,
+        onAdjust: handleAdjust,
+        onPreset: handlePreset,
+        onResetAdjustments: handleResetAdjustments,
+        onResetAll: handleResetAll,
+        onClose: () => setActiveTool(null),
+      },
+      cropPanel:
+        cropDraft && orientedDims
+          ? {
+              draft: cropDraft,
+              aspect: cropAspect,
+              imageWidth: orientedDims.width,
+              imageHeight: orientedDims.height,
+              hasExistingCrop: editState.crop !== null,
+              disabled: readOnly,
+              onAspect: handleCropAspect,
+              onSelectFull: handleCropSelectFull,
+              onRemoveCrop: handleCropRemove,
+              onApply: handleCropApply,
+              onCancel: cancelCrop,
+            }
+          : null,
+      resizePanel:
+        resizeBasePlan && dimensions
+          ? {
+              baseWidth: resizeBasePlan.logicalWidth,
+              baseHeight: resizeBasePlan.logicalHeight,
+              resize: editState.resize,
+              disabled: readOnly,
+              onApply: handleApplyResize,
+              onReset: handleResetResize,
+              onClose: () => setActiveTool(null),
+              onResetAll: handleResetAll,
+              hasGeometryEdits,
+            }
+          : null,
+      resizeKey: `${resizeBasePlan?.logicalWidth ?? 0}x${resizeBasePlan?.logicalHeight ?? 0}:${editState.resize?.width ?? 0}x${editState.resize?.height ?? 0}`,
+      exportPanel: {
+        format: exportFormat,
+        quality: exportQuality,
+        baseName: exportBaseName,
+        extension: exportFormatOption(exportFormat).extension,
+        outputWidth: outputPlan?.logicalWidth ?? null,
+        outputHeight: outputPlan?.logicalHeight ?? null,
+        readOnly,
+        busyAction,
+        canSaveCopy: canStoreNative,
+        onFormatChange: (format) => {
+          setExportFormat(format)
+          if (format === 'image/jpeg') setExportQuality(92)
+          else if (format === 'image/webp') setExportQuality(90)
+        },
+        onQualityChange: setExportQuality,
+        onBaseNameChange: setExportBaseName,
+        onDownload: () => void handleDownload(),
+        onCopy: () => void handleCopy(),
+        onSaveCopy: () => void handleSaveCopy(),
+        onClose: () => setActiveTool(null),
+      },
+      infoPanel: {
+        fileName: title,
+        format: displayFormat,
+        mimeType,
+        dimensions,
+        outputDimensions: outputPlan
+          ? {
+              width: outputPlan.logicalWidth,
+              height: outputPlan.logicalHeight,
+            }
+          : null,
+        fileSize,
+        sourceKind: source?.kind ?? null,
+        editState,
+        disabled: readOnly,
+        onResetAll: handleResetAll,
+        onClose: () => setActiveTool(null),
+      },
+    }
+    publishImagePanelState(nextState)
+  }, [
+    noteId,
+    activeTool,
+    openTool,
+    readOnly,
+    previewPlan,
+    source,
+    title,
+    displayFormat,
+    mimeType,
+    fileSize,
+    dimensions,
+    editState,
+    cropDraft,
+    cropAspect,
+    orientedDims,
+    resizeBasePlan,
+    exportFormat,
+    exportQuality,
+    exportBaseName,
+    outputPlan,
+    busyAction,
+    canStoreNative,
+    handleAdjust,
+    handlePreset,
+    handleResetAdjustments,
+    handleResetAll,
+    handleCropAspect,
+    handleCropSelectFull,
+    handleCropRemove,
+    handleCropApply,
+    cancelCrop,
+    handleApplyResize,
+    handleResetResize,
+    handleDownload,
+    handleCopy,
+    handleSaveCopy,
+  ])
+
+  useEffect(() => {
+    return () => {
+      clearImagePanelState(noteId)
+    }
+  }, [noteId])
+
   // Keyboard shortcuts follow the focused viewer and ignore typing targets.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -2222,109 +2379,6 @@ export function ImageDocumentEditor(props: EditorProps) {
           </div>
         </div>
 
-        {activeTool === 'adjust' ? (
-          <AdjustPanel
-            adjustments={editState.adjustments}
-            disabled={readOnly}
-            hasGeometryEdits={
-              editState.rotation !== 0 ||
-              editState.flipH ||
-              editState.flipV ||
-              editState.crop !== null ||
-              editState.resize !== null
-            }
-            onAdjust={handleAdjust}
-            onPreset={handlePreset}
-            onResetAdjustments={handleResetAdjustments}
-            onResetAll={handleResetAll}
-            onClose={() => setActiveTool(null)}
-          />
-        ) : null}
-
-        {activeTool === 'crop' && cropDraft && orientedDims ? (
-          <CropPanel
-            draft={cropDraft}
-            aspect={cropAspect}
-            imageWidth={orientedDims.width}
-            imageHeight={orientedDims.height}
-            hasExistingCrop={editState.crop !== null}
-            disabled={readOnly}
-            onAspect={handleCropAspect}
-            onSelectFull={handleCropSelectFull}
-            onRemoveCrop={handleCropRemove}
-            onApply={handleCropApply}
-            onCancel={cancelCrop}
-          />
-        ) : null}
-
-        {activeTool === 'resize' && resizeBasePlan && dimensions ? (
-          <ResizePanel
-            key={`${resizeBasePlan.logicalWidth}x${resizeBasePlan.logicalHeight}:${editState.resize?.width ?? 0}x${editState.resize?.height ?? 0}`}
-            baseWidth={resizeBasePlan.logicalWidth}
-            baseHeight={resizeBasePlan.logicalHeight}
-            resize={editState.resize}
-            disabled={readOnly}
-            onApply={handleApplyResize}
-            onReset={handleResetResize}
-            onClose={() => setActiveTool(null)}
-            onResetAll={handleResetAll}
-            hasGeometryEdits={
-              editState.rotation !== 0 ||
-              editState.flipH ||
-              editState.flipV ||
-              editState.crop !== null ||
-              editState.resize !== null
-            }
-          />
-        ) : null}
-
-        {activeTool === 'export' ? (
-          <ExportPanel
-            format={exportFormat}
-            quality={exportQuality}
-            baseName={exportBaseName}
-            extension={exportFormatOption(exportFormat).extension}
-            outputWidth={outputPlan?.logicalWidth ?? null}
-            outputHeight={outputPlan?.logicalHeight ?? null}
-            readOnly={readOnly}
-            busyAction={busyAction}
-            canSaveCopy={canStoreNative}
-            onFormatChange={(format) => {
-              setExportFormat(format)
-              if (format === 'image/jpeg') setExportQuality(92)
-              else if (format === 'image/webp') setExportQuality(90)
-            }}
-            onQualityChange={setExportQuality}
-            onBaseNameChange={setExportBaseName}
-            onDownload={() => void handleDownload()}
-            onCopy={() => void handleCopy()}
-            onSaveCopy={() => void handleSaveCopy()}
-            onClose={() => setActiveTool(null)}
-          />
-        ) : null}
-
-        {activeTool === 'info' ? (
-          <InfoPanel
-            fileName={title}
-            format={displayFormat}
-            mimeType={mimeType}
-            dimensions={dimensions}
-            outputDimensions={
-              outputPlan
-                ? {
-                    width: outputPlan.logicalWidth,
-                    height: outputPlan.logicalHeight,
-                  }
-                : null
-            }
-            fileSize={fileSize}
-            sourceKind={source?.kind ?? null}
-            editState={editState}
-            disabled={readOnly}
-            onResetAll={handleResetAll}
-            onClose={() => setActiveTool(null)}
-          />
-        ) : null}
       </div>
     </div>
   )

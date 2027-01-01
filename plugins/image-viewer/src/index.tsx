@@ -2,12 +2,15 @@ import {
   definePlugin,
   type EditorProvider,
   type PluginContext,
+  type RightPanePanelRenderProps,
 } from '@readergo/plugin-sdk'
-import { Image as ImageIcon } from 'lucide-react'
+import { Image as ImageIcon, SlidersHorizontal } from 'lucide-react'
 import {
   ImageDocumentEditor,
   setImagePluginContext,
 } from './ImageDocumentEditor'
+import { ImageEditPanel } from './ImageEditPanel'
+import { IMAGE_PANEL_ID } from './panelStore'
 import {
   IMAGE_EXTENSIONS,
   IMAGE_MIME_TYPES,
@@ -20,11 +23,11 @@ const PLUGIN_ID = 'readergo.editor.image'
 const manifest = {
   id: PLUGIN_ID,
   name: 'Image Viewer',
-  version: '1.0.1',
+  version: '1.1.0',
   description:
     'Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item'],
+  provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
   permissions: [],
 }
 
@@ -66,6 +69,17 @@ export default definePlugin({
       icon: ImageIcon,
       position: 'top',
       order: 7,
+    })
+
+    await context.registerCapability('right-pane-panel', {
+      id: IMAGE_PANEL_ID,
+      title: 'Image Edit',
+      documentTypes: [IMAGE_TYPE],
+      icon: SlidersHorizontal,
+      order: 20,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: RightPanePanelRenderProps) => <ImageEditPanel {...props} />,
     })
 
     return async () => {

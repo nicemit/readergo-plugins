@@ -32,7 +32,7 @@ describe('Image viewer plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.image',
       name: 'Image Viewer',
-      version: '1.0.1',
+      version: '1.1.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',
@@ -41,7 +41,7 @@ describe('Image viewer plugin registration', () => {
       source: 'external',
     })
     expect(manifest.provides).toEqual(
-      expect.arrayContaining(['editor-provider', 'activity-bar-item']),
+      expect.arrayContaining(['editor-provider', 'activity-bar-item', 'right-pane-panel']),
     )
   })
 
@@ -50,7 +50,7 @@ describe('Image viewer plugin registration', () => {
       registrationHarness()
     const cleanup = await (ImagePlugin.setup as any)(context)
 
-    expect(context.registerCapability).toHaveBeenCalledTimes(2)
+    expect(context.registerCapability).toHaveBeenCalledTimes(3)
     expect(context.registerDocumentType).toHaveBeenCalledTimes(1)
     expect(context.registerEditor).toHaveBeenCalledTimes(1)
 

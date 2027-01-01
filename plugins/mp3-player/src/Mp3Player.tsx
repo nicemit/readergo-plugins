@@ -21,6 +21,7 @@ import {
   formatFileSize,
   type Mp3Metadata,
 } from './metadata'
+import type { Mp3PlaybackSnapshot } from './playbackStore'
 import { useAudioAnalyser } from './useAudioAnalyser'
 import { VisualizerCanvas } from './VisualizerCanvas'
 import {
@@ -47,6 +48,7 @@ export interface Mp3PlayerProps {
   onSourceReady?: () => void
   onSourceLoadError?: () => void
   onPlaybackError?: (message: string) => void
+  onPlaybackStateChange?: (snapshot: Mp3PlaybackSnapshot | null) => void
 }
 
 function playErrorMessage(error: unknown): string {
@@ -69,6 +71,7 @@ export function Mp3Player({
   onSourceReady,
   onSourceLoadError,
   onPlaybackError,
+  onPlaybackStateChange,
 }: Mp3PlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -307,6 +310,42 @@ export function Mp3Player({
     }
     setPlaybackRate(value)
   }, [])
+
+  // Publish live playback state for the right-pane panel (optional).
+  useEffect(() => {
+    onPlaybackStateChange?.({
+      currentTime,
+      duration,
+      playbackRate,
+      volume,
+      muted,
+      repeat,
+      isPlaying,
+      setPlaybackRate: handlePlaybackRateChange,
+      setVolume: handleVolumeChange,
+      toggleMute,
+      toggleRepeat,
+    })
+  }, [
+    onPlaybackStateChange,
+    currentTime,
+    duration,
+    playbackRate,
+    volume,
+    muted,
+    repeat,
+    isPlaying,
+    handlePlaybackRateChange,
+    handleVolumeChange,
+    toggleMute,
+    toggleRepeat,
+  ])
+
+  useEffect(() => {
+    return () => {
+      onPlaybackStateChange?.(null)
+    }
+  }, [onPlaybackStateChange])
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {

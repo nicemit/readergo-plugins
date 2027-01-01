@@ -7,6 +7,7 @@ import {
   ImageDocumentEditor,
   setImagePluginContext,
 } from './ImageDocumentEditor'
+import { ImageEditPanel } from './ImageEditPanel'
 
 const renderMocks = vi.hoisted(() => ({
   drawEditedImage: vi.fn(
@@ -131,9 +132,22 @@ async function renderEditor(
   setImagePluginContext(fake.context as never)
   await act(async () => {
     root.render(
-      createElement(ImageDocumentEditor, {
-        currentNote: currentNote as never,
-      }),
+      createElement(
+        'div',
+        null,
+        createElement(ImageDocumentEditor, {
+          currentNote: currentNote as never,
+        }),
+        createElement(ImageEditPanel, {
+          noteId: (currentNote as { id?: string }).id ?? null,
+          documentId: (currentNote as { id?: string }).id ?? null,
+          currentNote: currentNote as never,
+          content: '',
+          data: null,
+          readOnly: false,
+          context: fake.context as never,
+        }),
+      ),
     )
   })
   await flush()

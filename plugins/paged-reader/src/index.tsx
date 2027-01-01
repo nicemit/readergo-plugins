@@ -5,16 +5,17 @@ import {
 } from '@readergo/plugin-sdk'
 import { FileText, BookImage } from 'lucide-react'
 import { PagedDocumentEditor, setPagedPluginContext } from './PagedDocumentEditor'
+import { PagedReaderPanel } from './PagedReaderPanel'
 import { emptyPagedDocument } from './types'
 
 const manifest = {
   id: 'readergo.editor.paged',
   name: 'PDF and Comic Reader',
-  version: '1.1.0',
+  version: '1.2.0',
   description:
     'Paged reader for PDF documents and CBZ comic archives (zip of page images), with fit modes, keyboard navigation, and saved place.',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item'],
+  provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
   permissions: [],
 }
 
@@ -78,6 +79,19 @@ export default definePlugin({
       icon: BookImage,
       position: 'top',
       order: 9,
+    })
+
+    await context.registerCapability('right-pane-panel', {
+      id: 'readergo.editor.paged.panel',
+      title: 'Reader',
+      documentTypes: ['pdf', 'cbz'],
+      icon: FileText,
+      order: 24,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: Parameters<typeof PagedReaderPanel>[0]) => (
+        <PagedReaderPanel {...props} />
+      ),
     })
 
     return async () => {

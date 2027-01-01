@@ -126,16 +126,17 @@
       "name": "Canvas",
       "description": "Structured infinite canvas for organizing documents",
       "category": "editor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "canvas.bundle.json",
-      "bundleHash": "8b479ce19aca03ce",
-      "hash": "8b479ce19aca03ce"
+      "bundleHash": "b9dbf0b50e2ca837",
+      "hash": "b9dbf0b50e2ca837"
     },
     {
       "id": "readergo.theme.catppuccin",
@@ -209,16 +210,17 @@
       "name": "Chess",
       "description": "Play chess in your workspace. Engine or chat-agent opponent, or two players.",
       "category": "editor",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-11-25T14:37:01+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "chess.bundle.json",
-      "bundleHash": "9771eac247de1142",
-      "hash": "9771eac247de1142"
+      "bundleHash": "1a89671bc0242e80",
+      "hash": "1a89671bc0242e80"
     },
     {
       "id": "readergo.features.concept-learn",
@@ -363,16 +365,17 @@
       "name": "EPUB Reader",
       "description": "Paginated e-reader with native EPUB streaming, two-page desktop spreads, custom typography, 6 atmospheres, search, bookmarks, and chapter progress",
       "category": "editor",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "epub.bundle.json",
-      "bundleHash": "6f2862b4dc13d002",
-      "hash": "6f2862b4dc13d002"
+      "bundleHash": "43e84c63258b016d",
+      "hash": "43e84c63258b016d"
     },
     {
       "id": "readergo.features.explorer",
@@ -541,16 +544,17 @@
       "name": "Image Viewer",
       "description": "Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.",
       "category": "editor",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-12-22T19:33:46+05:30",
       "updatedAt": "2026-12-22T20:19:50+05:30",
       "bundleUrl": "image-viewer.bundle.json",
-      "bundleHash": "0e84b48888e34e08",
-      "hash": "0e84b48888e34e08"
+      "bundleHash": "e5c6bf7a61296c60",
+      "hash": "e5c6bf7a61296c60"
     },
     {
       "id": "readergo.feature.jev",
@@ -633,33 +637,35 @@
       "name": "Mindmap",
       "description": "Create, edit, and save mind maps.",
       "category": "editor",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-17T22:24:54+05:30",
       "bundleUrl": "mindmap.bundle.json",
-      "bundleHash": "445b6a568073bfce",
-      "hash": "445b6a568073bfce"
+      "bundleHash": "c4b3efd72bed4d32",
+      "hash": "c4b3efd72bed4d32"
     },
     {
       "id": "readergo.editor.mp3",
       "name": "MP3 Player",
       "description": "Plays MP3, M4A, WAV, OGG, OGA, Opus, and FLAC audio files in a minimal responsive player with native streaming, album art, ID3 metadata, full-canvas visualizer styles, and compact controls.",
       "category": "editor",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
-        "extension-slot"
+        "extension-slot",
+        "right-pane-panel"
       ],
       "createdAt": "2026-12-21T23:24:32+05:30",
       "updatedAt": "2026-12-22T18:15:52+05:30",
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "aea0513ea5f2f091",
-      "hash": "aea0513ea5f2f091"
+      "bundleHash": "9076e62dd72ea70e",
+      "hash": "9076e62dd72ea70e"
     },
     {
       "id": "readergo.theme.newsprint",
@@ -782,16 +788,17 @@
       "name": "PDF and Comic Reader",
       "description": "Paged reader for PDF documents and CBZ comic archives with lazy native streaming, fit modes, keyboard navigation, and saved place.",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-30T22:07:54+05:30",
       "updatedAt": "2026-12-28T10:28:05+05:30",
       "bundleUrl": "paged-reader.bundle.json",
-      "bundleHash": "1e10f3ad1469394b",
-      "hash": "1e10f3ad1469394b"
+      "bundleHash": "c9d4ea82a67f6bcd",
+      "hash": "c9d4ea82a67f6bcd"
     },
     {
       "id": "readergo.agent.pi",
@@ -1082,17 +1089,18 @@
       "name": "Spreadsheet",
       "description": "Full-pane grid editor for spreadsheet data",
       "category": "editor",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
-        "extension-slot"
+        "extension-slot",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-12-02T23:49:38+05:30",
       "bundleUrl": "spreadsheet.bundle.json",
-      "bundleHash": "fbdc906d782c41a0",
-      "hash": "fbdc906d782c41a0"
+      "bundleHash": "84ef093e650348ea",
+      "hash": "84ef093e650348ea"
     },
     {
       "id": "readergo.examples.sync-style",
@@ -1118,7 +1126,7 @@
         "activity-bar-item"
       ],
       "createdAt": "2026-10-30T16:29:52+05:30",
-      "updatedAt": "2027-01-01T11:24:53+05:30",
+      "updatedAt": "2027-01-01T12:12:06+05:30",
       "bundleUrl": "note.bundle.json",
       "bundleHash": "8816b554f2d7f80b",
       "hash": "8816b554f2d7f80b"
@@ -1142,17 +1150,18 @@
       "name": "Video Player",
       "description": "Plays MP4, M4V, WebM, OGV, MOV, and MKV videos with native streaming, a cinema-style player, seek preview, speed, volume, loop, Picture-in-Picture, fullscreen, captions, frame capture, and ambient glow.",
       "category": "editor",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
-        "extension-slot"
+        "extension-slot",
+        "right-pane-panel"
       ],
       "createdAt": "2026-12-23T10:11:46+05:30",
       "updatedAt": "2026-12-23T10:32:19+05:30",
       "bundleUrl": "video-player.bundle.json",
-      "bundleHash": "c04fcace4f11947d",
-      "hash": "c04fcace4f11947d"
+      "bundleHash": "5bf13a7162d1b017",
+      "hash": "5bf13a7162d1b017"
     },
     {
       "id": "readergo.web-search.duckduckgo",
@@ -1173,16 +1182,17 @@
       "name": "Whiteboard",
       "description": "Infinite canvas whiteboard documents",
       "category": "editor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
-        "activity-bar-item"
+        "activity-bar-item",
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "whiteboard.bundle.json",
-      "bundleHash": "1b20086496a08d24",
-      "hash": "1b20086496a08d24"
+      "bundleHash": "5cbe47d08df1b8de",
+      "hash": "5cbe47d08df1b8de"
     },
     {
       "id": "readergo.features.zettelkasten",

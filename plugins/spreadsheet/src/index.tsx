@@ -5,6 +5,7 @@ import { SpreadsheetDocumentEditor } from './SpreadsheetDocumentEditor';
 import { createGrid, DEFAULT_COLS, DEFAULT_ROWS } from './core/SpreadsheetEngine';
 import { SpreadsheetSkeleton } from './SpreadsheetSkeleton';
 import React from 'react';
+import { SpreadsheetPanel } from './SpreadsheetPanel';
 
 export interface SpreadsheetCapability extends EditorCapability {
     addRowAbove(): void;
@@ -22,10 +23,10 @@ export interface SpreadsheetCapability extends EditorCapability {
 const manifest = {
     id: 'readergo.editor.spreadsheet',
     name: 'Spreadsheet',
-    version: '1.1.1',
+    version: '1.2.0',
     description: 'Full-pane grid editor for spreadsheet data',
     category: 'editor' as const,
-    provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
+    provides: ['editor-provider', 'activity-bar-item', 'extension-slot', 'right-pane-panel'],
     permissions: [],
 };
 
@@ -140,6 +141,19 @@ export default definePlugin({
             slotId: 'editor-toolbar',
             component: SpreadsheetToolbar,
             order: 10,
+        });
+
+        await context.registerCapability('right-pane-panel', {
+            id: 'readergo.editor.spreadsheet.panel',
+            title: 'Sheet',
+            documentTypes: ['spreadsheet', 'grid'],
+            icon: Table,
+            order: 28,
+            presentation: 'both',
+            sizing: 'auto',
+            render: (props: Parameters<typeof SpreadsheetPanel>[0]) => (
+                <SpreadsheetPanel {...props} />
+            ),
         });
 
         return async () => {

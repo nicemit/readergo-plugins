@@ -11,6 +11,7 @@ import {
   AudioLines,
   Disc3,
   Music,
+  SlidersHorizontal,
   Upload,
   Volume2,
   VolumeX,
@@ -23,6 +24,8 @@ import {
 } from './types'
 import { parseId3Metadata, type Mp3Metadata } from './metadata'
 import { Mp3Player } from './Mp3Player'
+import { publishMp3Playback, type Mp3PlaybackSnapshot } from './playbackStore'
+import { MP3_PANEL_ID } from './Mp3RightPanel'
 import { MP3_PLAYER_CSS } from './styles'
 
 const NATIVE_FILE_SOURCE = 'native-file'
@@ -358,6 +361,20 @@ export function Mp3DocumentEditor(props: EditorProps) {
 
   // A stream source that fails before playback starts falls back once to the
   // byte path; a failure after playback starts stays visible with retry.
+  const handlePlaybackStateChange = useCallback(
+    (snapshot: Mp3PlaybackSnapshot | null) => {
+      publishMp3Playback(snapshot)
+    },
+    [],
+  )
+
+  const openPanel = useCallback(() => {
+    if (!pluginContext) return
+    void pluginContext.executeCommand('readergo.workbench.openRightPanel', {
+      panelId: MP3_PANEL_ID,
+    })
+  }, [])
+
   const handleSourceLoadError = useCallback(() => {
     const key = loadKeyRef.current
     if (!key) return
@@ -620,6 +637,7 @@ export function Mp3DocumentEditor(props: EditorProps) {
               onSourceReady={handleSourceReady}
               onSourceLoadError={handleSourceLoadError}
               onPlaybackError={handlePlaybackError}
+              onPlaybackStateChange={handlePlaybackStateChange}
             />
             {loading ? (
               <div className="rg-mp3-loading-overlay" role="status">

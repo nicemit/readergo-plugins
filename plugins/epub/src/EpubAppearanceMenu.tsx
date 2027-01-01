@@ -26,12 +26,15 @@ interface EpubAppearanceMenuProps {
   settings: EpubSettings
   onChange: (settings: EpubSettings) => void
   onClose: () => void
+  /** Render inline (right-pane panel) instead of as a fixed popover overlay. */
+  embedded?: boolean
 }
 
 export function EpubAppearanceMenu({
   settings,
   onChange,
   onClose,
+  embedded = false,
 }: EpubAppearanceMenuProps) {
   const currentTheme = EPUB_THEMES[settings.theme] || EPUB_THEMES.paper
 
@@ -41,11 +44,11 @@ export function EpubAppearanceMenu({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6"
-      onClick={onClose}
+      className={embedded ? 'w-full' : 'fixed inset-0 z-50 flex items-start justify-end p-4 sm:p-6'}
+      onClick={embedded ? undefined : onClose}
     >
       <div
-        className="w-full max-w-sm max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl shadow-2xl border backdrop-blur-xl p-5 space-y-5 animate-in fade-in slide-in-from-top-4 duration-200"
+        className={embedded ? 'w-full rounded-2xl border p-5 space-y-5' : 'w-full max-w-sm max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl shadow-2xl border backdrop-blur-xl p-5 space-y-5 animate-in fade-in slide-in-from-top-4 duration-200'}
         style={{
           backgroundColor: currentTheme.cardBg,
           borderColor: currentTheme.border,
@@ -69,14 +72,16 @@ export function EpubAppearanceMenu({
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-lg hover:opacity-75 transition-opacity"
-              style={{ color: currentTheme.muted }}
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg hover:opacity-75 transition-opacity"
+                style={{ color: currentTheme.muted }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 

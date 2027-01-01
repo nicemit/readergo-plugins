@@ -1,12 +1,13 @@
 {
   "id": "readergo.editor.epub",
   "name": "EPUB Reader",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Paginated e-reader with native EPUB streaming, two-page desktop spreads, custom typography, 6 atmospheres, search, bookmarks, and chapter progress",
   "category": "editor",
   "provides": [
     "editor-provider",
-    "activity-bar-item"
+    "activity-bar-item",
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [],

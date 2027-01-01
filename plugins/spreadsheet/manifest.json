@@ -1,13 +1,14 @@
 {
   "id": "readergo.editor.spreadsheet",
   "name": "Spreadsheet",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Full-pane grid editor for spreadsheet data",
   "category": "editor",
   "provides": [
     "editor-provider",
     "activity-bar-item",
-    "extension-slot"
+    "extension-slot",
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [],

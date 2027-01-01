@@ -1,12 +1,13 @@
 {
   "id": "readergo.editor.canvas",
   "name": "Canvas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Structured infinite canvas for organizing documents",
   "category": "editor",
   "provides": [
     "editor-provider",
-    "activity-bar-item"
+    "activity-bar-item",
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [],
