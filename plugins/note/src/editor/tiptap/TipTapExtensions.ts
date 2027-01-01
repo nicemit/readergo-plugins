@@ -33,6 +33,7 @@ import { createLowlight } from 'lowlight';
 import { MarkdownPasteExtension } from '../extensions/MarkdownPaste/MarkdownPasteExtension';
 import { RichPasteExtension, InlineStyle, StyledDiv, StyledSpan } from '../extensions/RichPaste/RichPasteExtension';
 import { CollapsibleHeadings } from '../extensions/CollapsibleHeadings';
+import { DuplicateTitleHeading } from '../extensions/DuplicateTitleHeading';
 
 export const getTipTapExtensions = (): Extension[] => {
     return [
@@ -181,6 +182,7 @@ export const getTipTapExtensions = (): Extension[] => {
         StyledDiv,
         StyledSpan,
         CollapsibleHeadings,
+        DuplicateTitleHeading,
         Placeholder.configure({
             placeholder: ({ node }) => {
                 if (node.type.name === 'heading') {

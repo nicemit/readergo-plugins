@@ -105,7 +105,7 @@ const manifest = {
   id: 'readergo.editor.note',
   name: 'Note Editor',
   category: 'editor',
-  version: '1.0.3',
+  version: '1.0.4',
   description: 'Rich text note editor (TipTap)',
   provides: ['editor-provider', 'activity-bar-item'],
   permissions: [],

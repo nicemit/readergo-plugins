@@ -34,6 +34,7 @@ import {
 } from './useEditorHooks'
 import { useCaretVisibility } from './useCaretVisibility'
 import { applyCollapsedHeadings, HEADING_TOGGLE_EVENT } from './extensions/CollapsibleHeadings'
+import { applyDuplicateTitleHeading } from './extensions/DuplicateTitleHeading'
 // audit-ignore: sdk-boundary
 import { executeCommand } from '@/lib/platform/actions'
 import {
@@ -371,6 +372,12 @@ function TipTapEditorContent({
     applyCollapsedHeadings(editor.view, collapsedHeadings)
   }, [editor, collapsedHeadings])
 
+  // Hide a first H1 that repeats the document title (see extension docs).
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !editor.view) return
+    applyDuplicateTitleHeading(editor.view, currentNote?.title || '')
+  }, [editor, currentNote?.title])
+
   // Heading toggles are plain DOM inside ProseMirror, so they report clicks by
   // bubbling an event up to the editor element.
   useEffect(() => {
@@ -660,7 +667,7 @@ function TipTapEditorContent({
         >
           {/* Title Input */}
           {onTitleChange && (
-            <div className="mb-6">
+            <div className="mb-8">
               <textarea
                 ref={titleRef}
                 rows={1}
@@ -680,16 +687,16 @@ function TipTapEditorContent({
                     e.currentTarget.blur()
                   }
                 }}
-                className="w-full text-3xl font-bold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none focus:outline-none transition-all duration-200 max-w-none leading-relaxed whitespace-pre-wrap break-words resize-none px-4 sm:px-6 py-3 sm:py-4 -mx-4 sm:-mx-6 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/50 focus:bg-white dark:focus:bg-gray-800"
+                className="w-full text-4xl sm:text-5xl font-extrabold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none focus:outline-none max-w-none whitespace-pre-wrap break-words resize-none px-4 sm:px-6 py-4 sm:py-5 -mx-4 sm:-mx-6"
                 placeholder={getDisplayName('untitledNote', 'ui')}
                 style={{
                   fontFamily: 'inherit',
-                  lineHeight: 'inherit',
-                  letterSpacing: 'inherit',
+                  lineHeight: 1.12,
+                  letterSpacing: '-0.02em',
                   overflow: 'hidden'
                 }}
               />
-              <div className="border-t border-gray-300 dark:border-gray-600 my-6"></div>
+              <div className="border-t border-gray-300 dark:border-gray-600 mt-2"></div>
             </div>
           )}
 
