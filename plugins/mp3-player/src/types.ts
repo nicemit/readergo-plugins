@@ -1,3 +1,5 @@
+export const MP3_TYPE = 'mp3'
+
 export type Mp3DocumentData = Record<string, never>
 
 const AUDIO_MIME_BY_EXTENSION: Record<string, string> = {

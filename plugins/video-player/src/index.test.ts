@@ -34,7 +34,7 @@ describe('Video player plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.video',
       name: 'Video Player',
-      version: '1.0.1',
+      version: '1.1.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',
@@ -47,6 +47,7 @@ describe('Video player plugin registration', () => {
         'editor-provider',
         'activity-bar-item',
         'extension-slot',
+        'right-pane-panel',
       ]),
     )
   })
@@ -56,7 +57,7 @@ describe('Video player plugin registration', () => {
       registrationHarness()
     const cleanup = await (VideoPlugin.setup as any)(context)
 
-    expect(context.registerCapability).toHaveBeenCalledTimes(3)
+    expect(context.registerCapability).toHaveBeenCalledTimes(4)
     expect(context.registerDocumentType).toHaveBeenCalledTimes(1)
     expect(context.registerEditor).toHaveBeenCalledTimes(1)
 
@@ -112,6 +113,16 @@ describe('Video player plugin registration', () => {
       component: VideoSettingsPanel,
       ownerId: 'readergo.editor.video',
     })
+
+    const rightPanel = capabilities.find(
+      (item) => item.id === 'right-pane-panel',
+    )?.provider
+    expect(rightPanel).toMatchObject({
+      presentation: 'both',
+      sizing: 'auto',
+      order: 21,
+    })
+    expect(typeof rightPanel.render).toBe('function')
 
     expect(typeof cleanup).toBe('function')
     await cleanup?.()

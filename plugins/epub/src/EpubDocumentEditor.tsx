@@ -45,6 +45,7 @@ import {
   EPUB_THEMES,
 } from './types'
 import { EpubAppearanceMenu } from './EpubAppearanceMenu'
+import { clearEpubReaderActions, publishEpubReaderState } from './readerStore'
 import { EpubTocDrawer } from './EpubTocDrawer'
 import { EpubSearchModal } from './EpubSearchModal'
 import {
@@ -1142,6 +1143,36 @@ export function EpubDocumentEditor(props: EditorProps) {
     },
     [goTo],
   )
+
+  // Publish live reader state for the right-pane panel (appearance, TOC, bookmarks).
+  useEffect(() => {
+    publishEpubReaderState({
+      noteId: note?.id ?? null,
+      settings,
+      book,
+      chapterIndex,
+      bookmarks,
+      goToChapter: (index, href) => goTo(index, href),
+      openHref: (href) => openHref(href),
+      deleteBookmark,
+      applySettings: handleUpdateSettings,
+    })
+  }, [
+    note?.id,
+    settings,
+    book,
+    chapterIndex,
+    bookmarks,
+    goTo,
+    openHref,
+    deleteBookmark,
+    handleUpdateSettings,
+  ])
+
+  useEffect(() => {
+    const id = note?.id
+    return () => clearEpubReaderActions(id)
+  }, [note?.id])
 
   // Fullscreen Toggle
   const toggleFullscreen = useCallback(() => {

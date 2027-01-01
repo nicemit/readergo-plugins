@@ -4,12 +4,14 @@ import {
   type EditorProvider,
   type PluginContext,
 } from '@readergo/plugin-sdk'
-import { Music } from 'lucide-react'
+import { Music, SlidersHorizontal } from 'lucide-react'
 import { Mp3DocumentEditor, setMp3PluginContext } from './Mp3DocumentEditor'
 import { Mp3SettingsPanel } from './Mp3SettingsPanel'
+import { MP3_PANEL_ID, Mp3RightPanel } from './Mp3RightPanel'
 import {
   AUDIO_EXTENSIONS,
   AUDIO_MIME_TYPES,
+  MP3_TYPE,
   emptyMp3Document,
 } from './types'
 
@@ -18,11 +20,11 @@ const PLUGIN_ID = 'readergo.editor.mp3'
 const manifest = {
   id: PLUGIN_ID,
   name: 'MP3 Player',
-  version: '1.8.0',
+  version: '1.9.0',
   description:
     'Plays MP3, M4A, WAV, OGG, OGA, Opus, and FLAC audio files in a minimal responsive player with native streaming, album art, ID3 metadata, full-canvas visualizer styles, and compact controls.',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item', 'extension-slot'],
+  provides: ['editor-provider', 'activity-bar-item', 'extension-slot', 'right-pane-panel'],
   permissions: [],
 }
 
@@ -72,6 +74,19 @@ export default definePlugin({
       order: 50,
       component: Mp3SettingsPanel,
       ownerId: PLUGIN_ID,
+    })
+
+    await context.registerCapability('right-pane-panel', {
+      id: MP3_PANEL_ID,
+      title: 'Audio',
+      documentTypes: [MP3_TYPE],
+      icon: SlidersHorizontal,
+      order: 22,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: Parameters<typeof Mp3RightPanel>[0]) => (
+        <Mp3RightPanel {...props} />
+      ),
     })
 
     return async () => {

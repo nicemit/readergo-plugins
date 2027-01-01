@@ -42,6 +42,7 @@ import {
   stepPlaybackRate,
 } from './playerUtils'
 import { formatLabel, type VideoFormat } from './types'
+import type { VideoPlaybackSnapshot } from './playbackStore'
 
 const AUTOPLAY_BLOCKED_MESSAGE =
   'The browser blocked autoplay. Press Play to start.'
@@ -59,6 +60,7 @@ export interface VideoPlayerProps {
   onSourceReady?: () => void
   onSourceLoadError?: () => void
   onPlaybackError?: (message: string) => void
+  onPlaybackStateChange?: (snapshot: VideoPlaybackSnapshot | null) => void
 }
 
 const CODEC_ERROR_MESSAGE =
@@ -111,6 +113,7 @@ export function VideoPlayer({
   onSourceReady,
   onSourceLoadError,
   onPlaybackError,
+  onPlaybackStateChange,
 }: VideoPlayerProps) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -452,6 +455,42 @@ export function VideoPlayer({
     setLoopState(next)
     onLoopChange?.(next)
   }, [loopState, onLoopChange])
+
+  // Publish live playback state for the right-pane panel (optional).
+  useEffect(() => {
+    onPlaybackStateChange?.({
+      currentTime,
+      duration,
+      playbackRate,
+      volume,
+      muted,
+      loop: loopState,
+      isPlaying,
+      setPlaybackRate: changePlaybackRate,
+      setVolume: handleVolumeChange,
+      toggleMute,
+      toggleLoop,
+    })
+  }, [
+    onPlaybackStateChange,
+    currentTime,
+    duration,
+    playbackRate,
+    volume,
+    muted,
+    loopState,
+    isPlaying,
+    changePlaybackRate,
+    handleVolumeChange,
+    toggleMute,
+    toggleLoop,
+  ])
+
+  useEffect(() => {
+    return () => {
+      onPlaybackStateChange?.(null)
+    }
+  }, [onPlaybackStateChange])
 
   const toggleCaptions = useCallback(() => {
     const video = videoRef.current

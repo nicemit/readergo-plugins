@@ -1,15 +1,16 @@
-import { definePlugin, type EditorProvider, type PluginContext } from '@readergo/plugin-sdk';
+import { definePlugin, type EditorProvider, type PluginContext, type RightPanePanelRenderProps } from '@readergo/plugin-sdk';
 import { Network } from 'lucide-react';
 import { MindmapEditor, createMindmapDocument } from './MindmapEditor';
+import { MindmapPanel } from './MindmapPanel';
 import { registerMindmapTools } from './tools';
 
 const manifest = {
   id: 'readergo.editor.mindmap',
   name: 'Mindmap',
-  version: '0.2.0',
+  version: '0.3.0',
   description: 'Create, edit, and save mind maps.',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item'],
+  provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
   permissions: [],
 };
 
@@ -46,6 +47,17 @@ export default definePlugin({
       icon: Network,
       position: 'top',
       order: 6,
+    });
+
+    await context.registerCapability('right-pane-panel', {
+      id: 'readergo.editor.mindmap.panel',
+      title: 'Mindmap',
+      documentTypes: ['mindmap'],
+      icon: Network,
+      order: 27,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: RightPanePanelRenderProps) => <MindmapPanel {...props} />,
     });
 
     // Expose dedicated Agent/MCP tools for AI assistants

@@ -3,14 +3,15 @@ import { Castle } from 'lucide-react';
 import React from 'react';
 import { ChessEditor } from './ChessEditor';
 import { registerChessTools } from './tools';
+import { ChessPanel } from './ChessPanel';
 
 const manifest = {
     id: 'readergo.game.chess',
     name: 'Chess',
-    version: '0.3.0',
+    version: '0.4.0',
     description: 'Play chess in your workspace. Engine or chat-agent opponent, or two players.',
     category: 'editor' as const,
-    provides: ['editor-provider', 'activity-bar-item'],
+    provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
     permissions: [],
 };
 
@@ -104,6 +105,17 @@ export default definePlugin({
             order: 4,
             position: 'top',
             noteType: 'chess',
+        });
+
+        await context.registerCapability('right-pane-panel', {
+            id: 'readergo.game.chess.panel',
+            title: 'Game',
+            documentTypes: ['chess'],
+            icon: Castle,
+            order: 29,
+            presentation: 'both',
+            sizing: 'auto',
+            render: (props: Parameters<typeof ChessPanel>[0]) => <ChessPanel {...props} />,
         });
 
         // Agent/MCP tools so a chat agent can play on the active board.

@@ -1,16 +1,17 @@
 import { PluginContext, EditorProvider, definePlugin } from '@readergo/plugin-sdk';
 import { LayoutDashboard } from 'lucide-react';
 import { CanvasDocumentEditor } from './CanvasDocumentEditor';
+import { CanvasPanel } from './CanvasPanel';
 // audit-ignore: sdk-boundary - Internal plugin uses shared skeleton component
 import { CanvasSkeleton } from '@/components/ui/LoadingSkeleton';
 
 const manifest = {
   id: 'readergo.editor.canvas',
   name: 'Canvas',
-  version: '1.0.0',
+  version: '1.1.0',
   description: 'Structured infinite canvas for organizing documents',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item'],
+  provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
   permissions: [],
 };
 
@@ -56,6 +57,17 @@ export default definePlugin({
       icon: LayoutDashboard,
       position: 'top',
       order: 5,
+    });
+
+    await context.registerCapability('right-pane-panel', {
+      id: 'readergo.editor.canvas.panel',
+      title: 'Canvas',
+      documentTypes: ['canvas'],
+      icon: LayoutDashboard,
+      order: 25,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: Parameters<typeof CanvasPanel>[0]) => <CanvasPanel {...props} />,
     });
 
     return async () => {

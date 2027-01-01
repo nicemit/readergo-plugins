@@ -41,6 +41,7 @@ import {
   isCbzFileName,
   isPdfFileName,
 } from './types'
+import { clearPagedReaderActions, publishPagedReaderState } from './readerStore'
 
 const NATIVE_FILE_SOURCE = 'native-file'
 const LOCATION_NS = 'document-location'
@@ -159,6 +160,31 @@ export function PagedDocumentEditor(props: EditorProps) {
 
   const goPrev = useCallback(() => goTo(page - 1), [goTo, page])
   const goNext = useCallback(() => goTo(page + 1), [goTo, page])
+
+  const applyFit = useCallback(
+    (next: PagedFit) => {
+      setFit(next)
+      void writeLocation(note, page, next)
+    },
+    [note, page],
+  )
+
+  // Publish live reader state for the right-pane panel (fit, page, page count).
+  useEffect(() => {
+    publishPagedReaderState({
+      noteId: note?.id ?? null,
+      fit,
+      page,
+      pageCount,
+      goToPage: goTo,
+      applyFit,
+    })
+  }, [note?.id, fit, page, pageCount, goTo, applyFit])
+
+  useEffect(() => {
+    const id = note?.id
+    return () => clearPagedReaderActions(id)
+  }, [note?.id])
 
   const disposeStream = useCallback(() => {
     const stream = streamRef.current

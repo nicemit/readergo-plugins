@@ -6,14 +6,15 @@ import {
 import React from 'react';
 import { PenLine } from 'lucide-react';
 import { WhiteboardDocumentEditor } from './WhiteboardDocumentEditor';
+import { WhiteboardPanel } from './WhiteboardPanel';
 
 const manifest = {
   id: 'readergo.editor.whiteboard',
   name: 'Whiteboard',
-  version: '1.0.0',
+  version: '1.1.0',
   description: 'Infinite canvas whiteboard documents',
   category: 'editor' as const,
-  provides: ['editor-provider', 'activity-bar-item'],
+  provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
   permissions: [],
 };
 
@@ -56,6 +57,17 @@ export default definePlugin({
       icon: PenLine,
       position: 'top',
       order: 4,
+    });
+
+    await context.registerCapability('right-pane-panel', {
+      id: 'readergo.editor.whiteboard.panel',
+      title: 'Board',
+      documentTypes: ['whiteboard'],
+      icon: PenLine,
+      order: 26,
+      presentation: 'both',
+      sizing: 'auto',
+      render: (props: Parameters<typeof WhiteboardPanel>[0]) => <WhiteboardPanel {...props} />,
     });
 
     return async () => {
