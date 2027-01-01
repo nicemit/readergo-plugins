@@ -231,7 +231,7 @@
         "activity-bar-item"
       ],
       "createdAt": "2026-11-07T14:31:32+05:30",
-      "updatedAt": "2026-12-02T15:20:45+05:30",
+      "updatedAt": "2027-01-01T11:33:52+05:30",
       "bundleUrl": "concept-learn.bundle.json",
       "bundleHash": "52e884ca30d49c9f",
       "hash": "52e884ca30d49c9f"
@@ -1112,7 +1112,7 @@
       "name": "TipTap Note Editor",
       "description": "Rich text note editor (TipTap) with markdown support, tables, and collapsible headings",
       "category": "editor",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "provides": [
         "editor-provider",
         "activity-bar-item"
@@ -1120,8 +1120,8 @@
       "createdAt": "2026-10-30T16:29:52+05:30",
       "updatedAt": "2027-01-01T11:24:53+05:30",
       "bundleUrl": "note.bundle.json",
-      "bundleHash": "4da15b727e2fb4af",
-      "hash": "4da15b727e2fb4af"
+      "bundleHash": "8816b554f2d7f80b",
+      "hash": "8816b554f2d7f80b"
     },
     {
       "id": "readergo.vector-store.lancedb",
