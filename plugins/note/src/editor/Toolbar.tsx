@@ -100,7 +100,7 @@ export const Toolbar = React.memo(function Toolbar({
     // The row never scrolls vertically on purpose.
     return (
         <ToolbarRoot
-            className="w-full flex-wrap sm:flex-nowrap px-2 py-2 overflow-x-auto bg-white/50 dark:bg-slate-900/30 backdrop-blur-sm border-b border-gray-200/50 dark:border-white/10"
+            className="rg-toolbar-scroll-x w-full flex-wrap sm:flex-nowrap px-2 py-2 overflow-x-auto bg-white/50 dark:bg-slate-900/30 backdrop-blur-sm border-b border-gray-200/50 dark:border-white/10"
             style={{ overflowY: 'hidden' }}
         >
             {/* History */}
