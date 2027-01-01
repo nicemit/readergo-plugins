@@ -5,7 +5,6 @@ import {
 import {
   DEFAULT_CHAT_STORE_ID,
   loadMemorySelection,
-  OPENROUTER_EMBEDDINGS_ID,
 } from '@/lib/ai/config/memorySelection';
 import {
   appendChatMessage,
@@ -140,9 +139,12 @@ async function runAgentTurn(input: {
   const memory = loadMemorySelection();
   const agentId = loadAgentSdkId();
 
-  if (!provider.id || !provider.apiKey.trim()) {
+  // Provider selection is id/model only; the secret resolves on Local
+  // Runtime via plugin-config (see AgentChat contract). Never require or
+  // send a browser-held API key here.
+  if (!provider.id) {
     throw new Error(
-      'AI is not configured. Open Chat Settings, set OpenRouter key and model, then retry.',
+      'AI is not configured. Open Chat Settings, select a provider and bind its key under Credentials, then retry.',
     );
   }
   if (!agentId) {
@@ -162,7 +164,6 @@ async function runAgentTurn(input: {
       agent: { id: agentId },
       provider: {
         id: provider.id,
-        apiKey: provider.apiKey.trim(),
         model: provider.model.trim() || OPENROUTER_DEFAULT_MODEL,
       },
       memory: {
@@ -171,10 +172,7 @@ async function runAgentTurn(input: {
         // assistant turn, which duplicated every tutor reply on reload.
         embeddingsId: memory.embeddingsId || undefined,
         vectorStoreId: memory.vectorStoreId || undefined,
-        embeddingsApiKey:
-          memory.embeddingsId === OPENROUTER_EMBEDDINGS_ID
-            ? memory.embeddingsApiKey.trim() || provider.apiKey.trim() || undefined
-            : undefined,
+        // No embeddingsApiKey: providers resolve secrets via plugin-config.
         embeddingsModel: memory.embeddingsModel || undefined,
       },
     },
