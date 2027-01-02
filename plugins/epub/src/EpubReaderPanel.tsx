@@ -6,7 +6,6 @@ import { Bookmark, Trash2 } from 'lucide-react'
 import { EpubAppearanceMenu } from './EpubAppearanceMenu'
 import { publishEpubReaderState, useEpubReader } from './readerStore'
 import { loadSavedBookmarks, loadSavedSettings, saveBookmarks, saveSettings } from './storage'
-import { EPUB_THEMES } from './types'
 import type { EpubBookmark, EpubDocumentData, EpubSettings } from './types'
 
 function asEpubData(data: unknown): EpubDocumentData {
@@ -26,8 +25,6 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
     (isLive && store.settings) ||
     (noteId && store.noteId === noteId && store.settings) ||
     loadSavedSettings()
-  const theme = EPUB_THEMES[settings.theme] || EPUB_THEMES.paper
-
   const book = (isLive ? store.book : null) || data.book || null
   const chapterIndex = isLive ? store.chapterIndex : (data.location?.chapterIndex ?? 0)
   const chapterCount = book?.chapters.length ?? 0
@@ -76,37 +73,33 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
   }
 
   return (
-    <div
-      className="flex flex-col gap-4 p-3 text-sm"
-      style={{ color: theme.text }}
-    >
+    <div className="flex flex-col gap-4 p-3 text-sm text-foreground">
       <section>
         <div className="mb-1.5 flex items-baseline justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: theme.muted }}>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Reading progress
           </h3>
           {progress !== null ? (
-            <span className="text-xs font-mono">
+            <span className="text-xs font-mono text-muted-foreground">
               Chapter {chapterIndex + 1} of {chapterCount} · {progress}%
             </span>
           ) : (
-            <span className="text-xs" style={{ color: theme.muted }}>
+            <span className="text-xs text-muted-foreground">
               {isLive ? 'Opening…' : 'Open the book to track progress'}
             </span>
           )}
         </div>
         {progress !== null && (
           <div
-            className="h-1.5 overflow-hidden rounded-full"
-            style={{ backgroundColor: theme.border }}
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
             role="progressbar"
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
-              className="h-full rounded-full"
-              style={{ width: `${progress}%`, backgroundColor: theme.accent }}
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${progress}%` }}
             />
           </div>
         )}
@@ -122,7 +115,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
       </section>
 
       <section>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider" style={{ color: theme.muted }}>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Contents
         </h3>
         {book && chapterCount > 0 ? (
@@ -135,11 +128,11 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
                     type="button"
                     disabled={!isLive}
                     onClick={() => goToChapter(index, chapter.href)}
-                    className="w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-opacity disabled:cursor-default disabled:opacity-60"
-                    style={{
-                      backgroundColor: isCurrent ? `${theme.accent}18` : 'transparent',
-                      color: isCurrent ? theme.accent : theme.text,
-                    }}
+                    className={`w-full truncate rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors disabled:cursor-default disabled:opacity-50 ${
+                      isCurrent
+                        ? 'bg-primary/15 text-primary'
+                        : 'text-foreground/85 hover:bg-muted/60 hover:text-foreground'
+                    }`}
                     title={chapter.title}
                   >
                     {index + 1}. {chapter.title || `Chapter ${index + 1}`}
@@ -149,14 +142,14 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
             })}
           </ol>
         ) : (
-          <p className="text-xs" style={{ color: theme.muted }}>
+          <p className="text-xs text-muted-foreground">
             Chapters appear here once the book is open in the editor.
           </p>
         )}
       </section>
 
       <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: theme.muted }}>
+        <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           <Bookmark className="h-3.5 w-3.5" />
           Bookmarks ({bookmarks.length})
         </h3>
@@ -165,8 +158,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
             {bookmarks.map((bm) => (
               <div
                 key={bm.id}
-                className="group flex items-start justify-between rounded-xl border p-2.5"
-                style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                className="group flex items-start justify-between rounded-xl border border-border/60 bg-card/60 p-2.5"
               >
                 <button
                   type="button"
@@ -174,11 +166,11 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
                   onClick={() => goToChapter(bm.chapterIndex, bm.href)}
                   className="min-w-0 flex-1 pr-2 text-left disabled:cursor-default"
                 >
-                  <span className="block truncate text-xs font-semibold">
+                  <span className="block truncate text-xs font-semibold text-foreground">
                     {bm.chapterTitle || `Chapter ${bm.chapterIndex + 1}`}
                   </span>
                   {bm.snippet && (
-                    <span className="mt-0.5 block truncate text-[11px] italic opacity-70">
+                    <span className="mt-0.5 block truncate text-[11px] italic text-muted-foreground">
                       “{bm.snippet}”
                     </span>
                   )}
@@ -186,7 +178,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
                 <button
                   type="button"
                   onClick={() => handleDeleteBookmark(bm.id)}
-                  className="shrink-0 rounded-lg p-1.5 opacity-50 transition-opacity hover:text-red-500 hover:opacity-100"
+                  className="shrink-0 rounded-lg p-1.5 text-muted-foreground opacity-70 transition-colors hover:text-destructive hover:opacity-100"
                   title="Delete bookmark"
                   aria-label="Delete bookmark"
                 >
@@ -196,7 +188,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
             ))}
           </div>
         ) : (
-          <p className="text-xs" style={{ color: theme.muted }}>
+          <p className="text-xs text-muted-foreground">
             No bookmarks yet. Use the bookmark button in the reading bar.
           </p>
         )}
