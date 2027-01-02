@@ -11,7 +11,7 @@ import { WhiteboardPanel } from './WhiteboardPanel';
 const manifest = {
   id: 'readergo.editor.whiteboard',
   name: 'Whiteboard',
-  version: '1.1.0',
+  version: '1.2.0',
   description: 'Infinite canvas whiteboard documents',
   category: 'editor' as const,
   provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { createSnapshotStore } from '@readergo/plugin-sdk'
 
 export interface VideoPlaybackSnapshot {
   currentTime: number
@@ -8,36 +9,14 @@ export interface VideoPlaybackSnapshot {
   muted: boolean
   loop: boolean
   isPlaying: boolean
-  setPlaybackRate: (rate: number) => void
-  setVolume: (volume: number) => void
-  toggleMute: () => void
-  toggleLoop: () => void
 }
 
-let snapshot: VideoPlaybackSnapshot | null = null
-const listeners = new Set<() => void>()
+const store = createSnapshotStore<VideoPlaybackSnapshot | null>(null)
 
 export function publishVideoPlayback(next: VideoPlaybackSnapshot | null): void {
-  if (snapshot === next) return
-  snapshot = next
-  listeners.forEach((listener) => listener())
-}
-
-export function subscribeVideoPlayback(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-export function getVideoPlaybackSnapshot(): VideoPlaybackSnapshot | null {
-  return snapshot
+  store.set(next)
 }
 
 export function useVideoPlayback(): VideoPlaybackSnapshot | null {
-  return useSyncExternalStore(
-    subscribeVideoPlayback,
-    getVideoPlaybackSnapshot,
-    getVideoPlaybackSnapshot,
-  )
+  return useSyncExternalStore(store.subscribe, store.get, store.get)
 }

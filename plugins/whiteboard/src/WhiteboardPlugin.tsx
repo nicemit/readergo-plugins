@@ -18,20 +18,11 @@ import {
   type PluginActionsMap,
 } from '@readergo/plugin-sdk/v2';
 import { WhiteboardNodeCard } from './WhiteboardNodeCard';
+import type { WhiteboardNode, WhiteboardState } from './whiteboardData';
+
+export type { WhiteboardNode, WhiteboardState } from './whiteboardData';
 import { WhiteboardToolbar } from './WhiteboardToolbar';
 
-export type WhiteboardNode = {
-  id: string;
-  x: number;
-  y: number;
-  content: string;
-};
-
-export type WhiteboardState = {
-  nodes: Record<string, WhiteboardNode>;
-  edges: Record<string, { id: string; from: string; to: string }>;
-  viewport: { x: number; y: number; zoom: number };
-};
 
 type AddNodePayload = WhiteboardNode | { id: string };
 

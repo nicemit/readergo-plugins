@@ -4,11 +4,12 @@ import React from 'react';
 import { ChessEditor } from './ChessEditor';
 import { registerChessTools } from './tools';
 import { ChessPanel } from './ChessPanel';
+import { START_FEN, readChessData, turnOf } from './pgn';
 
 const manifest = {
     id: 'readergo.game.chess',
     name: 'Chess',
-    version: '0.4.0',
+    version: '0.5.0',
     description: 'Play chess in your workspace. Engine or chat-agent opponent, or two players.',
     category: 'editor' as const,
     provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
@@ -22,24 +23,6 @@ const chessEditorProvider: EditorProvider = {
     supportedTypes: ['chess'],
 };
 
-function chessData(raw: unknown): { fen?: string; mode?: string; side?: 'w' | 'b' } {
-    if (!raw) return {};
-    if (typeof raw === 'string') {
-        try {
-            return JSON.parse(raw);
-        } catch {
-            return {};
-        }
-    }
-    return raw as { fen?: string; mode?: string; side?: 'w' | 'b' };
-}
-
-function turnOf(fen: string): 'w' | 'b' {
-    return fen.split(' ')[1] === 'b' ? 'b' : 'w';
-}
-
-const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-
 /**
  * When the human plays black and the bot plays white (or vice versa) and the
  * saved board says it is the bot's move, the host starts one agent run for
@@ -51,7 +34,7 @@ const chessNeedsMove: AgentTrigger = {
     requiresHuman: true,
     tools: ['chess_get_state', 'chess_move'],
     when: (doc) => {
-        const data = chessData(doc.data);
+        const data = readChessData(doc.data);
         if (data.mode !== 'bot') return false;
         const humanSide = data.side === 'b' ? 'b' : 'w';
         const botSide = humanSide === 'w' ? 'b' : 'w';
@@ -59,7 +42,7 @@ const chessNeedsMove: AgentTrigger = {
         return turnOf(fen) === botSide;
     },
     prompt: (doc) => {
-        const data = chessData(doc.data);
+        const data = readChessData(doc.data);
         const humanSide = data.side === 'b' ? 'b' : 'w';
         const botSide = humanSide === 'w' ? 'b' : 'w';
         const fen = typeof data.fen === 'string' && data.fen !== 'start' ? data.fen : START_FEN;

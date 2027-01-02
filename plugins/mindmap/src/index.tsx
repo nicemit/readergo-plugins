@@ -7,7 +7,7 @@ import { registerMindmapTools } from './tools';
 const manifest = {
   id: 'readergo.editor.mindmap',
   name: 'Mindmap',
-  version: '0.3.0',
+  version: '0.4.0',
   description: 'Create, edit, and save mind maps.',
   category: 'editor' as const,
   provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],

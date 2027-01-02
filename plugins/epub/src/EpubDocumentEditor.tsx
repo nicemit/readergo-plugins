@@ -44,9 +44,8 @@ import {
   DEFAULT_EPUB_SETTINGS,
   EPUB_THEMES,
 } from './types'
-import { EpubAppearanceMenu } from './EpubAppearanceMenu'
-import { clearEpubReaderActions, publishEpubReaderState } from './readerStore'
-import { EpubTocDrawer } from './EpubTocDrawer'
+import { EPUB_PANEL_ID, clearEpubReaderActions, publishEpubReaderState } from './readerStore'
+import { loadSavedBookmarks, loadSavedSettings, saveBookmarks, saveSettings } from './storage'
 import { EpubSearchModal } from './EpubSearchModal'
 import {
   EPUB_LINE_HEIGHT,
@@ -60,7 +59,6 @@ import {
 const NATIVE_FILE_SOURCE = 'native-file'
 const LOCATION_NS = 'document-location'
 const USER_STATE_CAPABILITY_ID = 'user-state'
-const SETTINGS_STORAGE_KEY = 'readergo:epub:settings'
 
 type UserStateCapability = {
   get(namespace: string, key: string): Promise<unknown | null>
@@ -109,10 +107,6 @@ function locationKey(note: CurrentNote | null | undefined): string | null {
   return `${note.spaceId || 'space'}:${note.id}`
 }
 
-function bookmarkStorageKey(note: CurrentNote | null | undefined): string {
-  return `readergo:epub:bookmarks:${note?.id || 'default'}`
-}
-
 function scrollToHash(root: HTMLElement | null, hash: string) {
   if (!root || !hash) return
   const id = hash
@@ -150,75 +144,6 @@ async function writeLocation(
   await store?.set(LOCATION_NS, key, { chapterIndex, href } satisfies EpubLocation)
 }
 
-function loadSavedSettings(): EpubSettings {
-  if (typeof window === 'undefined') return DEFAULT_EPUB_SETTINGS
-  try {
-    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
-    let parsed: Partial<EpubSettings> = {}
-    if (raw) {
-      parsed = JSON.parse(raw)
-    }
-
-    // If margins not explicitly set in EPUB settings, adapt host's editor-margin setting if present
-    if (!parsed.margins) {
-      const hostMargin = localStorage.getItem('editor-margin')
-      if (hostMargin) {
-        const num = parseFloat(hostMargin)
-        if (!isNaN(num)) {
-          if (num <= 0.15) parsed.margins = 'compact'
-          else if (num >= 0.28) parsed.margins = 'wide'
-          else parsed.margins = 'normal'
-        }
-      }
-    }
-
-    // Support legacy contentWidth migration if margins is still unset
-    if (!parsed.margins && (parsed as any).contentWidth) {
-      const cw = (parsed as any).contentWidth
-      if (cw === 'wide' || cw === 'full') parsed.margins = 'compact'
-      else if (cw === 'narrow') parsed.margins = 'wide'
-      else parsed.margins = 'normal'
-    }
-
-    return {
-      ...DEFAULT_EPUB_SETTINGS,
-      ...parsed,
-      pageLayout: parsed.pageLayout || 'auto',
-    }
-  } catch {
-    return DEFAULT_EPUB_SETTINGS
-  }
-}
-
-function saveSettings(settings: EpubSettings) {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings))
-  } catch {
-    // Ignore quota errors
-  }
-}
-
-function loadSavedBookmarks(note: CurrentNote | null | undefined): EpubBookmark[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = localStorage.getItem(bookmarkStorageKey(note))
-    if (!raw) return []
-    return JSON.parse(raw) as EpubBookmark[]
-  } catch {
-    return []
-  }
-}
-
-function saveBookmarks(note: CurrentNote | null | undefined, bms: EpubBookmark[]) {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(bookmarkStorageKey(note), JSON.stringify(bms))
-  } catch {
-    // Ignore quota errors
-  }
-}
-
 export function EpubDocumentEditor(props: EditorProps) {
   const { currentNote } = props
   const note = currentNote as CurrentNote | null | undefined
@@ -232,8 +157,6 @@ export function EpubDocumentEditor(props: EditorProps) {
 
   // Reader Settings & Modals State
   const [settings, setSettings] = useState<EpubSettings>(loadSavedSettings)
-  const [showAppearance, setShowAppearance] = useState(false)
-  const [showToc, setShowToc] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [bookmarks, setBookmarks] = useState<EpubBookmark[]>(() => loadSavedBookmarks(note))
@@ -1184,6 +1107,13 @@ export function EpubDocumentEditor(props: EditorProps) {
     }
   }, [])
 
+  const openReaderPanel = useCallback(() => {
+    if (!pluginContext) return
+    void pluginContext.executeCommand('readergo.workbench.openRightPanel', {
+      panelId: EPUB_PANEL_ID,
+    })
+  }, [])
+
   useEffect(() => {
     const onFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement))
@@ -1214,12 +1144,9 @@ export function EpubDocumentEditor(props: EditorProps) {
         }
       }
 
-      if (e.key === 't' || e.key === 'T') {
+      if (e.key === 't' || e.key === 'T' || e.key === 'a' || e.key === 'A') {
         e.preventDefault()
-        setShowToc((v) => !v)
-      } else if (e.key === 'a' || e.key === 'A') {
-        e.preventDefault()
-        setShowAppearance((v) => !v)
+        openReaderPanel()
       } else if (e.key === 's' || e.key === '/') {
         e.preventDefault()
         setShowSearch(true)
@@ -1246,6 +1173,7 @@ export function EpubDocumentEditor(props: EditorProps) {
     turnPrevPage,
     toggleBookmark,
     toggleFullscreen,
+    openReaderPanel,
   ])
 
   // Overall book percentage progress
@@ -1333,7 +1261,7 @@ export function EpubDocumentEditor(props: EditorProps) {
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setShowToc((v) => !v)}
+              onClick={openReaderPanel}
               disabled={!book}
               className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border hover:opacity-80 disabled:opacity-30 transition-all text-xs font-medium shrink-0 cursor-pointer"
               style={{
@@ -1402,12 +1330,12 @@ export function EpubDocumentEditor(props: EditorProps) {
             {/* Typography & Appearance Button */}
             <button
               type="button"
-              onClick={() => setShowAppearance((v) => !v)}
+              onClick={openReaderPanel}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border hover:opacity-80 transition-all text-xs font-semibold cursor-pointer"
               style={{
                 borderColor: theme.border,
-                backgroundColor: showAppearance ? `${theme.accent}20` : `${theme.cardBg}aa`,
-                color: showAppearance ? theme.accent : theme.text,
+                backgroundColor: `${theme.cardBg}aa`,
+                color: theme.text,
               }}
               title="Reader Typography, Margins & Atmosphere (A)"
             >
@@ -1941,29 +1869,6 @@ export function EpubDocumentEditor(props: EditorProps) {
             </span>
           </div>
         </footer>
-      )}
-
-      {/* Appearance Popover Menu */}
-      {showAppearance && (
-        <EpubAppearanceMenu
-          settings={settings}
-          onChange={handleUpdateSettings}
-          onClose={() => setShowAppearance(false)}
-        />
-      )}
-
-      {/* Table of Contents Drawer */}
-      {showToc && book && (
-        <EpubTocDrawer
-          book={book}
-          currentChapterIndex={chapterIndex}
-          theme={theme}
-          bookmarks={bookmarks}
-          onOpenHref={openHref}
-          onSelectBookmark={handleSelectBookmark}
-          onDeleteBookmark={deleteBookmark}
-          onClose={() => setShowToc(false)}
-        />
       )}
 
       {/* In-Book Search Modal */}

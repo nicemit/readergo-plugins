@@ -198,10 +198,8 @@ describe('Mp3DocumentEditor', () => {
     expect(window.HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('test-track.mp3')
     expect(
-      container
-        .querySelector('button[aria-label="Toggle autoplay on open"]')
-        ?.getAttribute('aria-pressed'),
-    ).toBe('true')
+      container.querySelector('button[aria-label="Toggle autoplay on open"]'),
+    ).toBeNull()
     expect(container.textContent).toContain('3 B')
     expect(
       container.querySelector('button[aria-label="Skip back 10 seconds"]'),
@@ -786,37 +784,11 @@ describe('Mp3DocumentEditor', () => {
     expect(window.HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
     expect(container.querySelector('audio')).toBeTruthy()
     expect(
-      container
-        .querySelector('button[aria-label="Toggle autoplay on open"]')
-        ?.getAttribute('aria-pressed'),
-    ).toBe('false')
+      container.querySelector('button[aria-label="Toggle autoplay on open"]'),
+    ).toBeNull()
   })
 
-  it('header toggle updates the persisted setting and future opens use it', async () => {
-    await renderEditor(nativeNote)
-
-    const toggle = container.querySelector(
-      'button[aria-label="Toggle autoplay on open"]',
-    ) as HTMLButtonElement
-    expect(toggle).toBeTruthy()
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
-
-    await act(async () => {
-      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
-      autoplay: false,
-      visualizer: true,
-      visualizerStyle: 'bars',
-    })
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(
-      container.querySelector('button[aria-label="Play"]'),
-    ).toBeTruthy()
-  })
-
-  it('header toggle hides the full-background visualizer and persists turning it back on', async () => {
+  it('does not duplicate autoplay or visualizer toggles in the player header', async () => {
     await renderEditor(nativeNote)
 
     expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(1)
@@ -825,42 +797,12 @@ describe('Mp3DocumentEditor', () => {
         .querySelector('.rg-mp3-player')
         ?.getAttribute('data-visualizer'),
     ).toBe('on')
-    expect(container.querySelectorAll('.rg-mp3-eq')).toHaveLength(0)
-
-    const toggle = container.querySelector(
-      'button[aria-label="Toggle sound visualizer"]',
-    ) as HTMLButtonElement
-    expect(toggle).toBeTruthy()
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
-
-    await act(async () => {
-      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(0)
     expect(
-      container
-        .querySelector('.rg-mp3-player')
-        ?.getAttribute('data-visualizer'),
-    ).toBe('off')
-    expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
-      autoplay: true,
-      visualizer: false,
-      visualizerStyle: 'bars',
-    })
-
-    await act(async () => {
-      toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-
-    expect(container.querySelectorAll('canvas.rg-mp3-canvas')).toHaveLength(1)
-    expect(toggle.getAttribute('aria-pressed')).toBe('true')
-    expect(JSON.parse(window.localStorage.getItem(MP3_SETTINGS_STORAGE_KEY) || '{}')).toEqual({
-      autoplay: true,
-      visualizer: true,
-      visualizerStyle: 'bars',
-    })
+      container.querySelector('button[aria-label="Toggle autoplay on open"]'),
+    ).toBeNull()
+    expect(
+      container.querySelector('button[aria-label="Toggle sound visualizer"]'),
+    ).toBeNull()
   })
 
   it('uses the saved visualizer style and resolves random per track', async () => {
@@ -969,9 +911,8 @@ describe('Mp3DocumentEditor', () => {
         ?.getAttribute('data-visualizer-mode'),
     ).toBe('idle')
     expect(
-      container.querySelector('button[aria-label="Toggle sound visualizer"]')
-        ?.getAttribute('aria-pressed'),
-    ).toBe('false')
+      container.querySelector('button[aria-label="Toggle sound visualizer"]'),
+    ).toBeNull()
     // Artwork and the rest of the player still render normally.
     expect(container.querySelector('img.rg-mp3-cover')).toBeTruthy()
     expect(container.textContent).toContain('Test Song')

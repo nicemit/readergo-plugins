@@ -1,30 +1,17 @@
 'use client'
 
-import React, { useEffect, useState, useSyncExternalStore } from 'react'
+import React, { useEffect, useState } from 'react'
 import type { RightPanePanelRenderProps } from '@readergo/plugin-sdk'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import {
-  getPagedReaderSnapshot,
-  publishPagedReaderState,
-  subscribePagedReader,
-} from './readerStore'
-import type { PagedDocumentData, PagedFit } from './types'
-
-type UserStateCapability = {
-  get(namespace: string, key: string): Promise<unknown | null>
-  set(namespace: string, key: string, value: unknown): Promise<void>
-}
+import { publishPagedReaderState, usePagedReader } from './readerStore'
+import type { PagedDocumentData, PagedFit } from './types';
+import { writeLocation } from './location';
 
 function asPagedData(data: unknown): PagedDocumentData {
   return data && typeof data === 'object' ? (data as PagedDocumentData) : {}
 }
 
 export function PagedReaderPanel(props: RightPanePanelRenderProps) {
-  const store = useSyncExternalStore(
-    subscribePagedReader,
-    getPagedReaderSnapshot,
-    getPagedReaderSnapshot,
-  )
+  const store = usePagedReader()
 
   const note = props.currentNote
   const noteId = note?.id ?? props.noteId ?? null
@@ -65,12 +52,7 @@ export function PagedReaderPanel(props: RightPanePanelRenderProps) {
     // No live editor for this note: write the same user-state location the
     // editor reads at mount ({ page, fit } under 'document-location').
     publishPagedReaderState({ noteId, fit: next, page, pageCount })
-    const key = noteId ? `${note.spaceId || 'space'}:${noteId}` : null
-    if (!key) return
-    void props.context
-      .getCapability<UserStateCapability>('user-state')
-      .then((userState) => userState?.set('document-location', key, { page, fit: next }))
-      .catch(() => {})
+    void writeLocation(props.context, note, page, next).catch(() => {})
   }
 
   const goToPage = (target: number) => {
@@ -153,15 +135,6 @@ export function PagedReaderPanel(props: RightPanePanelRenderProps) {
           Page
         </h3>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => goToPage(page - 1)}
-            disabled={!isLive || page <= 0}
-            aria-label="Previous page"
-            className="rounded-md border border-border p-1.5 text-muted-foreground transition-opacity disabled:opacity-40"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
           <form
             className="flex flex-1 items-center gap-1.5"
             onSubmit={(e) => {
@@ -187,15 +160,6 @@ export function PagedReaderPanel(props: RightPanePanelRenderProps) {
               Go
             </button>
           </form>
-          <button
-            type="button"
-            onClick={() => goToPage(page + 1)}
-            disabled={!isLive || pageCount === 0 || page >= pageCount - 1}
-            aria-label="Next page"
-            className="rounded-md border border-border p-1.5 text-muted-foreground transition-opacity disabled:opacity-40"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
         </div>
         {pageCount > 0 && (
           <input

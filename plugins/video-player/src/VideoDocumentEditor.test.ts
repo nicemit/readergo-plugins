@@ -221,9 +221,7 @@ describe('VideoDocumentEditor', () => {
     })
     expect(container.querySelector('.rg-vp-loading-overlay')).toBeNull()
 
-    expect(
-      buttonByLabel('Toggle autoplay on open')?.getAttribute('aria-pressed'),
-    ).toBe('true')
+    expect(buttonByLabel('Toggle autoplay on open')).toBeNull()
     expect(buttonByLabel('Skip back 10 seconds')).toBeTruthy()
     expect(buttonByLabel('Skip forward 10 seconds')).toBeTruthy()
     expect(buttonByLabel('Playback speed')).toBeTruthy()
@@ -487,26 +485,13 @@ describe('VideoDocumentEditor', () => {
     )
     await renderEditor()
     expect(window.HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
-    expect(
-      buttonByLabel('Toggle autoplay on open')?.getAttribute('aria-pressed'),
-    ).toBe('false')
+    expect(buttonByLabel('Toggle autoplay on open')).toBeNull()
     expect(buttonByLabel('Play video')).toBeTruthy()
   })
 
-  it('saves header autoplay and in-player loop changes to settings', async () => {
+  it('saves in-player loop changes to settings without duplicating the autoplay toggle', async () => {
     await renderEditor()
-    const autoplay = buttonByLabel('Toggle autoplay on open') as HTMLButtonElement
-    expect(autoplay.getAttribute('aria-pressed')).toBe('true')
-    await act(async () => {
-      autoplay.click()
-    })
-    expect(autoplay.getAttribute('aria-pressed')).toBe('false')
-    expect(loadVideoSettings().autoplay).toBe(false)
-    expect(
-      JSON.parse(
-        window.localStorage.getItem(VIDEO_SETTINGS_STORAGE_KEY) || '{}',
-      ).autoplay,
-    ).toBe(false)
+    expect(buttonByLabel('Toggle autoplay on open')).toBeNull()
 
     const loop = buttonByLabel('Loop video') as HTMLButtonElement
     expect(loop.getAttribute('aria-pressed')).toBe('false')
