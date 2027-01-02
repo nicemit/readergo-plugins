@@ -1,11 +1,11 @@
 {
   "id": "readergo.plugin.readergodevtools",
   "name": "Plugin Dev Tools",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Validates runtime introspection by rendering a live dashboard widget.",
   "category": "feature",
   "provides": [
-    "sidebar-panel"
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [],

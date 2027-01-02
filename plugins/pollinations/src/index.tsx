@@ -16,9 +16,9 @@ const manifest: PluginManifest = {
     id: 'readergo.features.pollinations',
     name: 'Pollinations AI Beautify',
     description: 'Beautify notes using Pollinations AI',
-    version: '1.1.0',
+    version: '1.2.0',
     category: 'feature',
-    provides: ['sidebar-panel'],
+    provides: ['right-pane-panel'],
     permissions: ['note:read', 'note:write'],
 };
 
@@ -27,11 +27,13 @@ export const PollinationsPlugin: Plugin = {
     async activate(context: PluginContext) {
         context.log.info('Pollinations Beautify plugin activated');
 
-        // Register sidebar panel capability directly
-        context.registerCapability('sidebar-panel', {
+        // Register right-pane panel capability directly
+        context.registerCapability('right-pane-panel', {
             id: 'readergo.pollinations.panel',
-            name: 'AI Assistant',
-            position: 'right',
+            title: 'AI Assistant',
+            order: 50,
+            presentation: 'both',
+            sizing: 'auto',
             documentTypes: ['note'],
             render: ({ noteId }: any) => (
                 <PollinationsSidebarPanel noteId={noteId} actionId="readergo.pollinations.beautify" />

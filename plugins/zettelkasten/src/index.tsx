@@ -8,7 +8,7 @@
 
 // audit-ignore: sdk-boundary
 import React from 'react';
-import { Plugin, PluginContext, EditorExtension, SidebarPanel } from '@readergo/plugin-sdk';
+import { Plugin, PluginContext, EditorExtension, RightPanePanel } from '@readergo/plugin-sdk';
 import { InternalLinkExtension } from './extensions/InternalLinkExtension';
 import { LinkAutocompleteExtension } from './extensions/LinkAutocompleteExtension';
 import { BacklinksPanel } from './components/BacklinksPanel';
@@ -21,10 +21,10 @@ import { extractLinks, extractContext, countLinkOccurrences, stripHtml } from '@
 const manifest = {
     id: 'readergo.features.zettelkasten',
     name: 'Zettelkasten',
-    version: '1.1.0',
+    version: '1.2.0',
     description: 'Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links',
     category: 'feature' as const,
-    provides: ['editor-extension', 'sidebar-panel', 'zettelkasten-service'],
+    provides: ['editor-extension', 'right-pane-panel', 'zettelkasten-service'],
     requires: ['document-storage'],
     permissions: ['note:read' as const, 'note:write' as const],
 };
@@ -58,26 +58,28 @@ export const ZettelkastenPlugin: Plugin = {
         context.log.info('✅ Registered editor-extension capability');
 
         // 2. Register Backlinks Sidebar Panel
-        const backlinksPanel: SidebarPanel = {
+        const backlinksPanel: RightPanePanel = {
             id: 'readergo.zettelkasten.backlinks',
-            name: 'Backlinks',
-            position: 'right',
+            title: 'Backlinks',
             order: 10,
+            presentation: 'both',
+            sizing: 'auto',
             documentTypes: ['note'],
             render: ({ noteId, onNavigateToNote }) => (
                 <BacklinksPanel noteId={noteId} onNavigateToNote={onNavigateToNote} />
             ),
         };
 
-        context.registerCapability('sidebar-panel', backlinksPanel);
+        context.registerCapability('right-pane-panel', backlinksPanel);
         context.log.info('✅ Registered backlinks sidebar panel');
 
         // 3. Register Forward Links Sidebar Panel
-        const forwardLinksPanel: SidebarPanel = {
+        const forwardLinksPanel: RightPanePanel = {
             id: 'readergo.zettelkasten.forward-links',
-            name: 'Outgoing Links',
-            position: 'right',
+            title: 'Outgoing Links',
             order: 20,
+            presentation: 'both',
+            sizing: 'auto',
             documentTypes: ['note'],
             render: ({ noteId, onNavigateToNote, onCreateNote }) => (
                 <ForwardLinksPanel
@@ -88,7 +90,7 @@ export const ZettelkastenPlugin: Plugin = {
             ),
         };
 
-        context.registerCapability('sidebar-panel', forwardLinksPanel);
+        context.registerCapability('right-pane-panel', forwardLinksPanel);
         context.log.info('✅ Registered forward links sidebar panel');
 
         // 4. Register Command: open or create note by title
