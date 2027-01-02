@@ -111,6 +111,11 @@ export function OutlinePanel({ noteId }: OutlinePanelProps) {
   }, [])
 
   useEffect(() => {
+    // Drop the previous document's outline immediately so a note switch never
+    // shows stale headings or scrollspy state while the new editor mounts.
+    setHeadings([])
+    setParagraphs([])
+    setActiveHeading(null)
     setHasScrolledToLocation(false)
     setLoc(readLocFromUrl())
   }, [noteId])

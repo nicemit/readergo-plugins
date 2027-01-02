@@ -21,7 +21,7 @@ import { extractLinks, extractContext, countLinkOccurrences, stripHtml } from '@
 const manifest = {
     id: 'readergo.features.zettelkasten',
     name: 'Zettelkasten',
-    version: '1.0.4',
+    version: '1.1.0',
     description: 'Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links',
     category: 'feature' as const,
     provides: ['editor-extension', 'sidebar-panel', 'zettelkasten-service'],
@@ -63,6 +63,7 @@ export const ZettelkastenPlugin: Plugin = {
             name: 'Backlinks',
             position: 'right',
             order: 10,
+            documentTypes: ['note'],
             render: ({ noteId, onNavigateToNote }) => (
                 <BacklinksPanel noteId={noteId} onNavigateToNote={onNavigateToNote} />
             ),
@@ -77,6 +78,7 @@ export const ZettelkastenPlugin: Plugin = {
             name: 'Outgoing Links',
             position: 'right',
             order: 20,
+            documentTypes: ['note'],
             render: ({ noteId, onNavigateToNote, onCreateNote }) => (
                 <ForwardLinksPanel
                     noteId={noteId}
