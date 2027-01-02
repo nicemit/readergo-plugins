@@ -133,7 +133,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "canvas.bundle.json",
       "bundleHash": "0e44d475e49c7438",
       "hash": "0e44d475e49c7438"
@@ -217,7 +217,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-11-25T14:37:01+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "chess.bundle.json",
       "bundleHash": "5db1cbd7b3d1d014",
       "hash": "5db1cbd7b3d1d014"
@@ -365,17 +365,17 @@
       "name": "EPUB Reader",
       "description": "Paginated e-reader with native EPUB streaming, two-page desktop spreads, custom typography, 6 atmospheres, search, bookmarks, and chapter progress",
       "category": "editor",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "provides": [
         "editor-provider",
         "activity-bar-item",
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "epub.bundle.json",
-      "bundleHash": "ef1b09add67f0e12",
-      "hash": "ef1b09add67f0e12"
+      "bundleHash": "04855842b271694a",
+      "hash": "04855842b271694a"
     },
     {
       "id": "readergo.features.explorer",
@@ -551,7 +551,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-22T19:33:46+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "image-viewer.bundle.json",
       "bundleHash": "3a38eec05b97da87",
       "hash": "3a38eec05b97da87"
@@ -644,7 +644,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "mindmap.bundle.json",
       "bundleHash": "c743eac96075d686",
       "hash": "c743eac96075d686"
@@ -662,7 +662,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-21T23:24:32+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "mp3-player.bundle.json",
       "bundleHash": "a84510e1fe1c4b7c",
       "hash": "a84510e1fe1c4b7c"
@@ -795,7 +795,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-30T22:07:54+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "paged-reader.bundle.json",
       "bundleHash": "07b2dfbf97cd3500",
       "hash": "07b2dfbf97cd3500"
@@ -1158,7 +1158,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-23T10:11:46+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "video-player.bundle.json",
       "bundleHash": "d89472b4ff223dd2",
       "hash": "d89472b4ff223dd2"
@@ -1189,7 +1189,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-01T23:26:22+05:30",
+      "updatedAt": "2027-01-02T09:39:50+05:30",
       "bundleUrl": "whiteboard.bundle.json",
       "bundleHash": "395bed3c24e5d47a",
       "hash": "395bed3c24e5d47a"

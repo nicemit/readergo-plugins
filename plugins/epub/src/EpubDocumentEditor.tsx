@@ -289,18 +289,22 @@ export function EpubDocumentEditor(props: EditorProps) {
       setLoading(true)
       setError(null)
       let painted = false
+      let locationApplied = false
       try {
         const parsed = await parse({
           signal,
           onProgress: (partial) => {
             if (signal?.aborted || partial.chapters.length === 0) return
+            setBook(partial)
+            // Apply the saved opening location once. Later progress updates
+            // must not pull the reader back while they are navigating.
+            if (locationApplied) return
             const fromHref = location.href
               ? findChapterIndex(partial.chapters, location.href)
               : -1
             const targetReady =
               fromHref >= 0 ||
               (!location.href && partial.chapters.length > location.chapterIndex)
-            setBook(partial)
             if (targetReady) {
               const next = Math.max(
                 0,
@@ -313,19 +317,26 @@ export function EpubDocumentEditor(props: EditorProps) {
               pendingHashRef.current = hash || null
               pendingTargetRef.current = 'start'
               setChapterIndex(next)
-              setLoading(false)
+              locationApplied = true
               painted = true
+              setLoading(false)
             } else if (!painted) {
               // Show the first chapter while catching up to a saved deeper location.
+              pendingHashRef.current = null
               pendingTargetRef.current = 'start'
               setChapterIndex(0)
-              setLoading(false)
               painted = true
+              setLoading(false)
             }
           },
         })
         if (signal?.aborted) return false
-        await applyBook(parsed, location)
+        if (locationApplied) {
+          // Keep the chapter/page the reader is on; only upgrade the book data.
+          setBook(parsed)
+        } else {
+          await applyBook(parsed, location)
+        }
         return true
       } catch (err) {
         if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return false

@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EpubDocumentEditor, setEpubPluginContext } from './EpubDocumentEditor'
+import { getEpubReaderSnapshot } from './readerStore'
 
 const epubMocks = vi.hoisted(() => ({
   parseEpub: vi.fn(),
@@ -136,6 +137,9 @@ beforeEach(() => {
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = vi.fn()
   }
+  if (typeof Element.prototype.scrollTo !== 'function') {
+    Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+  }
 })
 
 afterEach(async () => {
@@ -179,6 +183,67 @@ describe('EpubDocumentEditor streaming', () => {
     expect(dispose).toHaveBeenCalledTimes(1)
     expect(container.textContent).toContain('Chapter One')
     expect(container.textContent).not.toContain('Preparing your book...')
+  })
+
+  it('keeps the chapter the reader navigated to when later progress updates arrive', async () => {
+    const twoChapterBook = {
+      title: 'Two Chapter EPUB',
+      chapters: [
+        {
+          id: 'ch1',
+          href: 'OEBPS/ch1.xhtml',
+          title: 'Chapter One',
+          html: '<h1>Chapter One</h1><p>First chapter text</p>',
+          text: 'Chapter One First chapter text',
+          level: 1,
+        },
+        {
+          id: 'ch2',
+          href: 'OEBPS/ch2.xhtml',
+          title: 'Chapter Two',
+          html: '<h1>Chapter Two</h1><p>Second chapter text</p>',
+          text: 'Chapter Two Second chapter text',
+          level: 1,
+        },
+      ],
+      toc: [],
+    }
+    let emitProgress: ((book: typeof twoChapterBook) => void) | null = null
+    let releaseParse: (() => void) | null = null
+    const parseFinished = new Promise<void>((resolve) => {
+      releaseParse = resolve
+    })
+    epubMocks.parseEpub.mockImplementation(async (_bytes, options) => {
+      emitProgress = options?.onProgress ?? null
+      options?.onProgress?.(twoChapterBook)
+      await parseFinished
+      return twoChapterBook
+    })
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]).buffer
+    const fake = makeContext({
+      bytes,
+      openNativeStream: async () => null,
+    })
+    await renderEditor(epubNote, fake.context)
+    await waitFor(() => container.textContent?.includes('First chapter text') ?? false)
+
+    const store = getEpubReaderSnapshot()
+    store.goToChapter?.(1, 'OEBPS/ch2.xhtml')
+    await waitFor(() => getEpubReaderSnapshot().chapterIndex === 1)
+    expect(container.textContent).toContain('Second chapter text')
+
+    // A later parse progress update must not pull the reader back to chapter 1.
+    await act(async () => {
+      emitProgress?.(twoChapterBook)
+    })
+    await flush()
+    expect(getEpubReaderSnapshot().chapterIndex).toBe(1)
+    expect(container.textContent).toContain('Second chapter text')
+
+    releaseParse?.()
+    await flush()
+    expect(getEpubReaderSnapshot().chapterIndex).toBe(1)
+    expect(container.textContent).toContain('Second chapter text')
   })
 
   it('falls back to readBytes when the provider cannot stream', async () => {
