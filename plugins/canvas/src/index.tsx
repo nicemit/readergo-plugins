@@ -8,7 +8,7 @@ import { CanvasSkeleton } from '@/components/ui/LoadingSkeleton';
 const manifest = {
   id: 'readergo.editor.canvas',
   name: 'Canvas',
-  version: '1.1.0',
+  version: '1.2.0',
   description: 'Structured infinite canvas for organizing documents',
   category: 'editor' as const,
   provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],

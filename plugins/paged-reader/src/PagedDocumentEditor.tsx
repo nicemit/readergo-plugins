@@ -42,15 +42,9 @@ import {
   isPdfFileName,
 } from './types'
 import { clearPagedReaderActions, publishPagedReaderState } from './readerStore'
+import { readLocation, writeLocation } from './location'
 
 const NATIVE_FILE_SOURCE = 'native-file'
-const LOCATION_NS = 'document-location'
-const USER_STATE_CAPABILITY_ID = 'user-state'
-
-type UserStateCapability = {
-  get(namespace: string, key: string): Promise<unknown | null>
-  set(namespace: string, key: string, value: unknown): Promise<void>
-}
 
 type CurrentNote = NonNullable<EditorProps['currentNote']> & {
   metadata?: Record<string, unknown>
@@ -79,38 +73,6 @@ function kindOf(note: CurrentNote | null | undefined): PagedKind {
 
 function isNativeFile(note: CurrentNote | null | undefined): boolean {
   return note?.metadata?.source === NATIVE_FILE_SOURCE
-}
-
-function locationKey(note: CurrentNote | null | undefined): string | null {
-  if (!note?.id) return null
-  return `${note.spaceId || 'space'}:${note.id}`
-}
-
-async function readLocation(note: CurrentNote | null | undefined): Promise<PagedLocation> {
-  const key = locationKey(note)
-  if (!key || !pluginContext) return { page: 0 }
-  const store = await pluginContext.getCapability<UserStateCapability>(
-    USER_STATE_CAPABILITY_ID,
-  )
-  const saved = (await store?.get(LOCATION_NS, key)) as PagedLocation | null
-  const page = saved?.page
-  const fit = saved?.fit === 'page' || saved?.fit === 'width' ? saved.fit : undefined
-  return { page: typeof page === 'number' && page >= 0 ? page : 0, fit }
-}
-
-async function writeLocation(
-  note: CurrentNote | null | undefined,
-  page: number,
-  fit?: PagedFit,
-): Promise<void> {
-  const key = locationKey(note)
-  if (!key || !pluginContext) return
-  const store = await pluginContext.getCapability<UserStateCapability>(
-    USER_STATE_CAPABILITY_ID,
-  )
-  const next: PagedLocation = { page }
-  if (fit) next.fit = fit
-  await store?.set(LOCATION_NS, key, next)
 }
 
 export function PagedDocumentEditor(props: EditorProps) {
@@ -151,7 +113,7 @@ export function PagedDocumentEditor(props: EditorProps) {
     (next: number) => {
       setPage((current) => {
         const clamped = Math.max(0, Math.min(next, Math.max(pageCount - 1, 0)))
-        void writeLocation(note, clamped, fit)
+        void writeLocation(pluginContext, note, clamped, fit)
         return clamped
       })
     },
@@ -164,7 +126,7 @@ export function PagedDocumentEditor(props: EditorProps) {
   const applyFit = useCallback(
     (next: PagedFit) => {
       setFit(next)
-      void writeLocation(note, page, next)
+      void writeLocation(pluginContext, note, page, next)
     },
     [note, page],
   )
@@ -484,7 +446,7 @@ export function PagedDocumentEditor(props: EditorProps) {
           'document-storage',
         )
         if (cancelled) return
-        const saved = await readLocation(noteRef.current)
+        const saved = await readLocation(pluginContext, noteRef.current)
         if (cancelled) return
 
         if (!skipStream && typeof storage?.openNativeStream === 'function') {
@@ -924,19 +886,6 @@ export function PagedDocumentEditor(props: EditorProps) {
           {note?.title || (kind === 'cbz' ? 'Comic' : 'PDF')}
         </span>
         <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted"
-            onClick={() => {
-              setFit((value) => {
-                const next = value === 'width' ? 'page' : 'width'
-                void writeLocation(note, page, next)
-                return next
-              })
-            }}
-          >
-            {fit === 'width' ? 'Fit width' : 'Fit page'}
-          </button>
           <button
             type="button"
             className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"

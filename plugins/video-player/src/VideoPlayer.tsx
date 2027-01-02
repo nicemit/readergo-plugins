@@ -466,10 +466,6 @@ export function VideoPlayer({
       muted,
       loop: loopState,
       isPlaying,
-      setPlaybackRate: changePlaybackRate,
-      setVolume: handleVolumeChange,
-      toggleMute,
-      toggleLoop,
     })
   }, [
     onPlaybackStateChange,
@@ -480,10 +476,6 @@ export function VideoPlayer({
     muted,
     loopState,
     isPlaying,
-    changePlaybackRate,
-    handleVolumeChange,
-    toggleMute,
-    toggleLoop,
   ])
 
   useEffect(() => {

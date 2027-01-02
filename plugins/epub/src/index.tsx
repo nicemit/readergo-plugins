@@ -7,12 +7,13 @@ import {
 import { BookOpen } from 'lucide-react'
 import { EpubDocumentEditor, setEpubPluginContext } from './EpubDocumentEditor'
 import { EpubReaderPanel } from './EpubReaderPanel'
+import { EPUB_PANEL_ID } from './readerStore'
 import { emptyEpubDocument } from './types'
 
 const manifest = {
   id: 'readergo.editor.epub',
   name: 'EPUB Reader',
-  version: '1.3.1',
+  version: '1.4.0',
   description:
     'Paginated e-reader with two-page desktop spreads, custom typography, 6 atmospheres, search, bookmarks, and chapter progress',
   category: 'editor' as const,
@@ -50,7 +51,7 @@ export default definePlugin({
     })
 
     const panel: RightPanePanel = {
-      id: 'readergo.editor.epub.panel',
+      id: EPUB_PANEL_ID,
       title: 'Reader',
       documentTypes: ['epub'],
       icon: BookOpen,

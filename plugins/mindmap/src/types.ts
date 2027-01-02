@@ -380,14 +380,50 @@ export function childrenOf(data: MindmapData, parentId: string): MindNode[] {
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
-export function outlineMindmap(data: MindmapData): string {
-  const lines: string[] = [];
+export interface MindmapOutlineRow {
+  id: string;
+  depth: number;
+  text: string;
+  collapsed: boolean;
+  childCount: number;
+  isRoot: boolean;
+}
+
+/** Flatten a mindmap to DFS outline rows; optionally append orphaned nodes at depth 1. */
+export function flattenMindmap(
+  data: MindmapData,
+  includeOrphans = false,
+): MindmapOutlineRow[] {
+  const rows: MindmapOutlineRow[] = [];
+  const visited = new Set<string>();
   const walk = (id: string, depth: number) => {
+    if (visited.has(id)) return;
     const node = data.nodes[id];
     if (!node) return;
-    lines.push(`${'  '.repeat(depth)}${node.text}`);
-    for (const child of childrenOf(data, id)) walk(child.id, depth + 1);
+    visited.add(id);
+    const kids = childrenOf(data, id);
+    rows.push({
+      id,
+      depth,
+      text: node.text || (id === MINDMAP_ROOT_ID ? 'Central idea' : ''),
+      collapsed: Boolean(node.collapsed),
+      childCount: kids.length,
+      isRoot: id === MINDMAP_ROOT_ID,
+    });
+    for (const kid of kids) walk(kid.id, depth + 1);
   };
   walk(MINDMAP_ROOT_ID, 0);
-  return lines.join('\n');
+  if (includeOrphans) {
+    const orphans = Object.values(data.nodes)
+      .filter((n) => !visited.has(n.id))
+      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+    for (const node of orphans) walk(node.id, 1);
+  }
+  return rows;
+}
+
+export function outlineMindmap(data: MindmapData): string {
+  return flattenMindmap(data)
+    .map((row) => `${'  '.repeat(row.depth)}${row.text}`)
+    .join('\n');
 }

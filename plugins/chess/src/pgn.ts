@@ -1,3 +1,5 @@
+import { Chess } from 'chess.js';
+
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const RESULT_RE = /^(1-0|0-1|1\/2-1\/2|\*)$/;
 
@@ -12,98 +14,78 @@ export interface ParsedPgn {
   moves: PgnMovePair[];
   sanMoves: string[];
   result: string;
-  /** Move number / color the movetext starts on, when a black-first token was seen. */
   startsWithBlack: boolean;
 }
 
-function parseHeaders(text: string): Record<string, string> {
-  const headers: Record<string, string> = {};
-  for (const m of text.matchAll(/\[(\w+)\s+"([^"]*)"\]/g)) headers[m[1]] = m[2];
-  return headers;
+export interface ChessData {
+  fen?: string;
+  pgn?: string;
+  mode?: string;
+  side?: 'w' | 'b';
 }
 
-/** Strip comments, NAGs, and variations, keeping headers + movetext tokens. */
-function stripExtras(text: string): string {
-  let out = '';
-  let depth = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '{') {
-      const end = text.indexOf('}', i);
-      i = end === -1 ? text.length : end;
-      out += ' ';
-      continue;
+/** Read fen/pgn/mode/side from persisted document data (object or JSON string). */
+export function readChessData(raw: unknown): ChessData {
+  let obj: Record<string, unknown> = {};
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object') obj = parsed as Record<string, unknown>;
+    } catch {
+      obj = {};
     }
-    if (ch === ';') {
-      const nl = text.indexOf('\n', i);
-      i = nl === -1 ? text.length : nl;
-      continue;
-    }
-    if (ch === '(') { depth += 1; continue; }
-    if (ch === ')') { depth = Math.max(0, depth - 1); continue; }
-    if (depth > 0) continue;
-    if (ch === '$') {
-      while (i + 1 < text.length && /\d/.test(text[i + 1])) i += 1;
-      out += ' ';
-      continue;
-    }
-    out += ch;
+  } else if (raw && typeof raw === 'object') {
+    obj = raw as Record<string, unknown>;
   }
-  return out;
+  return {
+    fen: typeof obj.fen === 'string' ? obj.fen : undefined,
+    pgn: typeof obj.pgn === 'string' ? obj.pgn : undefined,
+    mode: typeof obj.mode === 'string' ? obj.mode : undefined,
+    side: obj.side === 'b' ? 'b' : obj.side === 'w' ? 'w' : undefined,
+  };
+}
+
+export function turnOf(fen: string): 'w' | 'b' {
+  return fen.split(' ')[1] === 'b' ? 'b' : 'w';
 }
 
 /**
- * Parse a PGN string defensively (no chess.js) into paired SAN moves.
- * Handles headers, comments, NAGs, variations, explicit move numbers,
- * black-to-move starts (`1... e5`), and a trailing result token.
+ * Parse a PGN string using the same chess.js engine the board uses.
+ * Malformed PGNs return an empty parsed result rather than throwing.
  */
 export function parsePgn(input: unknown): ParsedPgn {
-  const empty: ParsedPgn = { headers: {}, moves: [], sanMoves: [], result: '*', startsWithBlack: false };
+  const empty: ParsedPgn = {
+    headers: {},
+    moves: [],
+    sanMoves: [],
+    result: '*',
+    startsWithBlack: false,
+  };
   if (typeof input !== 'string' || !input.trim()) return empty;
 
-  const headers = parseHeaders(input);
-  const body = stripExtras(input.replace(/\[(\w+)\s+"[^"]*"\]/g, ' '));
-  const tokens = body.split(/\s+/).filter(Boolean);
-
-  const pairs: PgnMovePair[] = [];
-  const sanMoves: string[] = [];
-  let current: PgnMovePair | null = null;
-  let expectBlack = false;
-  let startsWithBlack = false;
-  let result = '*';
-  let pendingNumber: number | null = null;
-
-  const place = (san: string, asBlack: boolean) => {
-    if (pendingNumber !== null || !current || (asBlack && current.black !== undefined && current.white !== undefined) || (!asBlack && current.white !== undefined)) {
-      const number = pendingNumber ?? (pairs[pairs.length - 1]?.number ?? 0) + 1;
-      current = { number };
-      pairs.push(current);
-      pendingNumber = null;
+  const trailingResult = input.match(/(?:^|\s)(1-0|0-1|1\/2-1\/2|\*)\s*$/)?.[1] ?? '*';
+  try {
+    const game = new Chess();
+    game.loadPgn(input);
+    const headers = game.getHeaders() as Record<string, string>;
+    const sanMoves = game.history();
+    const moves: PgnMovePair[] = [];
+    for (let i = 0; i < sanMoves.length; i += 2) {
+      const pair: PgnMovePair = { number: Math.floor(i / 2) + 1, white: sanMoves[i] };
+      if (sanMoves[i + 1]) pair.black = sanMoves[i + 1];
+      moves.push(pair);
     }
-    if (asBlack) current.black = san;
-    else current.white = san;
-    sanMoves.push(san);
-    if (sanMoves.length === 1 && asBlack) startsWithBlack = true;
-    expectBlack = !asBlack;
-  };
-
-  for (const token of tokens) {
-    if (RESULT_RE.test(token)) { result = token; continue; }
-    // "1.", "1.e4", "1...", "1...e5", or a bare "3"
-    const num = token.match(/^(\d+)(\.+)(.*)$/) ?? token.match(/^(\d+)$/);
-    if (num) {
-      const n = parseInt(num[1], 10);
-      const dots = num[2] ?? '.';
-      const rest = (num[3] ?? '').replace(/^\.+/, '');
-      const isBlack = dots.length >= 2;
-      pendingNumber = n;
-      expectBlack = isBlack;
-      if (rest) place(rest, isBlack);
-      continue;
-    }
-    place(token, expectBlack);
+    const headerResult = headers.Result && RESULT_RE.test(headers.Result) ? headers.Result : '';
+    return {
+      headers,
+      moves,
+      sanMoves,
+      result: headerResult || trailingResult,
+      startsWithBlack: false,
+    };
+  } catch {
+    return { ...empty, result: trailingResult };
   }
-  return { headers, moves: pairs.filter((p) => p.white !== undefined || p.black !== undefined), sanMoves, result, startsWithBlack };
 }
 
 export interface ChessPanelData {
@@ -114,32 +96,25 @@ export interface ChessPanelData {
   turn: 'w' | 'b';
 }
 
-/** Extract fen/pgn/mode/side from render-prop data (object or JSON string) + content fallback. */
+/** Normalize render-prop data with content fallbacks for the right-pane panel. */
 export function chessPanelData(data: unknown, content?: string): ChessPanelData {
-  let obj: Record<string, unknown> = {};
-  if (typeof data === 'string') {
-    try { obj = JSON.parse(data) as Record<string, unknown>; } catch { obj = {}; }
-  } else if (data && typeof data === 'object') {
-    obj = data as Record<string, unknown>;
-  }
-  const fenRaw = typeof obj.fen === 'string' && obj.fen && obj.fen !== 'start' ? obj.fen : START_FEN;
+  const parsed = readChessData(data);
+  const savedFen = typeof parsed.fen === 'string' && parsed.fen !== 'start' ? parsed.fen : '';
   const pgn =
-    (typeof obj.pgn === 'string' && obj.pgn) ||
-    (typeof content === 'string' && content) ||
+    (typeof parsed.pgn === 'string' && parsed.pgn) ||
+    (typeof content === 'string' ? content : '') ||
     '';
-  // If content looks like a FEN and no fen in data, prefer it.
-  const fen =
-    typeof obj.fen === 'string' && obj.fen && obj.fen !== 'start'
-      ? fenRaw
-      : typeof content === 'string' && /^\S+\s+[wb]\s+/.test(content.trim())
-        ? content.trim().split(/\s+/).slice(0, 6).join(' ')
-        : fenRaw;
+  const contentFen =
+    !savedFen && typeof content === 'string' && /^\S+\s+[wb]\s+/.test(content.trim())
+      ? content.trim().split(/\s+/).slice(0, 6).join(' ')
+      : '';
+  const fen = savedFen || contentFen || START_FEN;
   return {
     fen,
     pgn,
-    mode: typeof obj.mode === 'string' ? obj.mode : undefined,
-    side: typeof obj.side === 'string' ? obj.side : undefined,
-    turn: fen.split(' ')[1] === 'b' ? 'b' : 'w',
+    mode: parsed.mode,
+    side: parsed.side,
+    turn: turnOf(fen),
   };
 }
 

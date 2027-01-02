@@ -126,7 +126,7 @@
       "name": "Canvas",
       "description": "Structured infinite canvas for organizing documents",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -135,8 +135,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "canvas.bundle.json",
-      "bundleHash": "b9dbf0b50e2ca837",
-      "hash": "b9dbf0b50e2ca837"
+      "bundleHash": "0e44d475e49c7438",
+      "hash": "0e44d475e49c7438"
     },
     {
       "id": "readergo.theme.catppuccin",
@@ -210,7 +210,7 @@
       "name": "Chess",
       "description": "Play chess in your workspace. Engine or chat-agent opponent, or two players.",
       "category": "editor",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -219,8 +219,8 @@
       "createdAt": "2026-11-25T14:37:01+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "chess.bundle.json",
-      "bundleHash": "1a89671bc0242e80",
-      "hash": "1a89671bc0242e80"
+      "bundleHash": "5db1cbd7b3d1d014",
+      "hash": "5db1cbd7b3d1d014"
     },
     {
       "id": "readergo.features.concept-learn",
@@ -277,7 +277,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-30T22:07:57+05:30",
-      "updatedAt": "2027-01-02T08:36:08+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "outline.bundle.json",
       "bundleHash": "980720eb96b66ef1",
       "hash": "980720eb96b66ef1"
@@ -365,7 +365,7 @@
       "name": "EPUB Reader",
       "description": "Paginated e-reader with native EPUB streaming, two-page desktop spreads, custom typography, 6 atmospheres, search, bookmarks, and chapter progress",
       "category": "editor",
-      "version": "1.3.1",
+      "version": "1.4.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -374,8 +374,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "epub.bundle.json",
-      "bundleHash": "43e84c63258b016d",
-      "hash": "43e84c63258b016d"
+      "bundleHash": "ef1b09add67f0e12",
+      "hash": "ef1b09add67f0e12"
     },
     {
       "id": "readergo.features.explorer",
@@ -469,7 +469,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-02T08:36:08+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "graph.bundle.json",
       "bundleHash": "813f574f794c39af",
       "hash": "813f574f794c39af"
@@ -544,7 +544,7 @@
       "name": "Image Viewer",
       "description": "Opens PNG, JPEG, GIF, WebP, AVIF, BMP, SVG, and ICO images with native streaming, zoom and pan, and an editing toolbox for crop, rotate, flip, resize, filters, save, export, and copy.",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -553,8 +553,8 @@
       "createdAt": "2026-12-22T19:33:46+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "image-viewer.bundle.json",
-      "bundleHash": "e5c6bf7a61296c60",
-      "hash": "e5c6bf7a61296c60"
+      "bundleHash": "3a38eec05b97da87",
+      "hash": "3a38eec05b97da87"
     },
     {
       "id": "readergo.feature.jev",
@@ -637,7 +637,7 @@
       "name": "Mindmap",
       "description": "Create, edit, and save mind maps.",
       "category": "editor",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -646,15 +646,15 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "mindmap.bundle.json",
-      "bundleHash": "c4b3efd72bed4d32",
-      "hash": "c4b3efd72bed4d32"
+      "bundleHash": "c743eac96075d686",
+      "hash": "c743eac96075d686"
     },
     {
       "id": "readergo.editor.mp3",
       "name": "MP3 Player",
       "description": "Plays MP3, M4A, WAV, OGG, OGA, Opus, and FLAC audio files in a minimal responsive player with native streaming, album art, ID3 metadata, full-canvas visualizer styles, and compact controls.",
       "category": "editor",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -664,8 +664,8 @@
       "createdAt": "2026-12-21T23:24:32+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "mp3-player.bundle.json",
-      "bundleHash": "9076e62dd72ea70e",
-      "hash": "9076e62dd72ea70e"
+      "bundleHash": "a84510e1fe1c4b7c",
+      "hash": "a84510e1fe1c4b7c"
     },
     {
       "id": "readergo.theme.newsprint",
@@ -712,7 +712,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-16T18:47:38+05:30",
-      "updatedAt": "2026-12-16T18:47:38+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "nodeforge-dashboard.bundle.json",
       "bundleHash": "e4f4cd3227893c30",
       "hash": "e4f4cd3227893c30"
@@ -788,7 +788,7 @@
       "name": "PDF and Comic Reader",
       "description": "Paged reader for PDF documents and CBZ comic archives with lazy native streaming, fit modes, keyboard navigation, and saved place.",
       "category": "editor",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -797,8 +797,8 @@
       "createdAt": "2026-10-30T22:07:54+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "paged-reader.bundle.json",
-      "bundleHash": "c9d4ea82a67f6bcd",
-      "hash": "c9d4ea82a67f6bcd"
+      "bundleHash": "07b2dfbf97cd3500",
+      "hash": "07b2dfbf97cd3500"
     },
     {
       "id": "readergo.agent.pi",
@@ -840,7 +840,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-05T19:20:49+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "dev-tools.bundle.json",
       "bundleHash": "9405d84b1c36ecbf",
       "hash": "9405d84b1c36ecbf"
@@ -855,7 +855,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-02T08:36:08+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "pollinations.bundle.json",
       "bundleHash": "fa64338c8bfdb6f0",
       "hash": "fa64338c8bfdb6f0"
@@ -1150,7 +1150,7 @@
       "name": "Video Player",
       "description": "Plays MP4, M4V, WebM, OGV, MOV, and MKV videos with native streaming, a cinema-style player, seek preview, speed, volume, loop, Picture-in-Picture, fullscreen, captions, frame capture, and ambient glow.",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -1160,8 +1160,8 @@
       "createdAt": "2026-12-23T10:11:46+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "video-player.bundle.json",
-      "bundleHash": "5bf13a7162d1b017",
-      "hash": "5bf13a7162d1b017"
+      "bundleHash": "d89472b4ff223dd2",
+      "hash": "d89472b4ff223dd2"
     },
     {
       "id": "readergo.web-search.duckduckgo",
@@ -1182,7 +1182,7 @@
       "name": "Whiteboard",
       "description": "Infinite canvas whiteboard documents",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -1191,8 +1191,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "whiteboard.bundle.json",
-      "bundleHash": "5cbe47d08df1b8de",
-      "hash": "5cbe47d08df1b8de"
+      "bundleHash": "395bed3c24e5d47a",
+      "hash": "395bed3c24e5d47a"
     },
     {
       "id": "readergo.features.zettelkasten",
@@ -1206,7 +1206,7 @@
         "zettelkasten-service"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2027-01-02T08:36:08+05:30",
+      "updatedAt": "2027-01-02T09:07:19+05:30",
       "bundleUrl": "zettelkasten.bundle.json",
       "bundleHash": "f1e3e81900066722",
       "hash": "f1e3e81900066722"

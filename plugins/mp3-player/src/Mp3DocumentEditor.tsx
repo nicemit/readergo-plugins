@@ -8,13 +8,10 @@ import type {
   PluginContext,
 } from '@readergo/plugin-sdk'
 import {
-  AudioLines,
   Disc3,
   Music,
   SlidersHorizontal,
   Upload,
-  Volume2,
-  VolumeX,
 } from 'lucide-react'
 import { useMp3Settings } from './useMp3Settings'
 import {
@@ -26,6 +23,7 @@ import { parseId3Metadata, type Mp3Metadata } from './metadata'
 import { Mp3Player } from './Mp3Player'
 import { publishMp3Playback, type Mp3PlaybackSnapshot } from './playbackStore'
 import { MP3_PANEL_ID } from './Mp3RightPanel'
+import { audioTitle as trackTitle } from './noteInfo'
 import { MP3_PLAYER_CSS } from './styles'
 
 const NATIVE_FILE_SOURCE = 'native-file'
@@ -53,16 +51,6 @@ function onMp3Context(fn: () => void): () => void {
 
 function isNativeMp3(note: CurrentNote | null | undefined): boolean {
   return note?.metadata?.source === NATIVE_FILE_SOURCE
-}
-
-function trackTitle(note: CurrentNote | null | undefined): string {
-  const fileName =
-    typeof note?.metadata?.fileName === 'string'
-      ? note.metadata.fileName.trim()
-      : ''
-  if (fileName) return fileName
-  const title = typeof note?.title === 'string' ? note.title.trim() : ''
-  return title || TITLE_FALLBACK
 }
 
 function parseMetadataBytes(bytes: ArrayBuffer): {
@@ -561,36 +549,12 @@ export function Mp3DocumentEditor(props: EditorProps) {
           <button
             type="button"
             className="rg-mp3-header-button"
-            onClick={() => updateSettings({ autoplay: !settings.autoplay })}
-            title={
-              settings.autoplay
-                ? 'Autoplay on open is on (click to turn off)'
-                : 'Autoplay on open is off (click to turn on)'
-            }
-            aria-label="Toggle autoplay on open"
-            aria-pressed={settings.autoplay}
+            onClick={openPanel}
+            title="Open audio details and playback options"
+            aria-label="Open audio panel"
           >
-            {settings.autoplay ? (
-              <Volume2 size={14} aria-hidden="true" />
-            ) : (
-              <VolumeX size={14} aria-hidden="true" />
-            )}
-            <span>Autoplay {settings.autoplay ? 'on' : 'off'}</span>
-          </button>
-          <button
-            type="button"
-            className="rg-mp3-header-button"
-            onClick={() => updateSettings({ visualizer: !settings.visualizer })}
-            title={
-              settings.visualizer
-                ? 'Sound visualizer is on (click to turn off)'
-                : 'Sound visualizer is off (click to turn on)'
-            }
-            aria-label="Toggle sound visualizer"
-            aria-pressed={settings.visualizer}
-          >
-            <AudioLines size={14} aria-hidden="true" />
-            <span>Visualizer {settings.visualizer ? 'on' : 'off'}</span>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Details</span>
           </button>
           <button
             type="button"

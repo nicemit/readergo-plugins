@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { createSnapshotStore } from '@readergo/plugin-sdk'
 import type {
   AdjustPanelProps,
   CropPanelProps,
@@ -42,42 +43,21 @@ export type ImagePanelState = {
   infoPanel: InfoPanelProps
 }
 
-let currentState: ImagePanelState | null = null
-const listeners = new Set<() => void>()
-
-function emit() {
-  listeners.forEach((listener) => listener())
-}
+const store = createSnapshotStore<ImagePanelState | null>(null)
 
 export function publishImagePanelState(next: ImagePanelState | null) {
-  if (currentState === next) return
-  currentState = next
-  emit()
+  store.set(next)
 }
 
 /** Clear the published state, optionally only when it belongs to documentId. */
 export function clearImagePanelState(documentId?: string | null) {
-  if (!currentState) return
-  if (documentId != null && currentState.documentId !== documentId) return
-  currentState = null
-  emit()
+  const current = store.get()
+  if (!current) return
+  if (documentId != null && current.documentId !== documentId) return
+  store.set(null)
 }
 
-export function getImagePanelState(): ImagePanelState | null {
-  return currentState
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function getServerSnapshot(): ImagePanelState | null {
-  return null
-}
-
+export const getImagePanelState = store.get
 export function useImagePanelState(): ImagePanelState | null {
-  return useSyncExternalStore(subscribe, getImagePanelState, getServerSnapshot)
+  return useSyncExternalStore(store.subscribe, store.get, store.get)
 }

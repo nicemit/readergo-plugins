@@ -362,8 +362,6 @@ export function ChessEditor(props: EditorProps) {
     const history = game.history({ verbose: true });
     const lastMove = history.length > 0 ? history[history.length - 1] : null;
 
-    const recent = game.history().slice(-8);
-
     const buttonStyle: React.CSSProperties = {
         border: '1px solid rgba(128,128,128,0.4)',
         borderRadius: 4,
@@ -554,12 +552,6 @@ export function ChessEditor(props: EditorProps) {
                     </button>
                 ))}
             </div>
-
-            {recent.length > 0 && (
-                <p style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.75rem', opacity: 0.6, margin: 0, letterSpacing: '0.05em' }}>
-                    {recent.join(' ')}
-                </p>
-            )}
         </div>
     );
 }

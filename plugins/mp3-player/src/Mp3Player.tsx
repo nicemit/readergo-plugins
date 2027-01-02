@@ -321,10 +321,6 @@ export function Mp3Player({
       muted,
       repeat,
       isPlaying,
-      setPlaybackRate: handlePlaybackRateChange,
-      setVolume: handleVolumeChange,
-      toggleMute,
-      toggleRepeat,
     })
   }, [
     onPlaybackStateChange,
@@ -335,10 +331,6 @@ export function Mp3Player({
     muted,
     repeat,
     isPlaying,
-    handlePlaybackRateChange,
-    handleVolumeChange,
-    toggleMute,
-    toggleRepeat,
   ])
 
   useEffect(() => {

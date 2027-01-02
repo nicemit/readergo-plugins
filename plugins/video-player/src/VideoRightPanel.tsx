@@ -2,104 +2,12 @@
 
 import React from 'react'
 import type { RightPanePanelRenderProps } from '@readergo/plugin-sdk'
-import { VideoSettingsPanel } from './VideoSettingsPanel'
 import { useVideoPlayback } from './playbackStore'
-import { PLAYBACK_RATES, formatRate, formatTime } from './playerUtils'
-import {
-  VIDEO_TYPE,
-  formatBytes,
-  formatLabel,
-  videoFormatForFileName,
-} from './types'
+import { formatRate, formatTime } from './playerUtils'
+import { videoInfoRows, type VideoInfoRow } from './noteInfo'
+import { VIDEO_TYPE } from './types'
 
 export const VIDEO_PANEL_ID = 'readergo.editor.video.panel'
-
-type NoteLike = RightPanePanelRenderProps['currentNote']
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null
-}
-
-function stringField(
-  source: Record<string, unknown> | null | undefined,
-  keys: string[],
-): string | null {
-  if (!source) return null
-  for (const key of keys) {
-    const value = source[key]
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  return null
-}
-
-function numberField(
-  source: Record<string, unknown> | null | undefined,
-  keys: string[],
-): number | null {
-  if (!source) return null
-  for (const key of keys) {
-    const value = source[key]
-    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-      return value
-    }
-  }
-  return null
-}
-
-function formatDateValue(value: unknown): string | null {
-  if (value == null || value === '') return null
-  const date = value instanceof Date ? value : new Date(value as string)
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString()
-}
-
-export interface VideoInfoRow {
-  label: string
-  value: string
-}
-
-export function videoInfoRows(note: NoteLike): VideoInfoRow[] {
-  if (!note) return []
-  const metadata = asRecord(note.metadata)
-  const data = asRecord(note.data)
-  const title =
-    stringField(metadata, ['fileName', 'title']) ||
-    (typeof note.title === 'string' && note.title.trim() ? note.title.trim() : null) ||
-    'Video'
-  const format =
-    stringField(metadata, ['format']) ||
-    stringField(data, ['format']) ||
-    (() => {
-      const detected = videoFormatForFileName(title)
-      return detected ? formatLabel(detected) : null
-    })()
-  const mimeType =
-    stringField(metadata, ['mimeType', 'contentType']) ||
-    stringField(data, ['mimeType', 'contentType'])
-  const size = numberField(metadata, ['size', 'fileSize', 'bytes']) ??
-    numberField(data, ['size', 'fileSize', 'bytes'])
-  const folderRecord = Array.isArray(note.folders)
-    ? asRecord(note.folders[0])
-    : null
-  const folder =
-    stringField(folderRecord, ['name', 'title', 'folderName', 'label']) ||
-    stringField(folderRecord, ['folderId', 'id']) ||
-    (typeof note.folderId === 'string' && note.folderId.trim()
-      ? note.folderId.trim()
-      : null)
-
-  const rows: VideoInfoRow[] = [{ label: 'Title', value: title }]
-  if (format) rows.push({ label: 'Format', value: format })
-  if (mimeType) rows.push({ label: 'Type', value: mimeType })
-  if (size != null) rows.push({ label: 'Size', value: formatBytes(size) })
-  const created = formatDateValue(note.createdAt)
-  if (created) rows.push({ label: 'Created', value: created })
-  const updated = formatDateValue(note.updatedAt)
-  if (updated) rows.push({ label: 'Updated', value: updated })
-  if (folder) rows.push({ label: 'Folder', value: folder })
-  return rows
-}
 
 function Row({ label, value }: VideoInfoRow) {
   return (
@@ -126,7 +34,6 @@ export function VideoRightPanel(props: RightPanePanelRenderProps) {
   }
 
   const rows = videoInfoRows(props.currentNote)
-  const disabled = props.readOnly
 
   return (
     <div className="p-3 space-y-3">
@@ -142,74 +49,33 @@ export function VideoRightPanel(props: RightPanePanelRenderProps) {
       <section className="p-4 rounded-xl border border-border/60 bg-card/60 space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Now playing</h3>
         {playback ? (
-          <>
-            <p className="text-xs text-muted-foreground">
+          <div className="space-y-2 text-xs">
+            <p className="text-muted-foreground">
               {formatTime(playback.currentTime)} / {formatTime(playback.duration)}
               {playback.isPlaying ? ' · Playing' : ' · Paused'}
             </p>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs font-medium text-foreground">Speed</span>
-              <select
-                aria-label="Playback speed"
-                disabled={disabled}
-                value={playback.playbackRate}
-                onChange={(event) =>
-                  playback.setPlaybackRate(Number(event.target.value))
-                }
-                className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground disabled:opacity-50"
-              >
-                {PLAYBACK_RATES.map((rate) => (
-                  <option key={rate} value={rate}>
-                    {formatRate(rate)}
-                  </option>
-                ))}
-              </select>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-muted-foreground">Speed</span>
+              <span className="font-medium text-foreground">{formatRate(playback.playbackRate)}</span>
             </div>
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs font-medium text-foreground">Volume</span>
-              <input
-                type="range"
-                aria-label="Volume"
-                disabled={disabled}
-                min={0}
-                max={100}
-                value={Math.round((playback.muted ? 0 : playback.volume) * 100)}
-                onChange={(event) =>
-                  playback.setVolume(Number(event.target.value) / 100)
-                }
-                className="w-32 disabled:opacity-50"
-              />
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-muted-foreground">Volume</span>
+              <span className="font-medium text-foreground">
+                {playback.muted ? 'Muted' : `${Math.round(playback.volume * 100)}%`}
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={playback.muted}
-                onClick={() => playback.toggleMute()}
-                className="h-8 px-3 rounded-lg border border-border bg-background text-xs font-medium text-foreground disabled:opacity-50"
-              >
-                {playback.muted ? 'Unmute' : 'Mute'}
-              </button>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={playback.loop}
-                onClick={() => playback.toggleLoop()}
-                className="h-8 px-3 rounded-lg border border-border bg-background text-xs font-medium text-foreground disabled:opacity-50"
-              >
-                Loop {playback.loop ? 'on' : 'off'}
-              </button>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="text-muted-foreground">Loop</span>
+              <span className="font-medium text-foreground">{playback.loop ? 'On' : 'Off'}</span>
             </div>
-          </>
+          </div>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Open a video to see live playback controls here. Transport stays in
+            Open a video to see live playback status here. Transport stays in
             the player.
           </p>
         )}
       </section>
-
-      <VideoSettingsPanel />
     </div>
   )
 }

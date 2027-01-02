@@ -1,18 +1,11 @@
 'use client'
 
-import React, { useMemo, useSyncExternalStore } from 'react'
+import React, { useMemo } from 'react'
 import type { RightPanePanelRenderProps } from '@readergo/plugin-sdk'
 import { Bookmark, Trash2 } from 'lucide-react'
 import { EpubAppearanceMenu } from './EpubAppearanceMenu'
-import {
-  getEpubReaderSnapshot,
-  persistEpubBookmarks,
-  persistEpubSettings,
-  publishEpubReaderState,
-  readStoredEpubBookmarks,
-  readStoredEpubSettings,
-  subscribeEpubReader,
-} from './readerStore'
+import { publishEpubReaderState, useEpubReader } from './readerStore'
+import { loadSavedBookmarks, loadSavedSettings, saveBookmarks, saveSettings } from './storage'
 import { EPUB_THEMES } from './types'
 import type { EpubBookmark, EpubDocumentData, EpubSettings } from './types'
 
@@ -21,11 +14,7 @@ function asEpubData(data: unknown): EpubDocumentData {
 }
 
 export function EpubReaderPanel(props: RightPanePanelRenderProps) {
-  const store = useSyncExternalStore(
-    subscribeEpubReader,
-    getEpubReaderSnapshot,
-    getEpubReaderSnapshot,
-  )
+  const store = useEpubReader()
 
   const note = props.currentNote
   const noteId = note?.id ?? props.noteId ?? null
@@ -36,7 +25,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
   const settings: EpubSettings =
     (isLive && store.settings) ||
     (noteId && store.noteId === noteId && store.settings) ||
-    readStoredEpubSettings()
+    loadSavedSettings()
   const theme = EPUB_THEMES[settings.theme] || EPUB_THEMES.paper
 
   const book = (isLive ? store.book : null) || data.book || null
@@ -49,7 +38,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
 
   const bookmarks: EpubBookmark[] = isLive
     ? store.bookmarks
-    : readStoredEpubBookmarks(noteId)
+    : loadSavedBookmarks(noteId)
 
   if (!note || note.type !== 'epub') {
     return (
@@ -66,7 +55,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
     }
     // No live editor for this note: persist to the same localStorage key the
     // editor reads at mount, and update the store so this panel re-renders.
-    persistEpubSettings(next)
+    saveSettings(next)
     publishEpubReaderState({ noteId, settings: next })
   }
 
@@ -76,7 +65,7 @@ export function EpubReaderPanel(props: RightPanePanelRenderProps) {
       return
     }
     const updated = bookmarks.filter((b) => b.id !== id)
-    persistEpubBookmarks(noteId, updated)
+    saveBookmarks(noteId, updated)
     publishEpubReaderState({ noteId, bookmarks: updated })
   }
 

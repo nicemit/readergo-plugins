@@ -13,8 +13,6 @@ import {
   Disc3,
   Film,
   HardDrive,
-  Pause,
-  Play,
   Radio,
   SlidersHorizontal,
   Upload,
@@ -38,6 +36,7 @@ import {
   type VideoPlaybackSnapshot,
 } from './playbackStore'
 import { VIDEO_PANEL_ID } from './VideoRightPanel'
+import { videoTitle } from './noteInfo'
 
 const NATIVE_FILE_SOURCE = 'native-file'
 const TITLE_FALLBACK = 'Video'
@@ -65,16 +64,6 @@ function onVideoContext(listener: () => void): () => void {
 
 function isNativeVideo(note: CurrentNote | null | undefined): boolean {
   return note?.metadata?.source === NATIVE_FILE_SOURCE
-}
-
-function videoTitle(note: CurrentNote | null | undefined): string {
-  const fileName =
-    typeof note?.metadata?.fileName === 'string'
-      ? note.metadata.fileName.trim()
-      : ''
-  if (fileName) return fileName
-  const title = typeof note?.title === 'string' ? note.title.trim() : ''
-  return title || TITLE_FALLBACK
 }
 
 export function VideoDocumentEditor(props: EditorProps) {
@@ -743,25 +732,6 @@ export function VideoDocumentEditor(props: EditorProps) {
               <span className="rg-vp-divider-v" aria-hidden="true" />
             </>
           ) : null}
-          <button
-            type="button"
-            className="rg-vp-header-button"
-            onClick={() => updateSettings({ autoplay: !settings.autoplay })}
-            title={
-              settings.autoplay
-                ? 'Autoplay on open is on (click to turn off)'
-                : 'Autoplay on open is off (click to turn on)'
-            }
-            aria-label="Toggle autoplay on open"
-            aria-pressed={settings.autoplay}
-          >
-            {settings.autoplay ? (
-              <Play size={13} aria-hidden="true" />
-            ) : (
-              <Pause size={13} aria-hidden="true" />
-            )}
-            <span>Autoplay {settings.autoplay ? 'on' : 'off'}</span>
-          </button>
           <button
             type="button"
             className="rg-vp-header-button"

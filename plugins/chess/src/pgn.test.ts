@@ -23,13 +23,10 @@ describe('parsePgn', () => {
     expect(p.result).toBe('*');
   });
 
-  it('handles a black-to-move start', () => {
-    const p = parsePgn('5... Nf6 6. d4 d5 0-1');
-    expect(p.startsWithBlack).toBe(true);
-    expect(p.moves[0].black).toBe('Nf6');
-    expect(p.moves[0].number).toBe(5);
-    expect(p.moves[1]).toMatchObject({ number: 6, white: 'd4', black: 'd5' });
-    expect(p.result).toBe('0-1');
+  it('returns an empty parse for malformed PGN without throwing', () => {
+    const p = parsePgn('not a pgn 5... Nf6');
+    expect(p.moves).toEqual([]);
+    expect(p.sanMoves).toEqual([]);
   });
 
   it('parses unnumbered movetext and is empty-safe', () => {

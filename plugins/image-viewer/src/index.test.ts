@@ -32,7 +32,7 @@ describe('Image viewer plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.image',
       name: 'Image Viewer',
-      version: '1.1.0',
+      version: '1.2.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',

@@ -34,7 +34,7 @@ describe('Video player plugin registration', () => {
     expect(manifest).toMatchObject({
       id: 'readergo.editor.video',
       name: 'Video Player',
-      version: '1.1.0',
+      version: '1.2.0',
       category: 'editor',
       main: 'dist/ui.js',
       runtime: 'local',
