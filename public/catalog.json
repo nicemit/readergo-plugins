@@ -272,15 +272,15 @@
       "name": "Document Structure",
       "description": "Right-sidebar heading outline with jump-to-heading and section collapse for the active note.",
       "category": "feature",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "provides": [
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-30T22:07:57+05:30",
-      "updatedAt": "2026-11-06T18:26:13+05:30",
+      "updatedAt": "2027-01-02T08:36:08+05:30",
       "bundleUrl": "outline.bundle.json",
-      "bundleHash": "61aaa72628ff7972",
-      "hash": "61aaa72628ff7972"
+      "bundleHash": "980720eb96b66ef1",
+      "hash": "980720eb96b66ef1"
     },
     {
       "id": "readergo.features.documents-list",
@@ -462,17 +462,17 @@
       "name": "Graph",
       "description": "An interactive knowledge graph editor on an infinite canvas",
       "category": "editor",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-05T19:20:49+05:30",
+      "updatedAt": "2027-01-02T08:36:08+05:30",
       "bundleUrl": "graph.bundle.json",
-      "bundleHash": "789bd579145ef963",
-      "hash": "789bd579145ef963"
+      "bundleHash": "813f574f794c39af",
+      "hash": "813f574f794c39af"
     },
     {
       "id": "readergo.theme.gruvbox",
@@ -707,15 +707,15 @@
       "name": "NodeForge",
       "description": "Sidebar panel for one NodeForge device at a time, with RSSI/heap/uptime graphs from telemetryHistory.",
       "category": "feature",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "provides": [
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-12-16T18:47:38+05:30",
       "updatedAt": "2026-12-16T18:47:38+05:30",
       "bundleUrl": "nodeforge-dashboard.bundle.json",
-      "bundleHash": "2cb0c8c2301d0886",
-      "hash": "2cb0c8c2301d0886"
+      "bundleHash": "e4f4cd3227893c30",
+      "hash": "e4f4cd3227893c30"
     },
     {
       "id": "readergo.theme.nord",
@@ -835,30 +835,30 @@
       "name": "Plugin Dev Tools",
       "description": "Validates runtime introspection by rendering a live dashboard widget.",
       "category": "feature",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "provides": [
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "dev-tools.bundle.json",
-      "bundleHash": "7f46c1c28ce61af5",
-      "hash": "7f46c1c28ce61af5"
+      "bundleHash": "9405d84b1c36ecbf",
+      "hash": "9405d84b1c36ecbf"
     },
     {
       "id": "readergo.features.pollinations",
       "name": "Pollinations AI Beautify",
       "description": "Beautify notes using Pollinations AI",
       "category": "feature",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
-        "sidebar-panel"
+        "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-10-23T11:41:16+05:30",
+      "updatedAt": "2027-01-02T08:36:08+05:30",
       "bundleUrl": "pollinations.bundle.json",
-      "bundleHash": "b06d1c4b2208323f",
-      "hash": "b06d1c4b2208323f"
+      "bundleHash": "fa64338c8bfdb6f0",
+      "hash": "fa64338c8bfdb6f0"
     },
     {
       "id": "readergo.features.readible",
@@ -1199,17 +1199,17 @@
       "name": "Zettelkasten",
       "description": "Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links",
       "category": "feature",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "editor-extension",
-        "sidebar-panel",
+        "right-pane-panel",
         "zettelkasten-service"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-29T11:55:19+05:30",
+      "updatedAt": "2027-01-02T08:36:08+05:30",
       "bundleUrl": "zettelkasten.bundle.json",
-      "bundleHash": "868dae89b3368fc6",
-      "hash": "868dae89b3368fc6"
+      "bundleHash": "f1e3e81900066722",
+      "hash": "f1e3e81900066722"
     }
   ]
 }

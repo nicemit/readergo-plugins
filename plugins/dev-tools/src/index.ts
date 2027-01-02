@@ -6,7 +6,7 @@ import { PluginContext, SidebarExtensionDescriptor } from '@readergo/plugin-sdk'
 const manifest = {
   id: 'readergo.plugin.readergodevtools',
   name: 'Plugin Dev Tools',
-  version: '1.0.1',
+  version: '1.1.0',
   description: 'Validates runtime introspection by rendering a live dashboard widget.',
   category: 'feature' as const,
   provides: [],
@@ -20,11 +20,12 @@ export const ReadergoDevToolsPlugin: Plugin = {
     context.log.info('Dev Tools Introspection plugin activating...');
 
     // Register dev panel capability
-    context.registerCapability('sidebar-panel', {
+    context.registerCapability('right-pane-panel', {
       id: `${manifest.id}.dashboard`,
-      name: 'Dev Registry',
-      position: 'right',
+      title: 'Dev Registry',
       order: 1,
+      presentation: 'both',
+      sizing: 'auto',
       render: () => React.createElement(PluginDevPanel),
     });
 

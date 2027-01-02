@@ -1,11 +1,11 @@
 {
   "id": "readergo.features.outline",
   "name": "Document Structure",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Right-sidebar heading outline with jump-to-heading and section collapse for the active note.",
   "category": "feature",
   "provides": [
-    "sidebar-panel"
+    "right-pane-panel"
   ],
   "requires": [
     "document-storage"

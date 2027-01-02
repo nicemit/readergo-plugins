@@ -1,11 +1,11 @@
 {
   "id": "readergo.features.pollinations",
   "name": "Pollinations AI Beautify",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Beautify notes using Pollinations AI",
   "category": "feature",
   "provides": [
-    "sidebar-panel"
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [

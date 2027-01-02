@@ -17,10 +17,10 @@ export interface GraphCapability extends EditorCapability {
 const manifest = {
     id: 'readergo.editor.graph',
     name: 'Knowledge Graph',
-    version: '1.1.0',
+    version: '1.2.0',
     description: 'An interactive knowledge graph editor on an infinite canvas',
     category: 'editor' as const,
-    provides: ['editor-provider', 'activity-bar-item'],
+    provides: ['editor-provider', 'activity-bar-item', 'right-pane-panel'],
     permissions: [],
 };
 
@@ -64,11 +64,13 @@ export default definePlugin({
         });
 
         // Register Sidebar Panel for Graph Context
-        context.registerCapability('sidebar-panel', {
+        context.registerCapability('right-pane-panel', {
             id: 'graph-context',
             title: 'Knowledge Graph',
-            position: 'right',
+            icon: Waypoints,
             order: 1,
+            presentation: 'both',
+            sizing: 'auto',
             documentTypes: ['note'],
             render: (props: any) => <GraphSidebarPanel noteId={props.noteId} context={context} />
         });

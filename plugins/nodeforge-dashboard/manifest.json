@@ -1,11 +1,11 @@
 {
   "id": "readergo.feature.nodeforge-dashboard",
   "name": "NodeForge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sidebar panel for one NodeForge device at a time, with RSSI/heap/uptime graphs from telemetryHistory.",
   "category": "feature",
   "provides": [
-    "sidebar-panel"
+    "right-pane-panel"
   ],
   "requires": [],
   "permissions": [

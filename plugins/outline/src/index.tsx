@@ -1,15 +1,15 @@
 import React from 'react'
-import type { Plugin, PluginContext, PluginManifest, SidebarPanel } from '@readergo/plugin-sdk'
+import type { Plugin, PluginContext, PluginManifest, RightPanePanel } from '@readergo/plugin-sdk'
 import { ListTree } from 'lucide-react'
 import { OutlinePanel } from './OutlinePanel'
 
 const manifest: PluginManifest = {
   id: 'readergo.features.outline',
   name: 'Document Structure',
-  version: '1.2.0',
+  version: '1.3.0',
   description: 'Right-sidebar heading outline with jump-to-heading and section collapse for the active note.',
   category: 'feature',
-  provides: ['sidebar-panel'],
+  provides: ['right-pane-panel'],
   requires: ['document-storage'],
   permissions: ['note:read'],
   trust: 'trusted',
@@ -21,17 +21,18 @@ export const OutlinePlugin: Plugin = {
   manifest,
 
   async activate(context: PluginContext): Promise<void> {
-    const panel: SidebarPanel = {
+    const panel: RightPanePanel = {
       id: 'readergo.outline.panel',
-      name: 'Document Structure',
+      title: 'Document Structure',
       icon: ListTree,
-      position: 'right',
       order: 1,
+      presentation: 'both',
+      sizing: 'auto',
       documentTypes: ['note'],
       render: ({ noteId }) => <OutlinePanel noteId={noteId} />,
     }
 
-    context.registerCapability('sidebar-panel', panel)
+    context.registerCapability('right-pane-panel', panel)
     context.log.info('Document Structure outline panel ready')
   },
 
