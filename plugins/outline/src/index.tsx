@@ -6,7 +6,7 @@ import { OutlinePanel } from './OutlinePanel'
 const manifest: PluginManifest = {
   id: 'readergo.features.outline',
   name: 'Document Structure',
-  version: '1.1.0',
+  version: '1.2.0',
   description: 'Right-sidebar heading outline with jump-to-heading and section collapse for the active note.',
   category: 'feature',
   provides: ['sidebar-panel'],
@@ -27,6 +27,7 @@ export const OutlinePlugin: Plugin = {
       icon: ListTree,
       position: 'right',
       order: 1,
+      documentTypes: ['note'],
       render: ({ noteId }) => <OutlinePanel noteId={noteId} />,
     }
 

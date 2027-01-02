@@ -133,7 +133,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-17T22:24:54+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "canvas.bundle.json",
       "bundleHash": "b9dbf0b50e2ca837",
       "hash": "b9dbf0b50e2ca837"
@@ -217,7 +217,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-11-25T14:37:01+05:30",
-      "updatedAt": "2026-12-28T10:28:05+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "chess.bundle.json",
       "bundleHash": "1a89671bc0242e80",
       "hash": "1a89671bc0242e80"
@@ -272,15 +272,15 @@
       "name": "Document Structure",
       "description": "Right-sidebar heading outline with jump-to-heading and section collapse for the active note.",
       "category": "feature",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "provides": [
         "sidebar-panel"
       ],
       "createdAt": "2026-10-30T22:07:57+05:30",
       "updatedAt": "2026-11-06T18:26:13+05:30",
       "bundleUrl": "outline.bundle.json",
-      "bundleHash": "0a41c83e25209282",
-      "hash": "0a41c83e25209282"
+      "bundleHash": "61aaa72628ff7972",
+      "hash": "61aaa72628ff7972"
     },
     {
       "id": "readergo.features.documents-list",
@@ -372,7 +372,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-12-28T10:28:05+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "epub.bundle.json",
       "bundleHash": "43e84c63258b016d",
       "hash": "43e84c63258b016d"
@@ -462,7 +462,7 @@
       "name": "Graph",
       "description": "An interactive knowledge graph editor on an infinite canvas",
       "category": "editor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "provides": [
         "editor-provider",
         "activity-bar-item",
@@ -471,8 +471,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-05T19:20:49+05:30",
       "bundleUrl": "graph.bundle.json",
-      "bundleHash": "037b9ad7a4d06f13",
-      "hash": "037b9ad7a4d06f13"
+      "bundleHash": "789bd579145ef963",
+      "hash": "789bd579145ef963"
     },
     {
       "id": "readergo.theme.gruvbox",
@@ -551,7 +551,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-22T19:33:46+05:30",
-      "updatedAt": "2026-12-22T20:19:50+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "image-viewer.bundle.json",
       "bundleHash": "e5c6bf7a61296c60",
       "hash": "e5c6bf7a61296c60"
@@ -644,7 +644,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-17T22:24:54+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "mindmap.bundle.json",
       "bundleHash": "c4b3efd72bed4d32",
       "hash": "c4b3efd72bed4d32"
@@ -662,7 +662,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-21T23:24:32+05:30",
-      "updatedAt": "2026-12-22T18:15:52+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "mp3-player.bundle.json",
       "bundleHash": "9076e62dd72ea70e",
       "hash": "9076e62dd72ea70e"
@@ -795,7 +795,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-30T22:07:54+05:30",
-      "updatedAt": "2026-12-28T10:28:05+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "paged-reader.bundle.json",
       "bundleHash": "c9d4ea82a67f6bcd",
       "hash": "c9d4ea82a67f6bcd"
@@ -850,15 +850,15 @@
       "name": "Pollinations AI Beautify",
       "description": "Beautify notes using Pollinations AI",
       "category": "feature",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "provides": [
         "sidebar-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-10-23T11:41:16+05:30",
       "bundleUrl": "pollinations.bundle.json",
-      "bundleHash": "db1cdbf9a447b636",
-      "hash": "db1cdbf9a447b636"
+      "bundleHash": "b06d1c4b2208323f",
+      "hash": "b06d1c4b2208323f"
     },
     {
       "id": "readergo.features.readible",
@@ -1097,7 +1097,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-12-02T23:49:38+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "spreadsheet.bundle.json",
       "bundleHash": "84ef093e650348ea",
       "hash": "84ef093e650348ea"
@@ -1158,7 +1158,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-12-23T10:11:46+05:30",
-      "updatedAt": "2026-12-23T10:32:19+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "video-player.bundle.json",
       "bundleHash": "5bf13a7162d1b017",
       "hash": "5bf13a7162d1b017"
@@ -1189,7 +1189,7 @@
         "right-pane-panel"
       ],
       "createdAt": "2026-10-23T09:22:20+05:30",
-      "updatedAt": "2026-11-05T19:20:49+05:30",
+      "updatedAt": "2027-01-01T23:26:22+05:30",
       "bundleUrl": "whiteboard.bundle.json",
       "bundleHash": "5cbe47d08df1b8de",
       "hash": "5cbe47d08df1b8de"
@@ -1199,7 +1199,7 @@
       "name": "Zettelkasten",
       "description": "Bidirectional note linking via [[Note Title]], link autocomplete, backlinks, and forward links",
       "category": "feature",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "provides": [
         "editor-extension",
         "sidebar-panel",
@@ -1208,8 +1208,8 @@
       "createdAt": "2026-10-23T09:22:20+05:30",
       "updatedAt": "2026-11-29T11:55:19+05:30",
       "bundleUrl": "zettelkasten.bundle.json",
-      "bundleHash": "74fccd2f0e695913",
-      "hash": "74fccd2f0e695913"
+      "bundleHash": "868dae89b3368fc6",
+      "hash": "868dae89b3368fc6"
     }
   ]
 }

@@ -17,7 +17,7 @@ export interface GraphCapability extends EditorCapability {
 const manifest = {
     id: 'readergo.editor.graph',
     name: 'Knowledge Graph',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'An interactive knowledge graph editor on an infinite canvas',
     category: 'editor' as const,
     provides: ['editor-provider', 'activity-bar-item'],
@@ -69,6 +69,7 @@ export default definePlugin({
             title: 'Knowledge Graph',
             position: 'right',
             order: 1,
+            documentTypes: ['note'],
             render: (props: any) => <GraphSidebarPanel noteId={props.noteId} context={context} />
         });
 
